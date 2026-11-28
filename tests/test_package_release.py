@@ -388,6 +388,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "0f75cf10be7ba7fa5e8ac2aba91b342c1c4528f6b9744f1f9beab3556b4d95cf",
             },
+            "source-0.2.5-1cd9035": {
+                "suiteVersion": "0.2.5",
+                "sourceRevisions": ["1cd90352523596ca055afd1a548cd5f8a8370495"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "96dc3154fcb2a1548673f71fc9d5a320b723e9b23f8509869206472247ac18d9",
+            },
             "public-0.0.1": {
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["package:0.0.1"],
