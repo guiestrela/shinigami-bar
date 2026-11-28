@@ -25,7 +25,7 @@ styles and independently configurable widgets.</p>
 
 ## Interface reference
 
-These captures come from Shibumi Shell and show the interface the port builds on. [Port details](docs/shinigami-port.md)
+These captures come from Shinigami Shell and show the interface the port builds on. [Port details](docs/shinigami-port.md)
 
 <table>
   <tr>
