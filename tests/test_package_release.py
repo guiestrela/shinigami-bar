@@ -394,6 +394,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "96dc3154fcb2a1548673f71fc9d5a320b723e9b23f8509869206472247ac18d9",
             },
+            "source-0.0.1-9d436cd": {
+                "suiteVersion": "0.0.1",
+                "sourceRevisions": ["9d436cd105cb7993b32c22e7e09f937fcb19e0dc"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "360c003dfaf3fcfdf8289b51de635bc0fe023f615d66812b20fd219ccb8bb1cd",
+            },
             "public-0.0.1": {
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["package:0.0.1"],
@@ -410,6 +416,7 @@ class PackageReleaseTests(unittest.TestCase):
                 expected_roster_size = (
                     27
                     if pinned["suiteVersion"] == "0.2.5"
+                    or identity_id == "source-0.0.1-9d436cd"
                     or identity_id == "public-0.0.1"
                     else 24
                 )
@@ -435,6 +442,9 @@ class PackageReleaseTests(unittest.TestCase):
         current_roster = set(Suite.load(ROOT).plugins)
         self.assertFalse(archived_roster.intersection(current_roster))
         self.assertEqual(set(states["public-0.2.5"]["pluginIds"]), current_roster)
+        self.assertEqual(
+            set(states["source-0.0.1-9d436cd"]["pluginIds"]), current_roster
+        )
         self.assertEqual(set(states["public-0.0.1"]["pluginIds"]), current_roster)
         self.assertNotIn(
             "package:0.1.1-beta.12",
