@@ -388,7 +388,7 @@ Item {
       // with nothing to explain it, and if the two directories ever disagree for
       // a reason other than the startup race -- a normalisation difference, say
       // -- that is a bug that must be visible rather than a mystery.
-      lastError = "OneDrive status came from " + reported + ", not " + confdir
+      lastError = "OneDrive status could not be verified"
       return
     }
     var wasFailed = serviceFailed
@@ -470,7 +470,7 @@ Item {
     refreshing = false
     if (_pendingGeneration === generation) {
       attempted = true
-      lastError = reason
+      lastError = Model.elideStatus(reason)
     }
     _activeCloudMode = ""
     _cloudRequested = ""

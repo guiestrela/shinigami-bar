@@ -114,6 +114,7 @@ CACHE_INTS = (
   "scanLimit", "scanAt", "usedBytes", "quotaBytes",
   "quotaCheckedTs", "syncStatusCheckedTs", "remoteCheckedTs",
 )
+CACHE_PRESENTATION_KEYS = ("lastError", "activity", "events", "journal", "journalError", "errorText")
 
 
 def load_cache(path):
@@ -137,10 +138,12 @@ def load_cache(path):
       # helper for that account on every poll, for ever, before anything could
       # repair the file.
       value.pop(key, None)
-  return value
+  return sanitize_cache(value)
 
 
 def save_cache(path, value):
+  if isinstance(value, dict):
+    sanitize_cache(value)
   path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
   os.chmod(path.parent, 0o700)
   descriptor, temporary = tempfile.mkstemp(prefix="cache-", suffix=".json", dir=path.parent)
@@ -736,6 +739,76 @@ ERROR_DETAIL_RE = re.compile(r"^\s*Error (Message|Reason|Code):\s*(.+)$", re.IGN
 # monitoring is unavailable for some account types; the client falls back to
 # interval polling), so they are not worth an attention state or activity row.
 BENIGN_ERROR_MARKERS = ("websocket", "notsupported", "unable to send notification")
+JOURNAL_SEVERITY_RE = re.compile(r"^\s*(FATAL|CRITICAL|WARNING|ERROR)\s*:", re.IGNORECASE)
+
+JOURNAL_ERROR_PRESENTATION = {
+  "generic": ("OneDrive reported a sync error", "Sync error"),
+  "fatal": ("OneDrive reported a fatal sync error", "Fatal sync error"),
+  "resync": ("OneDrive requires a manual resync", "Manual resync required"),
+  "integrity": ("OneDrive reported an upload integrity failure", "Upload integrity failure"),
+  "auth": ("OneDrive authentication needs attention", "Authentication required"),
+  "connection": ("OneDrive connection failed", "Connection error"),
+  "timeout": ("OneDrive operation timed out", "Operation timed out"),
+}
+
+
+def journal_error_category(message):
+  lowered = str(message or "").lower()
+  if "resync" in lowered:
+    return "resync"
+  if "integrity failure" in lowered or "checksum" in lowered:
+    return "integrity"
+  if "fatal" in lowered:
+    return "fatal"
+  if any(marker in lowered for marker in ("reauth", "authentication", "auth token", "credential")):
+    return "auth"
+  if any(marker in lowered for marker in (
+    "curl", "failed sending data to the peer", "connection refused",
+    "network is unreachable", "could not resolve host", "connect to server failed",
+  )):
+    return "connection"
+  if "timed out" in lowered or "timeout" in lowered:
+    return "timeout"
+  return "generic"
+
+
+def journal_error_severity(message):
+  match = JOURNAL_SEVERITY_RE.match(str(message or ""))
+  if not match:
+    return "error"
+  level = match.group(1).lower()
+  if level in ("fatal", "critical"):
+    return "fatal"
+  if level == "warning":
+    return "warning"
+  return "error"
+
+
+def journal_error_title(category, recovered=False):
+  if category not in JOURNAL_ERROR_PRESENTATION:
+    category = "generic"
+  title = JOURNAL_ERROR_PRESENTATION[category][1]
+  return title + " — recovered" if recovered else title
+
+
+def safe_cloud_error(value, kind):
+  text = str(value or "").strip()
+  if not text:
+    return ""
+  lowered = text.lower()
+  timed_out = "timed out" in lowered or "timeout" in lowered
+  if kind == "quota":
+    return "Cloud quota check timed out" if timed_out else "Cloud quota check failed"
+  return "Microsoft Graph check timed out" if timed_out else "Cloud sync check failed"
+
+
+def safe_remote_status(value):
+  text = str(value or "").strip()
+  if not text:
+    return "Not checked"
+  if text in ("Up to date", "Pending changes", "Could not determine", "Not checked", "Check failed"):
+    return text
+  return "Could not determine"
 
 # The client uploads inotify-detected local changes outside a full sync pass,
 # without the "Starting a sync"/"complete" bracket. A progress line older than
@@ -870,7 +943,9 @@ def journal_state(service, now=None, scope=USER_SCOPE):
       last_complete = max(last_complete, timestamp)
       if timestamp > 0:
         result["events"].append({"kind": "sync", "ts": timestamp, "text": "Sync complete"})
-    if any(marker in lowered for marker in ("error:", "fatal:", "sync aborted", "requires a --resync", "integrity failure")):
+    if JOURNAL_SEVERITY_RE.match(message) or any(marker in lowered for marker in (
+      "error:", "fatal:", "sync aborted", "requires a --resync", "integrity failure",
+    )):
       cleaned_message = re.sub(r"\s+", " ", message).strip()[:180]
       if timestamp > 0:
         error_events.append({"kind": "error", "ts": timestamp, "text": cleaned_message})
@@ -885,13 +960,25 @@ def journal_state(service, now=None, scope=USER_SCOPE):
     event for event in error_events
     if not any(marker in event["text"].lower() for marker in BENIGN_ERROR_MARKERS)
   ]
+  safe_errors = []
   for event in kept_errors:
-    event["recovered"] = last_complete >= event["ts"]
-  result["events"].extend(kept_errors)
+    category = journal_error_category(event["text"])
+    recovered = last_complete >= event["ts"]
+    safe_errors.append({
+      "kind": "error",
+      "severity": journal_error_severity(event["text"]),
+      "category": category,
+      "ts": event["ts"],
+      "recovered": recovered,
+      "title": journal_error_title(category, recovered),
+      "detail": "The issue has cleared." if recovered else "",
+    })
+  result["events"].extend(safe_errors)
   if kept_errors:
     newest = max(kept_errors, key=lambda event: event["ts"])
     last_error = newest["ts"]
-    result["lastError"] = newest["text"]
+    category = journal_error_category(newest["text"])
+    result["lastError"] = JOURNAL_ERROR_PRESENTATION[category][0]
 
   result["events"] = sorted(result["events"], key=lambda event: event["ts"], reverse=True)[:MAX_SERVICE_EVENTS]
   pass_syncing = last_start > last_complete
@@ -966,20 +1053,26 @@ def parse_remote_status(output):
     return "Up to date"
   if "pending changes" in lowered or "is out of sync with microsoft onedrive" in lowered:
     return "Pending changes"
-  lines = [re.sub(r"\s+", " ", line).strip() for line in output.splitlines() if line.strip()]
-  return lines[-1][:120] if lines else "Could not determine"
+  return "Could not determine"
 
 
 def migrate_cloud_cache(cache):
-  legacy_error = str(cache.get("remoteError", ""))
+  legacy_error = str(cache.get("remoteError") or "")
+  legacy_parts = [part.strip() for part in legacy_error.split(";") if part.strip()]
   if "quotaError" not in cache:
-    cache["quotaError"] = "; ".join(
-      part.strip() for part in legacy_error.split(";") if "quota" in part.lower()
-    )
+    quota_error = "; ".join(part for part in legacy_parts if "quota" in part.lower())
+    cache["quotaError"] = safe_cloud_error(quota_error, "quota")
   if "syncStatusError" not in cache:
-    cache["syncStatusError"] = "; ".join(
-      part.strip() for part in legacy_error.split(";") if "quota" not in part.lower()
-    )
+    sync_error = "; ".join(part for part in legacy_parts if "quota" not in part.lower())
+    cache["syncStatusError"] = safe_cloud_error(sync_error, "sync")
+  cache["quotaError"] = safe_cloud_error(cache.get("quotaError", ""), "quota")
+  cache["syncStatusError"] = safe_cloud_error(cache.get("syncStatusError", ""), "sync")
+  if legacy_error and not cache["quotaError"] and not cache["syncStatusError"]:
+    if "quota" in legacy_error.lower():
+      cache["quotaError"] = safe_cloud_error(legacy_error, "quota")
+    else:
+      cache["syncStatusError"] = safe_cloud_error(legacy_error, "sync")
+  cache["remoteStatus"] = safe_remote_status(cache.get("remoteStatus", "Not checked"))
 
   checked_at = int(cache.get("remoteCheckedTs", 0) or 0)
   if "quotaCheckedTs" not in cache and cache.get("quotaKnown") is True:
@@ -988,6 +1081,16 @@ def migrate_cloud_cache(cache):
     cache.get("remoteStatus", "Not checked") != "Not checked" or cache.get("syncStatusError")
   ):
     cache["syncStatusCheckedTs"] = checked_at
+  cache["remoteError"] = "; ".join(
+    error for error in (cache["quotaError"], cache["syncStatusError"]) if error
+  )
+
+
+def sanitize_cache(cache):
+  for key in CACHE_PRESENTATION_KEYS:
+    cache.pop(key, None)
+  migrate_cloud_cache(cache)
+  return cache
 
 
 def update_cloud_compatibility(cache):
@@ -1192,19 +1295,23 @@ def build_status(args):
     if event["ts"] <= 0:
       continue
     recovered = event["kind"] == "error" and event.get("recovered") is True
-    title = event["text"]
-    detail = ""
-    if recovered:
-      lowered = title.lower()
-      if "curl" in lowered or "failed sending data to the peer" in lowered:
-        title = "Connection interruption — recovered"
-      elif "integrity failure" in lowered:
-        title = "Upload integrity failure — recovered"
-      else:
-        title = "Sync error — recovered"
-      detail = re.sub(r"^(?:ERROR|WARNING):\s*", "", event["text"], flags=re.IGNORECASE)
+    category = event.get("category", "generic")
+    if category not in JOURNAL_ERROR_PRESENTATION:
+      category = "generic"
+    if event["kind"] == "error":
+      title = journal_error_title(category, recovered)
+      detail = "The issue has cleared." if recovered else ""
+      severity = event.get("severity", "error")
+      if severity not in ("error", "warning", "fatal"):
+        severity = "error"
+    else:
+      title = "Sync complete"
+      detail = ""
+      severity = ""
     activity.append({
       "kind": event["kind"],
+      **({"category": category} if event["kind"] == "error" else {}),
+      **({"severity": severity} if event["kind"] == "error" else {}),
       "recovered": recovered,
       "ts": event["ts"],
       "title": title,

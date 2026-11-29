@@ -29,7 +29,10 @@ from shinigami_suite.admission import (  # noqa: E402
     preflight_lifecycle_state,
     supported_install_identities,
 )
-from shinigami_suite.cli import command_status_with_admission  # noqa: E402
+from shinigami_suite.cli import (  # noqa: E402
+    command_status_with_admission,
+    managed_repair_layout_issue,
+)
 from shinigami_suite.model import Suite, suite_payload_digest  # noqa: E402
 from shinigami_suite.runtime import OmarchyRuntime, RuntimePaths  # noqa: E402
 from shinigami_suite.transaction import (  # noqa: E402
@@ -472,6 +475,133 @@ class LifecycleAdmissionTests(unittest.TestCase):
         altered["pluginDigests"] = altered_digests
         altered["payloadDigest"] = suite_payload_digest(altered_digests)
         self.write_state(altered)
+        with self.assertRaises(UnsupportedInstallIdentity):
+            preflight_lifecycle_state(self.paths, self.suite)
+
+    def test_exact_774ae8a_predecessor_preserves_custom_order_and_rejects_drift(self) -> None:
+        identity_id = "source-0.0.1-774ae8a"
+        identity = next(
+            (item for item in self.identities if item["id"] == identity_id),
+            None,
+        )
+        self.assertIsNotNone(identity, "exact 774ae8a predecessor identity is missing")
+        assert identity is not None
+        revision = "774ae8aeeef6b8e9bdbb603326ec6e4442c6cb6b"
+        self.assertEqual(identity["sourceRevisions"], [revision])
+        self.assertEqual(identity["suiteVersion"], "0.0.1")
+        self.assertEqual(
+            identity["payloadDigest"],
+            "360c003dfaf3fcfdf8289b51de635bc0fe023f615d66812b20fd219ccb8bb1cd",
+        )
+        self.assertEqual(len(identity["pluginIds"]), 27)
+
+        historical_contract = json.loads(
+            subprocess.run(
+                [
+                    "git", "--no-replace-objects", "-C", str(REPO_ROOT),
+                    "show", f"{revision}:contracts/plugin-suite-v1.json",
+                ],
+                check=True,
+                stdout=subprocess.PIPE,
+                text=True,
+            ).stdout
+        )
+        historical_profile = next(
+            item for item in historical_contract["profiles"]
+            if item["id"] == "default"
+        )
+        self.assertEqual(identity["pluginIds"], historical_profile["install"])
+        self.assertEqual(
+            identity["settingsStorageVersion"],
+            historical_contract["settingsStorageVersion"],
+        )
+
+        archive = subprocess.run(
+            [
+                "git", "--no-replace-objects", "-C", str(REPO_ROOT),
+                "archive", revision, "--", *identity["pluginIds"],
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+        ).stdout
+        historical_root = self.root / "verified-774ae8a-payload"
+        historical_root.mkdir()
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
+            bundle.extractall(historical_root, filter="data")
+        actual_digests = {
+            plugin_id: self.suite.plugins[plugin_id].payload_digest(
+                historical_root / plugin_id
+            )
+            for plugin_id in identity["pluginIds"]
+        }
+        self.assertEqual(actual_digests, identity["pluginDigests"])
+        self.assertEqual(
+            suite_payload_digest(actual_digests), identity["payloadDigest"]
+        )
+
+        state = self.state_for(identity, revision)
+        state["sourceRoot"] = str(historical_root)
+        state["payloadRoot"] = str(historical_root)
+        activation = state["activation"]
+        assert isinstance(activation, dict)
+        custom_layout = {
+            region: list(historical_profile["layout"][region])
+            for region in ("left", "center", "right")
+        }
+        custom_layout["right"].reverse()
+        self.assertNotEqual(custom_layout, historical_profile["layout"])
+        activation.update({
+            "mode": "external",
+            "layoutPolicy": "preserved",
+            "configuredBar": "omarchy.bar",
+            "layout": custom_layout,
+        })
+        self.assertEqual(
+            classify_install_state(state, self.suite, self.identities),
+            identity_id,
+        )
+        config = {
+            "bar": {
+                "id": "omarchy.bar",
+                "layout": {
+                    region: [{"id": plugin_id} for plugin_id in custom_layout[region]]
+                    for region in ("left", "center", "right")
+                },
+            }
+        }
+        self.assertIsNone(managed_repair_layout_issue(
+            config, self.suite, self.suite.profile("default"), self.paths.plugin_dir
+        ))
+
+        self.paths.plugin_dir.mkdir(parents=True, exist_ok=True)
+        transaction = "1-1-774ae8a0"
+        for plugin_id in identity["pluginIds"]:
+            target = self.paths.plugin_dir / plugin_id
+            shutil.copytree(historical_root / plugin_id, target)
+            marker = {
+                "schemaVersion": 1,
+                "suiteId": "hancore.shibumi",
+                "suiteVersion": identity["suiteVersion"],
+                "pluginId": plugin_id,
+                "sourceRevision": revision,
+                "payloadDigest": identity["pluginDigests"][plugin_id],
+                "suitePayloadDigest": identity["payloadDigest"],
+                "transaction": transaction,
+            }
+            (target / ".shinigami-managed.json").write_text(
+                json.dumps(marker) + "\n", encoding="utf-8"
+            )
+        self.write_state(state)
+        self.assertEqual(
+            preflight_lifecycle_state(self.paths, self.suite), identity_id
+        )
+
+        drifted = copy.deepcopy(state)
+        altered_digests = copy.deepcopy(identity["pluginDigests"])
+        altered_digests["shinigami.ai"] = "0" * 64
+        drifted["pluginDigests"] = altered_digests
+        drifted["payloadDigest"] = suite_payload_digest(altered_digests)
+        self.write_state(drifted)
         with self.assertRaises(UnsupportedInstallIdentity):
             preflight_lifecycle_state(self.paths, self.suite)
 

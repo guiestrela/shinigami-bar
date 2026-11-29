@@ -51,7 +51,8 @@ jq -e '.schemaVersion == 1
     "source-0.2.5",
     "source-0.2.5-6263322", "source-0.2.5-8c4364c",
     "source-0.2.5-d60e07e", "source-0.2.5-c11aa04",
-    "source-0.2.5-1cd9035", "source-0.0.1-9d436cd", "public-0.0.1"
+    "source-0.2.5-1cd9035", "source-0.0.1-9d436cd", "public-0.0.1",
+    "source-0.0.1-774ae8a"
   ]' \
   contracts/lifecycle-predecessors-v1.json >/dev/null
 grep -Fq 'contracts/lifecycle-predecessors-v1.json' "$pkgbuild" || {

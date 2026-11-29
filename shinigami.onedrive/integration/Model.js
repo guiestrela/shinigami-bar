@@ -45,8 +45,139 @@ function defaultStatus() {
     remoteCheckedTs: 0,
     remoteError: "",
     files: [],
+    activity: [],
     lastError: ""
   }
+}
+
+var ERROR_MESSAGES = {
+  generic: "OneDrive reported a sync error",
+  fatal: "OneDrive reported a fatal sync error",
+  resync: "OneDrive requires a manual resync",
+  integrity: "OneDrive reported an upload integrity failure",
+  auth: "OneDrive authentication needs attention",
+  connection: "OneDrive connection failed",
+  timeout: "OneDrive operation timed out"
+}
+
+var ERROR_TITLES = {
+  generic: "Sync error",
+  fatal: "Fatal sync error",
+  resync: "Manual resync required",
+  integrity: "Upload integrity failure",
+  auth: "Authentication required",
+  connection: "Connection error",
+  timeout: "Operation timed out"
+}
+
+function errorCategory(value) {
+  var lowered = String(value || "").toLowerCase()
+  if (lowered.indexOf("resync") !== -1) return "resync"
+  if (lowered.indexOf("integrity failure") !== -1 || lowered.indexOf("checksum") !== -1)
+    return "integrity"
+  if (lowered.indexOf("fatal") !== -1) return "fatal"
+  if (["reauth", "authentication", "auth token", "credential"].some(function(marker) {
+    return lowered.indexOf(marker) !== -1
+  })) return "auth"
+  if (["curl", "failed sending data to the peer", "connection refused",
+    "network is unreachable", "could not resolve host", "connect to server failed"].some(function(marker) {
+    return lowered.indexOf(marker) !== -1
+  })) return "connection"
+  if (lowered.indexOf("timed out") !== -1 || lowered.indexOf("timeout") !== -1)
+    return "timeout"
+  return "generic"
+}
+
+function safeErrorMessage(value) {
+  var text = String(value || "").trim()
+  if (text === "") return ""
+  return ERROR_MESSAGES[errorCategory(text)]
+}
+
+function safeCloudError(value, kind) {
+  var text = String(value || "").trim()
+  if (text === "") return ""
+  var timedOut = /timed out|timeout/i.test(text)
+  if (kind === "quota")
+    return timedOut ? "Cloud quota check timed out" : "Cloud quota check failed"
+  return timedOut ? "Microsoft Graph check timed out" : "Cloud sync check failed"
+}
+
+function safeRemoteStatus(value) {
+  var text = String(value || "").trim()
+  if (text === "") return "Not checked"
+  if (text === "Up to date" || text === "Pending changes"
+      || text === "Could not determine" || text === "Not checked") return text
+  if (text === "Check failed") return "Not checked"
+  return "Could not determine"
+}
+
+function safeRemoteError(value) {
+  var parts = String(value || "").split(";")
+  var quotaError = ""
+  var syncError = ""
+  for (var index = 0; index < parts.length; index++) {
+    var part = parts[index].trim()
+    if (part === "") continue
+    if (part.toLowerCase().indexOf("quota") !== -1)
+      quotaError = safeCloudError(part, "quota")
+    else
+      syncError = safeCloudError(part, "sync")
+  }
+  return [quotaError, syncError].filter(function(error) { return error !== "" }).join("; ")
+}
+
+function safeTimestamp(value) {
+  var timestamp = Number(value || 0)
+  return isFinite(timestamp) ? timestamp : 0
+}
+
+function safeActivitySeverity(row) {
+  var severity = String(row.severity || "").toLowerCase()
+  if (severity === "error" || severity === "warning" || severity === "fatal")
+    return severity
+  var diagnostic = [row.title, row.detail, row.text].join(" ")
+  if (/^\s*(FATAL|CRITICAL)\s*:/i.test(diagnostic)) return "fatal"
+  if (/^\s*WARNING\s*:/i.test(diagnostic)) return "warning"
+  return "error"
+}
+
+function safeActivityRows(activity) {
+  if (!Array.isArray(activity)) return []
+  var rows = []
+  for (var index = 0; index < activity.length; index++) {
+    var row = activity[index]
+    if (!row || typeof row !== "object") continue
+    var timestamp = safeTimestamp(row.ts)
+    if (row.kind === "error") {
+      var suppliedCategory = String(row.category || "")
+      var category = Object.prototype.hasOwnProperty.call(ERROR_TITLES, suppliedCategory)
+        ? suppliedCategory
+        : errorCategory([row.title, row.detail, row.text].join(" "))
+      var recovered = row.recovered === true
+      rows.push({
+        kind: "error",
+        category: category,
+        severity: safeActivitySeverity(row),
+        ts: timestamp,
+        recovered: recovered,
+        title: ERROR_TITLES[category] + (recovered ? " — recovered" : ""),
+        detail: recovered ? "The issue has cleared." : "",
+        path: ""
+      })
+    } else if (row.kind === "sync") {
+      rows.push({ kind: "sync", ts: timestamp, title: "Sync complete", detail: "", path: "" })
+    } else if (row.kind === "file") {
+      rows.push({
+        kind: "file",
+        ts: timestamp,
+        title: String(row.title || ""),
+        detail: String(row.detail || ""),
+        path: String(row.path || "")
+      })
+    }
+  }
+  return rows
 }
 
 function parseStatus(raw) {
@@ -56,6 +187,12 @@ function parseStatus(raw) {
     var parsed = JSON.parse(text)
     if (!parsed || typeof parsed !== "object") return defaultStatus()
     parsed.files = Array.isArray(parsed.files) ? parsed.files : []
+    parsed.activity = safeActivityRows(parsed.activity)
+    parsed.lastError = safeErrorMessage(parsed.lastError)
+    parsed.quotaError = safeCloudError(parsed.quotaError, "quota")
+    parsed.syncStatusError = safeCloudError(parsed.syncStatusError, "sync")
+    parsed.remoteError = safeRemoteError(parsed.remoteError)
+    parsed.remoteStatus = safeRemoteStatus(parsed.remoteStatus)
     return parsed
   } catch (error) {
     var failed = defaultStatus()
@@ -160,7 +297,7 @@ function checkedText(remoteCheckedTs, nowMs) {
 function activityRows(status) {
   if (!status || typeof status !== "object") return []
   if (Array.isArray(status.activity) && status.activity.length > 0)
-    return status.activity.filter(function(row) { return !row || row.kind !== "sync" })
+    return safeActivityRows(status.activity).filter(function(row) { return row.kind !== "sync" })
   if (!Array.isArray(status.files)) return []
 
   var rows = []
@@ -500,8 +637,10 @@ function barState(aggregate) {
 // output; pasting that straight into the panel pushed every other row off the
 // screen. This lived in Account.qml, where no test could reach it.
 function elideStatus(text) {
-  var value = String(text || "").replace(/\s+/g, " ").trim()
-  return value.length > 180 ? value.substring(0, 177) + "…" : value
+  var value = String(text || "").trim()
+  if (value === "") return ""
+  var category = errorCategory(value)
+  return category === "generic" ? "OneDrive operation failed" : ERROR_MESSAGES[category]
 }
 
 function badgeKind(kind) {

@@ -6,7 +6,7 @@ pkgver=${_upstream_version//-/}
 pkgrel=1
 pkgdesc="Transactional Shinigami desktop shell plugins for Omarchy Quattro"
 arch=('any')
-url="https://github.com/HANCORE-linux/Shibumi-Shell"
+url="https://github.com/guiestrela/shinigami-bar"
 license=('MIT')
 depends=(
   'omarchy'
@@ -37,7 +37,7 @@ optdepends=(
   'nvidia-utils: NVIDIA GPU telemetry'
   'git: source-checkout diagnostics and migration'
 )
-source=("${pkgname}-${_upstream_version}.tar.gz")
+source=("${url}/releases/download/v${_upstream_version}/${pkgname}-${_upstream_version}.tar.gz")
 sha256sums=("${_source_sha256}")
 
 package() {

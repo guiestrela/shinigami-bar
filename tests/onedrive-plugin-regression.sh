@@ -6,10 +6,14 @@ repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$repo_root/tests/lib/baselines.sh"
 source "$repo_root/tests/lib/qs-runner.sh"
 source "$repo_root/tests/lib/host-diagnostics.sh"
+PYTHONDONTWRITEBYTECODE=1 python3 -B "$repo_root/tests/onedrive-privacy-regression.py"
+node "$repo_root/tests/onedrive-privacy-model-regression.js"
 shinigami_load_omarchy_baseline
 omarchy_path=$OMARCHY_PATH
 quickshell_bin=${QUICKSHELL_BIN:-/usr/bin/quickshell}
-tmpdir=$(mktemp -d /tmp/shinigami-onedrive-plugin.XXXXXX)
+tmp_parent=${TMPDIR:-/tmp}
+mkdir -p -- "$tmp_parent"
+tmpdir=$(mktemp -d "${tmp_parent%/}/shinigami-onedrive-plugin.XXXXXX")
 trap 'rm -rf -- "$tmpdir"' EXIT
 
 fail() {

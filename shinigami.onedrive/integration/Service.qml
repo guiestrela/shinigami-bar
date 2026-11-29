@@ -532,7 +532,7 @@ Item {
     running: false
     command: []
     stdout: StdioCollector { id: discoveryStdout; waitForEnd: true }
-    stderr: StdioCollector { id: discoveryStderr; waitForEnd: true }
+
     // Discovery is a Process like any other, so it too can stop without ever
     // reporting an exit. Without this, a missing python3 left `discoveryError`
     // empty for ever: the user saw one account and nothing at all to say the
@@ -551,8 +551,7 @@ Item {
         // seed and applyDiscovery's own floor both guarantee there is at least
         // one, so there is nothing to re-seed here -- an earlier version tried,
         // in a branch that could never be reached.
-        root.discoveryError = String(discoveryStderr.text || "").trim()
-          || "Could not list OneDrive accounts"
+        root.discoveryError = "Could not list OneDrive accounts"
         return
       }
       var rows = null

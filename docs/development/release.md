@@ -53,7 +53,20 @@ permission to change a host; each operation needs separate maintainer approval.
 
 ## Rolling predecessor selection and freeze
 
-Before candidate freeze, review the repository's actual GitHub releases and
+For the first `v0.0.1` release only, verify before candidate freeze and again
+before collecting release evidence that `guiestrela/shinigami-bar` has no
+published release and that it had no remote release tags before creating the
+candidate tag. Keep the existing `tests/fixtures/release-predecessor.json`
+reference to Shibumi Shell `v0.2.4` (release ID `445672648`, peeled commit
+`12763c6874a9af02fa8e038ab520a409c60f8dc2`) as a historical compatibility
+fixture, not as a previous Shinigami publication. Recheck its published release,
+peeled tag, and exact admitted payload; stop if either repository's evidence
+cannot be verified or has changed. Do not import the upstream tag into the
+release repository. The complete runtime matrix, immutable candidate tag,
+archive checksum, and remote asset verification still apply.
+
+For subsequent releases, before candidate freeze, review the official
+repository's actual GitHub releases and
 select the most recently published non-draft release by `published_at`, including
 prereleases. Do not use `/releases/latest`, tag order, or the highest admission ID;
 a tag without a published release is not eligible.
@@ -192,7 +205,7 @@ not available.
 4. Configure a server-side immutable `v*` tag ruleset that blocks updates and
    deletion; workflow checks do not replace this control.
 5. Tag the exact accepted commit as `v<version>`.
-6. Push the branch and tag to `HANCORE-linux/Shinigami-Shell`.
+6. Push the branch and tag to `guiestrela/shinigami-bar`, the official Shinigami release repository.
 7. Verify the remote tag peels to the intended commit.
 8. Confirm the workflow builds from `GITHUB_SHA` in the read-only validation job.
 9. Confirm the publication job verifies the transferred checksums, uploads only the declared assets to a draft, downloads them, verifies every remote name, size, and SHA-256, and repeats remote direct/peeled tag-to-commit verification immediately before publishing.
