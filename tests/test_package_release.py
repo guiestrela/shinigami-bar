@@ -404,7 +404,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["package:0.0.1"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "ab9273a0646fcb697c5b0c68477f03af41bddf6c41a00d1e1fe2f983e12bc4e2",
+                "payloadDigest": "57ec91ecbd88590656dc9179f6ca7b28613fc138e2c133bfc39ca77d39be4d18",
             },
             "source-0.0.1-774ae8a": {
                 "suiteVersion": "0.0.1",
@@ -418,6 +418,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "fdda224874f612b09240342661326d75879ddcc387edc3fa1c70ee4d8a78f1f1",
             },
+            "source-0.0.1-5e0b897": {
+                "suiteVersion": "0.0.1",
+                "sourceRevisions": ["5e0b897b036425a0afecb45c371ec5274cfd9ad6"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "ab9273a0646fcb697c5b0c68477f03af41bddf6c41a00d1e1fe2f983e12bc4e2",
+            },
         }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
@@ -430,7 +436,8 @@ class PackageReleaseTests(unittest.TestCase):
                     if pinned["suiteVersion"] == "0.2.5"
                     or identity_id in {
                         "source-0.0.1-9d436cd", "source-0.0.1-774ae8a",
-                        "source-0.0.1-14787a8", "public-0.0.1"
+                        "source-0.0.1-14787a8", "source-0.0.1-5e0b897",
+                        "public-0.0.1"
                     }
                     else 24
                 )
@@ -465,6 +472,9 @@ class PackageReleaseTests(unittest.TestCase):
         )
         self.assertEqual(
             set(states["source-0.0.1-14787a8"]["pluginIds"]), current_roster
+        )
+        self.assertEqual(
+            set(states["source-0.0.1-5e0b897"]["pluginIds"]), current_roster
         )
         self.assertEqual(
             states["source-0.0.1-774ae8a"]["pluginDigests"],

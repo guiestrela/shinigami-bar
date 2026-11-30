@@ -998,17 +998,44 @@ Column {
                 }
               }
 
-              Text {
+              Item {
                 id: resetAction
                 objectName: "widget-appearance-reset"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.selectedSupported
-                text: "Reset ↺"
-                color: resetPointer.containsMouse
-                  ? root.accent : root.foreground
-                opacity: resetPointer.containsMouse ? 1 : 0.58
-                font.family: root.controller.marketFont
-                font.pixelSize: Commons.Style.font.caption * root.uiScale
+                implicitWidth: resetContent.implicitWidth
+                implicitHeight: resetContent.implicitHeight
+                width: implicitWidth
+                height: implicitHeight
+
+                Row {
+                  id: resetContent
+                  anchors.fill: parent
+                  spacing: Commons.Style.space(3)
+
+                  Text {
+                    id: resetLabel
+                    objectName: "widget-appearance-reset-label"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Reset"
+                    color: resetPointer.containsMouse
+                      ? root.accent : root.foreground
+                    opacity: resetPointer.containsMouse ? 1 : 0.58
+                    font.family: root.controller.marketFont
+                    font.pixelSize: Commons.Style.font.caption * root.uiScale
+                  }
+
+                  Presentation.ControlCenterIconText {
+                    id: resetGlyph
+                    objectName: "widget-appearance-reset-glyph"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "refresh"
+                    color: resetPointer.containsMouse
+                      ? root.accent : root.foreground
+                    opacity: resetPointer.containsMouse ? 1 : 0.58
+                    font.pixelSize: Commons.Style.font.caption * root.uiScale
+                  }
+                }
 
                 MouseArea {
                   id: resetPointer

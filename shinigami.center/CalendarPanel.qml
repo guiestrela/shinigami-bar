@@ -286,7 +286,8 @@ ShinigamiPanel {
 
         CalendarAction {
           anchors.right: parent.right
-          iconText: agendaProcess.running ? "…" : "↻"
+          iconText: agendaProcess.running ? "…" : ""
+          iconName: agendaProcess.running ? "" : "refresh"
           tooltipText: "Refresh agenda"
           enabled: !agendaProcess.running
           onClicked: panel.refreshAgenda()
@@ -356,6 +357,7 @@ ShinigamiPanel {
   component CalendarAction: Rectangle {
     id: action
     property string iconText: ""
+    property string iconName: ""
     property string tooltipText: ""
     signal clicked()
     readonly property bool hovered: actionMouse.containsMouse
@@ -366,11 +368,24 @@ ShinigamiPanel {
 
     Text {
       anchors.centerIn: parent
+      visible: action.iconName === ""
       text: action.iconText
       color: action.hovered ? panel.controlAccent : panel.controlMuted
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: 16
       renderType: Text.NativeRendering
+      Behavior on color { ColorAnimation { duration: 120 } }
+    }
+
+    Presentation.ControlCenterIconText {
+      anchors.centerIn: parent
+      visible: action.iconName !== ""
+      text: action.iconName
+      color: action.hovered ? panel.controlAccent : panel.controlMuted
+      font.pixelSize: 16
+      font.weight: Font.Medium
+      horizontalAlignment: Text.AlignHCenter
+      fill: 0
       Behavior on color { ColorAnimation { duration: 120 } }
     }
 

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >>"$CALENDAR_AGENDA_STUB_LOG"
+sleep 0.8
+printf '[]'

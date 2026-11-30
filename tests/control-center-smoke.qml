@@ -2502,10 +2502,18 @@ ShellRoot {
             "widget-appearance-title-glyph")
           const status = root.findObjectByName(appearance, "widget-appearance-status")
           const reset = root.findObjectByName(appearance, "widget-appearance-reset")
+          const resetLabel = root.findObjectByName(appearance,
+            "widget-appearance-reset-label")
+          const resetGlyph = root.findObjectByName(appearance,
+            "widget-appearance-reset-glyph")
           const actions = root.findObjectByName(appearance,
             "widget-appearance-actions")
           if (!previewLabel || !titleLabel || !titleGlyph || !status || !reset || !actions)
             return root.fail("Clock & weather header nodes were not discoverable")
+          if (!resetLabel || resetLabel.text !== "Reset" || !resetGlyph
+              || resetGlyph.text !== "refresh"
+              || resetGlyph.font.family !== "Material Symbols Sharp")
+            return root.fail("widget Reset must keep its label and render the Material Symbols Sharp refresh glyph")
           const capsule = previewLabel.parent.parent
           const content = previewLabel.parent
           console.log("CLOCK_PREVIEW_STATE group=" + appearance.selectedWidgetGroup
