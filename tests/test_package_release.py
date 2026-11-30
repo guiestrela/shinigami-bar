@@ -404,7 +404,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["package:0.0.1"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "57ec91ecbd88590656dc9179f6ca7b28613fc138e2c133bfc39ca77d39be4d18",
+                "payloadDigest": "b3ed928583b621cca0d0c637dbfb5e27e1eae401380522613202713b8e2f4f6c",
             },
             "source-0.0.1-774ae8a": {
                 "suiteVersion": "0.0.1",
@@ -424,6 +424,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "ab9273a0646fcb697c5b0c68477f03af41bddf6c41a00d1e1fe2f983e12bc4e2",
             },
+            "source-0.0.1-2088619": {
+                "suiteVersion": "0.0.1",
+                "sourceRevisions": ["2088619f07790947145c9096bf9c1b6c29c3c888"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "57ec91ecbd88590656dc9179f6ca7b28613fc138e2c133bfc39ca77d39be4d18",
+            },
         }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
@@ -437,6 +443,7 @@ class PackageReleaseTests(unittest.TestCase):
                     or identity_id in {
                         "source-0.0.1-9d436cd", "source-0.0.1-774ae8a",
                         "source-0.0.1-14787a8", "source-0.0.1-5e0b897",
+                        "source-0.0.1-2088619",
                         "public-0.0.1"
                     }
                     else 24
@@ -475,6 +482,9 @@ class PackageReleaseTests(unittest.TestCase):
         )
         self.assertEqual(
             set(states["source-0.0.1-5e0b897"]["pluginIds"]), current_roster
+        )
+        self.assertEqual(
+            set(states["source-0.0.1-2088619"]["pluginIds"]), current_roster
         )
         self.assertEqual(
             states["source-0.0.1-774ae8a"]["pluginDigests"],
