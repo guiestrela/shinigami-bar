@@ -15,6 +15,11 @@ ShellRoot {
   property var clickTargets: []
   property int barsRouteStep: 0
   property int iconsNoScrollStep: 0
+  property int clockPreviewGeometryStep: 0
+  property real clockPreviewOriginalWidth: 0
+  property real clockPreviewOriginalScale: 1
+  property real clockPreviewNaturalWidth: 0
+  property real clockPreviewRequiredWidth: 0
   property var healthFitProbe: null
   property bool healthFitOk: true
   Component { id: healthFitComponent; Control.ControlCenterPanel {} }
@@ -71,6 +76,17 @@ ShellRoot {
     }
     visit(widget)
     return logos
+  }
+
+  function findObjectByName(item, expectedName) {
+    if (!item) return null
+    if (item.objectName === expectedName) return item
+    const children = item.children || []
+    for (let index = 0; index < children.length; index++) {
+      const result = findObjectByName(children[index], expectedName)
+      if (result) return result
+    }
+    return null
   }
 
   function pluginCardManifests() {
@@ -2465,6 +2481,211 @@ ShellRoot {
         if (!panel || panel.settingsPage !== "functions" || !appearance
             || !appearance.ready)
           return root.fail("Icons no-scroll check did not instantiate")
+        if (root.clockPreviewGeometryStep === 0) {
+          panel.v2LayoutActive = true
+          root.clockPreviewOriginalWidth = appearance.width
+          appearance.width = Commons.Style.space(720)
+          if (!appearance.openWidgetDetails("G8", ""))
+            return root.fail("Clock & weather preview detail did not open")
+          if (!appearance.controller.setGroupSetting(
+                "G8", "displayMode", "full"))
+            return root.fail("Clock & weather full preview mode was unavailable")
+          root.clockPreviewGeometryStep = 1
+          root.ticks = 0
+          return
+        }
+        if (root.clockPreviewGeometryStep === 1) {
+          const previewLabel = root.findObjectByName(
+            appearance, "widget-appearance-preview-label")
+          const titleLabel = root.findObjectByName(appearance, "widget-appearance-title")
+          const titleGlyph = root.findObjectByName(appearance,
+            "widget-appearance-title-glyph")
+          const status = root.findObjectByName(appearance, "widget-appearance-status")
+          const reset = root.findObjectByName(appearance, "widget-appearance-reset")
+          const actions = root.findObjectByName(appearance,
+            "widget-appearance-actions")
+          if (!previewLabel || !titleLabel || !titleGlyph || !status || !reset || !actions)
+            return root.fail("Clock & weather header nodes were not discoverable")
+          const capsule = previewLabel.parent.parent
+          const content = previewLabel.parent
+          console.log("CLOCK_PREVIEW_STATE group=" + appearance.selectedWidgetGroup
+            + " mode=" + appearance.selectedWidgetMode
+            + " stored=" + appearance.controller.groupSetting(
+              "G8", "displayMode", "missing")
+            + " labelVisible=" + previewLabel.visible
+            + " text=" + previewLabel.text + " labelWidth=" + previewLabel.width
+            + "/" + previewLabel.implicitWidth
+            + " content=" + content.width + "/" + content.implicitWidth)
+          root.clockPreviewNaturalWidth = content.implicitWidth
+            + Commons.Style.space(10)
+          if (capsule.width + 0.5 < root.clockPreviewNaturalWidth
+              || previewLabel.truncated)
+            return root.fail("normal-width Clock & weather capsule is cropped"
+              + " actual=" + capsule.width
+              + " natural=" + root.clockPreviewNaturalWidth
+              + " truncated=" + previewLabel.truncated)
+          console.log("CLOCK_PREVIEW_NORMAL capsule=" + capsule.width
+            + " natural=" + root.clockPreviewNaturalWidth
+            + " labelWidth=" + previewLabel.width
+            + " truncated=" + previewLabel.truncated)
+          const titleNaturalWidth = titleGlyph.implicitWidth
+            + Commons.Style.space(6) + titleLabel.implicitWidth
+          root.clockPreviewRequiredWidth = titleNaturalWidth
+            + Commons.Style.space(10) + status.implicitWidth
+            + reset.implicitWidth + Commons.Style.space(20)
+            + root.clockPreviewNaturalWidth
+          appearance.width = root.clockPreviewRequiredWidth
+            - Commons.Style.space(16)
+          console.log("CLOCK_HEADER_BUDGET required="
+            + root.clockPreviewRequiredWidth + " assigned=" + appearance.width
+            + " title=" + titleNaturalWidth + " status=" + status.implicitWidth
+            + " reset=" + reset.implicitWidth
+            + " preview=" + root.clockPreviewNaturalWidth)
+          root.clockPreviewGeometryStep = 2
+          root.ticks = 0
+          return
+        }
+        if (root.clockPreviewGeometryStep === 2) {
+          const previewLabel = root.findObjectByName(
+            appearance, "widget-appearance-preview-label")
+          const titleLabel = root.findObjectByName(appearance, "widget-appearance-title")
+          const titleGlyph = root.findObjectByName(appearance,
+            "widget-appearance-title-glyph")
+          const status = root.findObjectByName(appearance, "widget-appearance-status")
+          const reset = root.findObjectByName(appearance, "widget-appearance-reset")
+          const actions = root.findObjectByName(appearance,
+            "widget-appearance-actions")
+          if (!previewLabel || !titleLabel || !titleGlyph || !status || !reset || !actions)
+            return root.fail("constrained Clock & weather header nodes disappeared")
+          const capsule = previewLabel.parent.parent
+          const rightEdge = previewLabel.mapToItem(capsule, 0, 0).x
+            + previewLabel.width
+          console.log("CLOCK_PREVIEW_CONSTRAINED_GEOMETRY capsule="
+            + capsule.width + " edge=" + rightEdge
+            + " limit=" + (capsule.width - Commons.Style.space(5))
+            + " contentWidth=" + previewLabel.parent.width
+            + " labelX=" + previewLabel.x + " labelWidth="
+            + previewLabel.width + " truncated=" + previewLabel.truncated
+            + " row=" + actions.width + " budget=" + actions.previewWidthBudget)
+          if (capsule.width >= root.clockPreviewNaturalWidth - 0.5
+              || !previewLabel.truncated)
+            return root.fail("constrained header did not elide the capsule label")
+          if (rightEdge > capsule.width - Commons.Style.space(5) + 0.5)
+            return root.fail("constrained capsule label crossed its inner edge")
+          if (titleLabel.width + 0.5 < titleLabel.implicitWidth
+              || !status.visible || !reset.visible
+              || status.width + 0.5 < status.implicitWidth
+              || reset.width + 0.5 < reset.implicitWidth)
+            return root.fail("constrained capsule consumed title/status/Reset space")
+          console.log("CLOCK_PREVIEW_CONSTRAINED capsule=" + capsule.width
+            + " label=" + previewLabel.width + "/" + previewLabel.implicitWidth
+            + " title=" + titleLabel.width + "/" + titleLabel.implicitWidth
+            + " status=" + status.width + " reset=" + reset.width)
+          appearance.width = root.clockPreviewOriginalWidth
+          root.clockPreviewGeometryStep = 3
+          root.ticks = 0
+          return
+        }
+        if (root.clockPreviewGeometryStep === 3) {
+          root.clockPreviewOriginalScale = appearance.uiScale
+          panel.v2LayoutActive = false
+          appearance.uiScale = 20 / (Commons.Style.font.caption * 0.86)
+          appearance.width = 900
+          root.clockPreviewGeometryStep = 4
+          root.ticks = 0
+          return
+        }
+        if (root.clockPreviewGeometryStep === 4) {
+          const actions = root.findObjectByName(appearance,
+            "widget-appearance-actions")
+          if (!actions)
+            return root.fail("threshold Clock & weather actions row disappeared")
+          const targetBudget = Commons.Style.space(19)
+          const currentBudget = actions.previewWidthBudget
+          if (currentBudget <= targetBudget)
+            return root.fail("threshold setup did not start with enough preview budget"
+              + " current=" + currentBudget)
+          appearance.width -= currentBudget - targetBudget
+          root.clockPreviewGeometryStep = 5
+          root.ticks = 0
+          return
+        }
+        if (root.clockPreviewGeometryStep === 5) {
+          const previewLabel = root.findObjectByName(appearance,
+            "widget-appearance-preview-label")
+          const previewGlyph = root.findObjectByName(appearance,
+            "widget-appearance-preview-glyph")
+          const capsule = root.findObjectByName(appearance,
+            "widget-appearance-preview-capsule")
+          const titleLabel = root.findObjectByName(appearance,
+            "widget-appearance-title")
+          const status = root.findObjectByName(appearance,
+            "widget-appearance-status")
+          const reset = root.findObjectByName(appearance,
+            "widget-appearance-reset")
+          const actions = root.findObjectByName(appearance,
+            "widget-appearance-actions")
+          if (!previewLabel || !previewGlyph || !capsule || !titleLabel
+              || !status || !reset || !actions)
+            return root.fail("threshold Clock & weather header nodes disappeared")
+          const content = previewLabel.parent
+          const minCapsuleWidth = previewGlyph.implicitWidth
+            + Commons.Style.space(10)
+          const glyphRight = previewGlyph.mapToItem(capsule, 0, 0).x
+            + previewGlyph.width
+          const innerRight = capsule.width - Commons.Style.space(5)
+          console.log("CLOCK_PREVIEW_THRESHOLD width=" + appearance.width
+            + " scale=" + appearance.uiScale + " v2=" + panel.v2LayoutActive
+            + " labelPx=" + previewLabel.font.pixelSize
+            + " budget=" + actions.previewWidthBudget
+            + " glyph=" + previewGlyph.implicitWidth
+            + " minCapsule=" + minCapsuleWidth
+            + " natural=" + actions.previewNaturalWidth
+            + " contentImplicit=" + content.implicitWidth
+            + " capsuleVisible=" + capsule.visible
+            + " capsule=" + capsule.width
+            + " glyphRight=" + glyphRight + " innerRight=" + innerRight
+            + " title=" + titleLabel.width + "/" + titleLabel.implicitWidth
+            + " status=" + status.width + " reset=" + reset.width
+            + " row=" + actions.width
+            + " gaps=" + actions.visibleActionSpacingCount)
+          if (panel.v2LayoutActive)
+            return root.fail("threshold case must exercise V2-inactive status")
+          if (Math.abs(previewLabel.font.pixelSize - 20) > 0.5)
+            return root.fail("threshold label font is not 20px"
+              + " actual=" + previewLabel.font.pixelSize)
+          if (Math.abs(actions.previewWidthBudget - Commons.Style.space(19)) > 1)
+            return root.fail("threshold preview budget is not approximately 19px"
+              + " actual=" + actions.previewWidthBudget)
+          if (actions.previewWidthBudget <= 0
+              || actions.previewWidthBudget >= minCapsuleWidth)
+            return root.fail("threshold setup does not put glyph beyond capsule budget")
+          if (content.implicitWidth <= 0
+              || Math.abs(content.implicitWidth + Commons.Style.space(10)
+                - actions.previewNaturalWidth) > 0.5)
+            return root.fail("hidden capsule lost its independent natural sizing")
+          if (capsule.visible && glyphRight > innerRight + 0.5)
+            return root.fail("threshold preview glyph protrudes beyond capsule"
+              + " glyphRight=" + glyphRight + " capsuleInnerRight=" + innerRight)
+          if (capsule.visible)
+            return root.fail("threshold preview remained visible below glyph minimum")
+          if (!status.visible || !reset.visible
+              || status.width + 0.5 < status.implicitWidth
+              || reset.width + 0.5 < reset.implicitWidth
+              || titleLabel.width + 0.5 < titleLabel.implicitWidth)
+            return root.fail("threshold preview consumed title/status/Reset space")
+          const expectedRowWidth = status.width + reset.width + actions.spacing
+          if (actions.visibleActionSpacingCount !== 1
+              || Math.abs(actions.width - expectedRowWidth) > 0.5)
+            return root.fail("hidden threshold preview left incorrect Row spacing"
+              + " actual=" + actions.width + " expected=" + expectedRowWidth
+              + " gaps=" + actions.visibleActionSpacingCount)
+          appearance.width = root.clockPreviewOriginalWidth
+          appearance.uiScale = root.clockPreviewOriginalScale
+          root.clockPreviewGeometryStep = 6
+          root.ticks = 0
+          return
+        }
         if (root.iconsNoScrollStep === 0) {
           panel.v2LayoutActive = false
           if (!appearance.openWidgetDetails("G4", ""))

@@ -478,6 +478,137 @@ class LifecycleAdmissionTests(unittest.TestCase):
         with self.assertRaises(UnsupportedInstallIdentity):
             preflight_lifecycle_state(self.paths, self.suite)
 
+    def test_exact_14787a8_predecessor_preserves_custom_order_and_rejects_drift(self) -> None:
+        identity_id = "source-0.0.1-14787a8"
+        identity = next(
+            (item for item in self.identities if item["id"] == identity_id),
+            None,
+        )
+        self.assertIsNotNone(identity, "exact 14787a8 predecessor identity is missing")
+        assert identity is not None
+        revision = "14787a8c1a5b7e27a81f780034437865f2701b54"
+        self.assertEqual(identity["sourceRevisions"], [revision])
+        self.assertEqual(identity["suiteVersion"], "0.0.1")
+        self.assertEqual(
+            identity["payloadDigest"],
+            "fdda224874f612b09240342661326d75879ddcc387edc3fa1c70ee4d8a78f1f1",
+        )
+        self.assertEqual(len(identity["pluginIds"]), 27)
+
+        historical_contract = json.loads(
+            subprocess.run(
+                [
+                    "git", "--no-replace-objects", "-C", str(REPO_ROOT),
+                    "show", f"{revision}:contracts/plugin-suite-v1.json",
+                ],
+                check=True,
+                stdout=subprocess.PIPE,
+                text=True,
+            ).stdout
+        )
+        historical_profile = next(
+            item for item in historical_contract["profiles"]
+            if item["id"] == "default"
+        )
+        self.assertEqual(identity["pluginIds"], historical_profile["install"])
+        self.assertEqual(
+            identity["settingsStorageVersion"],
+            historical_contract["settingsStorageVersion"],
+        )
+
+        archive = subprocess.run(
+            [
+                "git", "--no-replace-objects", "-C", str(REPO_ROOT),
+                "archive", revision, "--", *identity["pluginIds"],
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+        ).stdout
+        historical_root = self.root / "verified-14787a8-payload"
+        historical_root.mkdir()
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
+            bundle.extractall(historical_root, filter="data")
+        actual_digests = {
+            plugin_id: self.suite.plugins[plugin_id].payload_digest(
+                historical_root / plugin_id
+            )
+            for plugin_id in identity["pluginIds"]
+        }
+        self.assertEqual(actual_digests, identity["pluginDigests"])
+        self.assertEqual(
+            suite_payload_digest(actual_digests), identity["payloadDigest"]
+        )
+
+        state = self.state_for(identity, revision)
+        activation = state["activation"]
+        assert isinstance(activation, dict)
+        historical_layout = {
+            region: list(historical_profile["layout"][region])
+            for region in ("left", "center", "right")
+        }
+        custom_layout = copy.deepcopy(historical_layout)
+        custom_layout["right"].reverse()
+        self.assertNotEqual(custom_layout, historical_layout)
+        custom_config = {
+            "bar": {
+                "id": "omarchy.bar",
+                "layout": {
+                    region: [{"id": plugin_id} for plugin_id in custom_layout[region]]
+                    for region in ("left", "center", "right")
+                },
+            }
+        }
+        self.assertIsNone(managed_repair_layout_issue(
+            custom_config,
+            self.suite,
+            self.suite.profile("default"),
+            self.paths.plugin_dir,
+        ))
+        activation.update({
+            "mode": "external",
+            "layoutPolicy": "preserved",
+            "configuredBar": "omarchy.bar",
+            "layout": custom_layout,
+        })
+        self.assertEqual(
+            classify_install_state(state, self.suite, self.identities),
+            identity_id,
+        )
+
+        state["sourceRoot"] = str(historical_root)
+        state["payloadRoot"] = str(historical_root)
+        self.paths.plugin_dir.mkdir(parents=True, exist_ok=True)
+        transaction = "1-1-14787a80"
+        for plugin_id in identity["pluginIds"]:
+            target = self.paths.plugin_dir / plugin_id
+            shutil.copytree(historical_root / plugin_id, target)
+            marker = {
+                "schemaVersion": 1,
+                "suiteId": "hancore.shibumi",
+                "suiteVersion": identity["suiteVersion"],
+                "pluginId": plugin_id,
+                "sourceRevision": revision,
+                "payloadDigest": identity["pluginDigests"][plugin_id],
+                "suitePayloadDigest": identity["payloadDigest"],
+                "transaction": transaction,
+            }
+            (target / ".shinigami-managed.json").write_text(
+                json.dumps(marker) + "\n", encoding="utf-8"
+            )
+        self.write_state(state)
+        self.assertEqual(
+            preflight_lifecycle_state(self.paths, self.suite), identity_id
+        )
+
+        drifted = copy.deepcopy(state)
+        altered_digests = copy.deepcopy(identity["pluginDigests"])
+        altered_digests["shinigami.ai"] = "0" * 64
+        drifted["pluginDigests"] = altered_digests
+        drifted["payloadDigest"] = suite_payload_digest(altered_digests)
+        self.write_state(drifted)
+        with self.assertRaises(UnsupportedInstallIdentity):
+            preflight_lifecycle_state(self.paths, self.suite)
+
     def test_exact_774ae8a_predecessor_preserves_custom_order_and_rejects_drift(self) -> None:
         identity_id = "source-0.0.1-774ae8a"
         identity = next(

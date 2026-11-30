@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons as Commons
 import "../shinigami.state/lib/presentation" as Presentation
+import "WidgetPreviewGeometry.js" as WidgetPreviewGeometry
 
 Column {
   id: root
@@ -843,6 +844,8 @@ Column {
               spacing: Commons.Style.space(6)
 
               Presentation.ControlCenterIconText {
+                id: selectedTitleGlyph
+                objectName: "widget-appearance-title-glyph"
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.selectedWidget.glyph
                 color: root.accent
@@ -850,6 +853,8 @@ Column {
               }
 
               Text {
+                id: selectedTitleLabel
+                objectName: "widget-appearance-title"
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x
                 text: root.selectedWidget.label
@@ -863,12 +868,54 @@ Column {
 
             Row {
               id: editorHeaderActions
+              objectName: "widget-appearance-actions"
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
               height: parent.height
               spacing: Commons.Style.space(10)
+              readonly property bool previewGlyphVisible:
+                root.selectedDisplayMode !== "text"
+              readonly property bool previewLabelVisible:
+                root.selectedDisplayMode !== "icon"
+                  || root.selectedV1CompactShowsValue
+              readonly property real previewContentNaturalWidth:
+                (previewGlyphVisible ? previewGlyph.implicitWidth : 0)
+                  + (previewGlyphVisible && previewLabelVisible
+                    ? Commons.Style.space(5) : 0)
+                  + (previewLabelVisible
+                    ? previewLabelMetrics.advanceWidth : 0)
+              readonly property real previewNaturalWidth:
+                previewContentNaturalWidth + Commons.Style.space(10)
+              readonly property real previewMinimumWidth:
+                (previewGlyphVisible ? previewGlyph.implicitWidth : 0)
+                  + Commons.Style.space(10)
+              readonly property real previewWidthBudget:
+                WidgetPreviewGeometry.previewWidthBudget(
+                  parent.width,
+                  selectedTitleGlyph.implicitWidth + selectedTitle.spacing
+                    + selectedTitleLabel.implicitWidth,
+                  Commons.Style.space(10),
+                  editorStatus.implicitWidth, resetAction.implicitWidth,
+                  spacing, editorStatus.visible, resetAction.visible)
+              readonly property bool previewVisible:
+                previewWidthBudget >= previewMinimumWidth
+              readonly property real previewWidth: previewVisible
+                ? Math.min(previewNaturalWidth, previewWidthBudget) : 0
+              readonly property real statusWidth: editorStatus.visible
+                ? editorStatus.implicitWidth : 0
+              readonly property real resetWidth: resetAction.visible
+                ? resetAction.implicitWidth : 0
+              readonly property int visibleActionCount:
+                (editorStatus.visible ? 1 : 0) + (previewVisible ? 1 : 0)
+                  + (resetAction.visible ? 1 : 0)
+              readonly property int visibleActionSpacingCount:
+                Math.max(0, visibleActionCount - 1)
+              width: statusWidth + resetWidth
+                + spacing * visibleActionSpacingCount + previewWidth
 
               Text {
+                id: editorStatus
+                objectName: "widget-appearance-status"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.detailOpen
                 text: (root.controller.v2LayoutActive ? "V2 " : "V1 ")
@@ -882,10 +929,11 @@ Column {
               }
 
               Rectangle {
+                id: integratedPreviewCapsule
+                objectName: "widget-appearance-preview-capsule"
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(Commons.Style.space(90),
-                  integratedPreviewContent.implicitWidth
-                    + Commons.Style.space(10))
+                visible: editorHeaderActions.previewVisible
+                width: editorHeaderActions.previewWidth
                 height: Commons.Style.space(20)
                 radius: root.selectedHasFill
                   ? Commons.Style.space(10) : root.controller.controlRadius
@@ -900,19 +948,23 @@ Column {
                 Item {
                   id: integratedPreviewContent
                   anchors.centerIn: parent
-                  width: implicitWidth
+                  width: WidgetPreviewGeometry.insetWidth(
+                    parent.width, Commons.Style.space(5))
                   height: parent.height
-                  implicitWidth: (previewGlyph.visible
-                      ? previewGlyph.implicitWidth : 0)
-                    + (previewGlyph.visible && previewLabel.visible
-                      ? Commons.Style.space(5) : 0)
-                    + (previewLabel.visible ? previewLabel.implicitWidth : 0)
+                  implicitWidth: editorHeaderActions.previewContentNaturalWidth
+
+                  TextMetrics {
+                    id: previewLabelMetrics
+                    font: previewLabel.font
+                    text: previewLabel.text
+                  }
 
                   Presentation.ControlCenterIconText {
                     id: previewGlyph
+                    objectName: "widget-appearance-preview-glyph"
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.selectedDisplayMode !== "text"
+                    visible: editorHeaderActions.previewGlyphVisible
                     text: root.selectedV1CpuCompact
                       ? "planner_review" : root.selectedWidget.glyph
                     color: root.selectedPreviewContentColor
@@ -922,13 +974,15 @@ Column {
 
                   Text {
                     id: previewLabel
+                    objectName: "widget-appearance-preview-label"
                     anchors.left: previewGlyph.visible
                       ? previewGlyph.right : parent.left
                     anchors.leftMargin: previewGlyph.visible
                       ? Commons.Style.space(5) : 0
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.selectedDisplayMode !== "icon"
-                      || root.selectedV1CompactShowsValue
+                    width: WidgetPreviewGeometry.remainingWidth(
+                      parent.width, x)
+                    visible: editorHeaderActions.previewLabelVisible
                     text: root.selectedV1CompactShowsValue
                       ? root.selectedV1CompactValue
                       : root.selectedLauncher
@@ -945,6 +999,8 @@ Column {
               }
 
               Text {
+                id: resetAction
+                objectName: "widget-appearance-reset"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.selectedSupported
                 text: "Reset ↺"

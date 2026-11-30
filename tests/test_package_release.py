@@ -404,13 +404,19 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["package:0.0.1"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "fdda224874f612b09240342661326d75879ddcc387edc3fa1c70ee4d8a78f1f1",
+                "payloadDigest": "ab9273a0646fcb697c5b0c68477f03af41bddf6c41a00d1e1fe2f983e12bc4e2",
             },
             "source-0.0.1-774ae8a": {
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["774ae8aeeef6b8e9bdbb603326ec6e4442c6cb6b"],
                 "settingsStorageVersion": 1,
                 "payloadDigest": "360c003dfaf3fcfdf8289b51de635bc0fe023f615d66812b20fd219ccb8bb1cd",
+            },
+            "source-0.0.1-14787a8": {
+                "suiteVersion": "0.0.1",
+                "sourceRevisions": ["14787a8c1a5b7e27a81f780034437865f2701b54"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "fdda224874f612b09240342661326d75879ddcc387edc3fa1c70ee4d8a78f1f1",
             },
         }
         self.assertEqual(set(states), set(expected))
@@ -423,7 +429,8 @@ class PackageReleaseTests(unittest.TestCase):
                     27
                     if pinned["suiteVersion"] == "0.2.5"
                     or identity_id in {
-                        "source-0.0.1-9d436cd", "source-0.0.1-774ae8a", "public-0.0.1"
+                        "source-0.0.1-9d436cd", "source-0.0.1-774ae8a",
+                        "source-0.0.1-14787a8", "public-0.0.1"
                     }
                     else 24
                 )
@@ -457,8 +464,19 @@ class PackageReleaseTests(unittest.TestCase):
             set(states["source-0.0.1-774ae8a"]["pluginIds"]), current_roster
         )
         self.assertEqual(
+            set(states["source-0.0.1-14787a8"]["pluginIds"]), current_roster
+        )
+        self.assertEqual(
             states["source-0.0.1-774ae8a"]["pluginDigests"],
             states["source-0.0.1-9d436cd"]["pluginDigests"],
+        )
+        current_suite = Suite.load(ROOT)
+        current_digests = {
+            plugin_id: current_suite.plugins[plugin_id].payload_digest()
+            for plugin_id in current_suite.plugins
+        }
+        self.assertEqual(
+            states["public-0.0.1"]["pluginDigests"], current_digests
         )
         self.assertNotIn(
             "package:0.1.1-beta.12",
