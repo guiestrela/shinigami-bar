@@ -487,6 +487,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "0c4be7772adef1894aca11cd026681fdbd447f9336ef74c1d90232aabbb4db51",
             },
+            "public-1.0.0": {
+                "suiteVersion": "1.0.0",
+                "sourceRevisions": ["package:1.0.0"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "a21b108c6baa84ad92af5c61e2ea8a404792299f1021781585a28d8615b03263",
+            },
         }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
@@ -505,7 +511,7 @@ class PackageReleaseTests(unittest.TestCase):
                         "source-0.0.1-3966922", "source-0.0.1-3ff6d0d",
                         "source-0.0.1-01c484a",
                         "source-0.0.1-842e5d0",
-                        "public-0.0.1"
+                        "public-0.0.1", "public-1.0.0"
                     }
                     else 24
                 )

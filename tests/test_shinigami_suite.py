@@ -28,6 +28,7 @@ from unittest.mock import Mock, patch
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CURRENT_VERSION = (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
 CURRENT_ID = f"public-{CURRENT_VERSION.split('-', 1)[-1]}"
+LEGACY_PACKAGE_REVISION = "5424415d3846f8171b6490e540b814d94d2b4f0a"
 PUBLISHED_BETA141_REVISION = "7a6c853b1947d303bad9a5b640c224c01b669106"
 PUBLISHED_BETA15_REVISION = "4e91c26ebf4da07476d4be6176f29d7662fed9c1"
 PUBLISHED_BETA151_REVISION = "36e4b9f0de428c17248d40592461a9e3f3f750f8"
@@ -1421,6 +1422,7 @@ class SuiteLifecycleTests(unittest.TestCase):
     def assert_published_checkout_refuses_candidate_downgrade_from_tag(
         self, tag: str, revision: str, identity_id: str
     ) -> None:
+        candidate = self.packaged_suite(version="0.0.1")
         source_root = self.root / "published-tag-source"
         source_root.mkdir()
         resolved = subprocess.run(
@@ -1454,21 +1456,21 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(installed["installOrigin"], "checkout")
         # Admit the old on-disk plugin markers before any mutation begins.
         self.assertEqual(
-            preflight_lifecycle_state(self.paths, self.suite), identity_id
+            preflight_lifecycle_state(self.paths, candidate), identity_id
         )
-        self.assertLess(version_key(self.suite.version), version_key(published.version))
+        self.assertLess(version_key(candidate.version), version_key(published.version))
         state_path = self.paths.state_dir / "install.json"
         state_before = state_path.read_bytes()
         config_before = self.paths.config_file.read_bytes()
         plugins_before = self.tree_snapshot(self.paths.plugin_dir)
         activity_before = self.runtime_activity_snapshot()
         with self.assertRaisesRegex(CliError, "refusing downgrade"):
-            command_update(self.args(), self.suite, self.paths, self.runtime)
+            command_update(self.args(), candidate, self.paths, self.runtime)
         self.assertEqual(state_path.read_bytes(), state_before)
         self.assertEqual(self.paths.config_file.read_bytes(), config_before)
         self.assertEqual(self.tree_snapshot(self.paths.plugin_dir), plugins_before)
         self.assertEqual(self.runtime_activity_snapshot(), activity_before)
-        self.assertEqual(preflight_lifecycle_state(self.paths, self.suite), identity_id)
+        self.assertEqual(preflight_lifecycle_state(self.paths, candidate), identity_id)
 
     def test_published_beta15_checkout_refuses_candidate_downgrade(self) -> None:
         self.assert_published_checkout_refuses_candidate_downgrade_from_tag(
@@ -1974,6 +1976,8 @@ class SuiteLifecycleTests(unittest.TestCase):
         version: str = CURRENT_VERSION,
         source_revision: str | None = None,
     ) -> Suite:
+        if source_revision is None and version == "0.0.1":
+            source_revision = LEGACY_PACKAGE_REVISION
         if source_revision is None and version == "0.2.1":
             source_revision = "29a588a9d3ec82a5d5c75cc76e8f745f5c9ae629"
         if source_revision is None and version == "0.2.2":
@@ -1994,6 +1998,10 @@ class SuiteLifecycleTests(unittest.TestCase):
             current_package_fixture = (
                 version == "0.2.5"
                 and source_revision == "4dff56283eca2c880b04df163102a91f9a52561c"
+            )
+            legacy_package_fixture = (
+                version == "0.0.1"
+                and source_revision == LEGACY_PACKAGE_REVISION
             )
             archive_paths = (
                 [*plugin_ids_at_revision(source_revision)]
@@ -2021,7 +2029,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             ).stdout
             with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
                 bundle.extractall(self.source, filter="data")
-            if not current_package_fixture:
+            if not current_package_fixture and not legacy_package_fixture:
                 # The historical contract predates later commit-to-identity
                 # bindings. Merge those bindings from the authoritative current
                 # contract so the projected payload remains exactly identifiable.
@@ -2082,12 +2090,12 @@ class SuiteLifecycleTests(unittest.TestCase):
     def install_supported_historical_package_for_rollback(self) -> Suite:
         # Keep a candidate package snapshot separate from the historical
         # payload that command_install places in the isolated runtime paths.
-        self.packaged_suite()
+        self.packaged_suite(version="0.0.1")
         candidate_root = self.root / "rollback-candidate"
         shutil.copytree(self.source, candidate_root)
         candidate_suite = Suite.load(candidate_root)
-        self.assertEqual(candidate_suite.version, CURRENT_VERSION)
-        self.assertEqual(candidate_suite.revision(), f"package:{CURRENT_VERSION}")
+        self.assertEqual(candidate_suite.version, "0.0.1")
+        self.assertEqual(candidate_suite.revision(), "package:0.0.1")
 
         historical_suite = self.packaged_suite(version="0.2.5")
         self.assertEqual(historical_suite.version, "0.2.5")
@@ -2549,6 +2557,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             beta7_suite.plugins[historical_control_id].payload_digest(),
             self.suite.plugins[control_id].payload_digest(),
         )
+        candidate = self.packaged_suite(version="0.0.1")
 
         self.assertEqual(
             command_install(self.args(), beta7_suite, self.paths, self.runtime),
@@ -2572,7 +2581,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             CliError, "refusing downgrade from 0.1.1-beta.7 to 0.0.1"
         ):
             command_update(
-                self.args(dry_run=True), self.suite, self.paths, self.runtime
+                self.args(dry_run=True), candidate, self.paths, self.runtime
             )
         self.assertEqual(self.managed_state_snapshot(), state_before)
         self.assertEqual(self.paths.config_file.read_bytes(), config_before)
@@ -2850,11 +2859,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
 
         rolled_back = load_install_state(self.paths, suite)
-        self.assertEqual(rolled_back["suiteVersion"], CURRENT_VERSION)
-        self.assertEqual(rolled_back["packageVersion"], CURRENT_VERSION)
-        self.assertEqual(rolled_back["sourceRevision"], f"package:{CURRENT_VERSION}")
+        self.assertEqual(rolled_back["suiteVersion"], "0.0.1")
+        self.assertEqual(rolled_back["packageVersion"], "0.0.1")
+        self.assertEqual(rolled_back["sourceRevision"], "package:0.0.1")
         self.assertEqual(
-            preflight_lifecycle_state(self.paths, suite), CURRENT_ID
+            preflight_lifecycle_state(self.paths, suite), "public-0.0.1"
         )
 
     def test_rescan_uses_shell_ipc_contract(self) -> None:
@@ -5181,7 +5190,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         damaged_manifest.write_text("{}", encoding="utf-8")
 
-        candidate_suite = self.packaged_suite()
+        candidate_suite = self.packaged_suite(version="0.0.1")
         self.assertEqual(
             preflight_lifecycle_state(
                 self.paths, candidate_suite, allow_payload_repair=True
@@ -5292,7 +5301,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         damaged_manifest.write_text("{}", encoding="utf-8")
 
-        candidate_suite = self.packaged_suite()
+        candidate_suite = self.packaged_suite(version="0.0.1")
         self.assertEqual(
             preflight_lifecycle_state(
                 self.paths, candidate_suite, allow_payload_repair=True
