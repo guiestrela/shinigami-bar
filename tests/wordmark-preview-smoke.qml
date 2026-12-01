@@ -47,7 +47,7 @@ ShellRoot {
   Window {
     id: previewWindow
     visible: true
-    width: 92
+    width: 184
     height: 42
     color: "#151515"
 
@@ -59,7 +59,8 @@ ShellRoot {
     Control.WordmarkPreview {
       id: shinigamiPreview
       objectName: "logo-preview-shinigami"
-      anchors.centerIn: parent
+      x: 19
+      y: 12
       width: 54
       height: 18
       value: "shinigami"
@@ -99,6 +100,12 @@ ShellRoot {
     fontFamily: "monospace"
   }
 
+  Component {
+    id: lateMark
+    Control.WordmarkPreview { value: "shinigami"; accent: "#d93662"; width: 54; height: 18 }
+  }
+  property var secondMark: null
+
   Timer {
     interval: 50
     repeat: true
@@ -126,6 +133,16 @@ ShellRoot {
         if (root.ticks < 60) return
         return root.fail("supplied Shinigami PNG did not decode in the actual QML preview")
       }
+      if (!root.secondMark) {
+        root.secondMark = lateMark.createObject(previewWindow.contentItem, { x: 111, y: 12 })
+        root.ticks = 0
+        return
+      }
+      if (root.ticks < 8) return
+      const secondImage = root.findObjectByName(root.secondMark,
+        "control-center-shinigami-wordmark")
+      if (!secondImage || secondImage.status !== Image.Ready)
+        return root.fail("late Shinigami preview never became ready with a cached mask")
       console.log("WORDMARK_PREVIEW_IMAGE_READY source=" + asset
         + " decoded=" + mark.status + " size=" + mark.width + "x" + mark.height
         + " aspect=" + (mark.width / mark.height))

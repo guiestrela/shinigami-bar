@@ -7,17 +7,21 @@ Canvas {
 
   property color tint: "white"
   readonly property url source: Qt.resolvedUrl("assets/shinigami-wordmark.png")
+  readonly property url maskSource: Qt.resolvedUrl("assets/shinigami-wordmark-mask.png")
   readonly property int status: imageReady ? Image.Ready : Image.Loading
   property bool imageReady: false
 
-  // Composite the original alpha mask without requiring a GPU shader.
+  // Use a Lanczos-filtered alpha mask at bar size instead of downsampling
+  // the full-resolution artwork in the scene graph.
   onAvailableChanged: {
     if (!available) return
-    if (isImageLoaded(source)) requestPaint()
-    else loadImage(source)
+    if (!isImageLoaded(maskSource)) loadImage(maskSource)
+    // A cached load need not emit imageLoaded for this instance.
+    syncImage()
   }
-  onImageLoaded: {
-    imageReady = isImageLoaded(source)
+  onImageLoaded: syncImage()
+  function syncImage() {
+    imageReady = isImageLoaded(maskSource)
     requestPaint()
   }
   onTintChanged: requestPaint()
@@ -29,7 +33,7 @@ Canvas {
     if (!imageReady || width <= 0 || height <= 0) return
     const h = Math.min(height, width / 3)
     const w = h * 3
-    ctx.drawImage(source, (width - w) / 2, (height - h) / 2, w, h)
+    ctx.drawImage(maskSource, (width - w) / 2, (height - h) / 2, w, h)
     ctx.globalCompositeOperation = "source-in"
     ctx.fillStyle = tint
     ctx.fillRect(0, 0, width, height)
