@@ -93,7 +93,7 @@ Ui.Panel {
     : omacomWordmark ? 550 / 112
       : archWordmark ? 86 / 17 : hyprlandWordmark ? 948 / 154 : 656 / 192
   readonly property real logoHeight: iconMode ? 18
-    : shinigamiWordmark ? 18 : hyprlandWordmark ? 16
+    : shinigamiWordmark ? 20 : hyprlandWordmark ? 16
       : omacomWordmark ? 14 : archWordmark ? 17 : 20
   readonly property real logoPadding: iconMode ? 8
     : shinigamiWordmark ? 12 : hyprlandWordmark ? 10

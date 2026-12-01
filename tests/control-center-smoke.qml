@@ -524,7 +524,7 @@ ShellRoot {
               .endsWith("/assets/shinigami-wordmark.png")
             || wordmarkImage.width !== widget.logoWidth
             || wordmarkImage.height !== widget.logoHeight
-            || widget.logoHeight !== 18
+            || widget.logoHeight !== 20
             || Math.abs(widget.logoWidth / widget.logoHeight - 3) > 0.001)
           return root.fail("launcher Shinigami wordmark must use the supplied art at its exact 3:1 size")
 
