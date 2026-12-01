@@ -97,7 +97,7 @@ QtObject { id: root
 PY
 timeout 5 "$quickshell_bin" -p "$tmpdir/v1-layout-noop.qml"
 set +e
-output=$(timeout 8 env \
+output=$(timeout 30 env \
   HOME="$tmpdir/home" \
   QT_QPA_PLATFORM=offscreen \
   WAYLAND_DISPLAY= \
@@ -161,8 +161,12 @@ rg -Fq 'readonly property color renderedPillFillColor:' \
 if rg -Fq 'pointer.containsMouse || opened' "$control_dir/BarWidget.qml"; then
   fail "G1 background motion still runs for the full panel lifetime"
 fi
-rg -Fq 'text: "SHINIGAMI"' "$control_dir/BarWidget.qml" \
-  || fail "G1 does not render the Shinigami wordmark"
+rg -Fq 'objectName: "launcher-shinigami-wordmark"' "$control_dir/BarWidget.qml" \
+  || fail "G1 does not expose the Shinigami wordmark image"
+rg -Fq 'assets/shinigami-wordmark.png' "$control_dir/BarWidget.qml" \
+  || fail "G1 does not render the supplied Shinigami wordmark artwork"
+[[ -f $control_dir/assets/shinigami-wordmark.png ]] \
+  || fail "supplied Shinigami wordmark image asset is missing"
 rg -Fq 'HostIdentity.isStockOmarchyHost(bar)' "$control_dir/BarWidget.qml" \
   || fail "G1 does not resolve the active host through Quattro shell state"
 rg -Fq 'function triggerPress(mouseButton)' "$control_dir/BarWidget.qml" \

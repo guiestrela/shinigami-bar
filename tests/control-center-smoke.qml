@@ -510,9 +510,21 @@ ShellRoot {
         if (widget.moduleName !== "shinigami.control-center"
             || widget.panelLoaded || widget.iconMode
             || !widget.shinigamiWordmark
+            || String(widget.launcherConfig.mode || "text") !== "text"
             || widget.launcherConfig.text !== "shinigami"
             || root.clickTargets.length !== 1)
           return root.fail("closed G1 lifecycle or identity")
+
+        const wordmarkImage = root.findObjectByName(widget,
+          "launcher-shinigami-wordmark")
+        if (!wordmarkImage || !wordmarkImage.visible
+            || !String(wordmarkImage.source || "")
+              .endsWith("/assets/shinigami-wordmark.png")
+            || wordmarkImage.width !== widget.logoWidth
+            || wordmarkImage.height !== widget.logoHeight
+            || widget.logoHeight !== 18
+            || Math.abs(widget.logoWidth / widget.logoHeight - 3) > 0.001)
+          return root.fail("launcher Shinigami wordmark must use the supplied art at its exact 3:1 size")
 
         if (typeof widget.triggerPress !== "function"
             || widget.triggerPress(Qt.RightButton) || widget.opened

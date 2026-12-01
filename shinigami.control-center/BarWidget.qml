@@ -82,15 +82,18 @@ Ui.Panel {
     && effectiveLauncherText === "hyprland"
   readonly property bool omacomWordmark: !iconMode
     && effectiveLauncherText === "omacom"
-  readonly property url wordmarkSource: omacomWordmark
-    ? Qt.resolvedUrl("assets/omacom-text.png")
-    : hyprlandWordmark
-      ? Qt.resolvedUrl("assets/bob3.png")
-      : Qt.resolvedUrl("assets/bob2.png")
-  readonly property real wordmarkAspect: omacomWordmark ? 550 / 112
-    : archWordmark ? 86 / 17 : hyprlandWordmark ? 948 / 154 : 656 / 192
+  readonly property url wordmarkSource: shinigamiWordmark
+    ? Qt.resolvedUrl("assets/shinigami-wordmark.png")
+    : omacomWordmark
+      ? Qt.resolvedUrl("assets/omacom-text.png")
+      : hyprlandWordmark
+        ? Qt.resolvedUrl("assets/bob3.png")
+        : Qt.resolvedUrl("assets/bob2.png")
+  readonly property real wordmarkAspect: shinigamiWordmark ? 3
+    : omacomWordmark ? 550 / 112
+      : archWordmark ? 86 / 17 : hyprlandWordmark ? 948 / 154 : 656 / 192
   readonly property real logoHeight: iconMode ? 18
-    : shinigamiWordmark ? 14 : hyprlandWordmark ? 16
+    : shinigamiWordmark ? 18 : hyprlandWordmark ? 16
       : omacomWordmark ? 14 : archWordmark ? 17 : 20
   readonly property real logoPadding: iconMode ? 8
     : shinigamiWordmark ? 12 : hyprlandWordmark ? 10
@@ -107,7 +110,7 @@ Ui.Panel {
     + archWordLogoWidth + archWordGap + archWordArchWidth + archWordJoinGap
     + archWordLinuxWidth
   readonly property real logoWidth: iconMode ? 16
-    : shinigamiWordmark ? Math.ceil(shinigamiMetrics.advanceWidth)
+    : shinigamiWordmark ? Math.round(logoHeight * wordmarkAspect)
       : archWordmark ? archWordmarkWidth : Math.round(logoHeight * wordmarkAspect)
   property url panelSource: Qt.resolvedUrl("ControlCenterPanel.qml")
   property var pluginUpdateServiceOverride: null
@@ -125,15 +128,6 @@ Ui.Panel {
 
   implicitWidth: vertical ? barSize : logoWidth + logoPadding
   implicitHeight: vertical ? logoWidth + logoPadding : barSize
-
-  TextMetrics {
-    id: shinigamiMetrics
-    text: "SHINIGAMI"
-    font.family: root.bar ? root.bar.fontFamily : "monospace"
-    font.pixelSize: 11
-    font.weight: Font.Medium
-    font.letterSpacing: 1.2
-  }
 
   function injectPanel(item) {
     if (!item) return
@@ -405,17 +399,14 @@ Ui.Panel {
       }
     }
 
-    Presentation.IconText {
-      barText: true
+    Image {
+      objectName: "launcher-shinigami-wordmark"
       visible: root.shinigamiWordmark
-      anchors.centerIn: parent
-      text: "SHINIGAMI"
-      color: root.widgetInk
-      renderType: Text.NativeRendering
-      font.family: root.bar ? root.bar.fontFamily : "monospace"
-      font.pixelSize: 11
-      font.weight: Font.Medium
-      font.letterSpacing: 1.2
+      anchors.fill: parent
+      source: visible ? root.wordmarkSource : ""
+      fillMode: Image.PreserveAspectFit
+      mipmap: true
+      smooth: true
     }
 
     FlatTintedImage {

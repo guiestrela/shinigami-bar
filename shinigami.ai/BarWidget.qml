@@ -114,6 +114,37 @@ Ui.Panel {
       || id === "omarchy.model-usage" ? root : null
   }
 
+  // providerId is an exact Omarchy agent record id. Widget aliases such as
+  // "agents" and "model-usage" are not provider IDs. Keep launch commands
+  // literal: new/unknown providers fall back to the usage panel.
+  function interactiveCliForProvider(id) {
+    switch (String(id || "")) {
+    case "claude": return "claude"
+    case "codex": return "codex"
+    case "grok": return "grok"
+    case "kimi": return "kimi"
+    case "cursor": return "cursor-agent"
+    case "copilot": return "copilot"
+    case "muse": return "muse"
+    case "agy": return "agy"
+    case "hermes": return "hermes"
+    case "devin": return "devin"
+    case "qwen": return "qwen"
+    case "opencode": return "opencode"
+    default: return ""
+    }
+  }
+
+  function launchSelectedProvider() {
+    const cli = interactiveCliForProvider(providerId)
+    if (cli && bar && typeof bar.run === "function") {
+      bar.run("omarchy-launch-terminal " + cli)
+      return true
+    }
+    root.open()
+    return false
+  }
+
   onOpenedChanged: syncPanelLoader()
 
   Item {
@@ -150,9 +181,9 @@ Ui.Panel {
       tooltipText: root.tooltipText
       onPressed: function(button) {
         if (!root.aiService) return
-        if (button === Qt.RightButton) root.aiService.refreshAll(true)
+        if (button === Qt.RightButton) root.open()
         else if (button === Qt.MiddleButton) root.aiService.cycleTool(1)
-        else root.toggle()
+        else if (button === Qt.LeftButton) root.launchSelectedProvider()
       }
       onWheelMoved: function(delta) {
         if (root.aiService) root.aiService.cycleTool(delta > 0 ? -1 : 1)

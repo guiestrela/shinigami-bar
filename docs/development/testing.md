@@ -86,6 +86,38 @@ SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.0.0 \
 This gate binds the consumed Agents manifest, record reader, updater, and
 Claude/Codex collectors independently of the complete host inventory.
 
+## G7 AI bar gesture contract
+
+The single-provider AI widget routes gestures as follows:
+
+- **Left-click:** open the selected provider's interactive CLI through
+  `omarchy-launch-terminal`, using only a literal allowlist in `BarWidget.qml`.
+  `claude`, `codex`, `grok`, `kimi`, `copilot`, `muse`, `agy`, `hermes`,
+  `devin`, `qwen`, and `opencode` map to same-named CLIs; `cursor` maps to
+  `cursor-agent`. A missing or unsupported provider opens the usage panel instead;
+  provider IDs are never interpolated into a command.
+- **Right-click:** open the existing usage panel. Refresh remains the panel's
+  explicit Refresh action; opening the panel does not refresh usage.
+- **Middle-click / wheel:** preserve provider cycling (middle advances; wheel
+  direction follows the existing cycle handler).
+
+Omarchy Agents records use exact provider IDs from `manifest.json`; its widget
+aliases `agents` and `model-usage` are not provider IDs and are not launch
+routes. The focused regression runs with private HOME/XDG/runtime paths and an
+offscreen Qt runner. It uses Omarchy's current `WidgetButton.qml` for real
+synthetic pointer/wheel input, a test-only Panel/Commons facade, and an inert
+`bar.run` capture—no terminal, provider CLI, live shell IPC, or credentials are
+used:
+
+```bash
+TMPDIR=/path/to/private-scratch \
+SHINIGAMI_AI_CLICK_LOG_DIR=/path/to/private-scratch/logs \
+  ./tests/ai-left-click-routing-regression.sh
+```
+
+Set `SHINIGAMI_AI_CLICK_OMARCHY_PATH` only when the current Omarchy shell tree
+is not at `/usr/share/omarchy`.
+
 Every host-bound test both imports `tests/lib/baselines.sh` and invokes its
 loader. The complete-host jobs select three repository-owned manifests with
 non-overlapping claims; the Agents job selects its separate narrower manifest:
