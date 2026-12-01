@@ -1446,6 +1446,23 @@ class LifecycleAdmissionTests(unittest.TestCase):
             "public-1.0.0",
         )
 
+    def test_previous_current_source_identity_remains_admitted(self) -> None:
+        source_1_0_0 = next(
+            item
+            for item in self.identities
+            if item["id"] == "source-1.0.0-5a02876"
+        )
+        source_revision = "5a028769a2f931392e0526c8d959df96c2679fac"
+
+        self.assertEqual(
+            classify_install_state(
+                self.state_for(source_1_0_0, source_revision),
+                self.suite,
+                self.identities,
+            ),
+            "source-1.0.0-5a02876",
+        )
+
     def test_update_rejects_beta141_same_revision_honest_payload_drift(self) -> None:
         beta141_revision = "7a6c853b1947d303bad9a5b640c224c01b669106"
         for revision in (beta141_revision, f"{beta141_revision}-dirty"):
