@@ -155,7 +155,7 @@ TestCase {
     fixtureObject = null
   }
 
-  function test_left_click_launches_literal_allowlisted_commands() {
+  function test_right_click_launches_literal_allowlisted_commands() {
     const expected = {
       claude: "omarchy-launch-terminal claude",
       codex: "omarchy-launch-terminal codex",
@@ -173,28 +173,28 @@ TestCase {
     for (const id of Object.keys(expected)) {
       fixtureObject.fakeBar.commands = []
       fixtureObject.service.selectedId = id
-      click(Qt.LeftButton)
+      click(Qt.RightButton)
       compare(fixtureObject.fakeBar.commands, [expected[id]], id)
       verify(!fixtureObject.widget.opened, id + " click should launch, not open panel")
     }
   }
 
-  function test_middle_and_wheel_cycle_then_left_launches_current_selection() {
+  function test_middle_and_wheel_cycle_then_right_launches_current_selection() {
     fixtureObject.service.selectedId = "claude"
     click(Qt.MiddleButton)
     compare(fixtureObject.service.selectedId, "codex")
-    click(Qt.LeftButton)
+    click(Qt.RightButton)
     compare(fixtureObject.fakeBar.commands, ["omarchy-launch-terminal codex"])
 
     fixtureObject.fakeBar.commands = []
     wheel(-120)
     compare(fixtureObject.service.selectedId, "grok")
-    click(Qt.LeftButton)
+    click(Qt.RightButton)
     compare(fixtureObject.fakeBar.commands, ["omarchy-launch-terminal grok"])
   }
 
-  function test_right_click_opens_usage_panel_without_refreshing() {
-    click(Qt.RightButton)
+  function test_left_click_opens_usage_panel_without_refreshing() {
+    click(Qt.LeftButton)
     tryCompare(fixtureObject.widget, "opened", true)
     tryCompare(fixtureObject.widget, "panelLoaded", true)
     compare(fixtureObject.fakeBar.commands, [])
@@ -205,7 +205,7 @@ TestCase {
     for (const id of ["grokbot", "untrusted; touch /tmp/ai-left-click-pwned", ""]) {
       fixtureObject.service.selectedId = id
       fixtureObject.fakeBar.commands = []
-      click(Qt.LeftButton)
+      click(Qt.RightButton)
       tryCompare(fixtureObject.widget, "opened", true)
       tryCompare(fixtureObject.widget, "panelLoaded", true)
       compare(fixtureObject.fakeBar.commands, [])

@@ -181,9 +181,9 @@ Ui.Panel {
       tooltipText: root.tooltipText
       onPressed: function(button) {
         if (!root.aiService) return
-        if (button === Qt.RightButton) root.open()
+        if (button === Qt.LeftButton) root.open()
         else if (button === Qt.MiddleButton) root.aiService.cycleTool(1)
-        else if (button === Qt.LeftButton) root.launchSelectedProvider()
+        else if (button === Qt.RightButton) root.launchSelectedProvider()
       }
       onWheelMoved: function(delta) {
         if (root.aiService) root.aiService.cycleTool(delta > 0 ? -1 : 1)

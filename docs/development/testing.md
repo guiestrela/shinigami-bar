@@ -90,13 +90,13 @@ Claude/Codex collectors independently of the complete host inventory.
 
 The single-provider AI widget routes gestures as follows:
 
-- **Left-click:** open the selected provider's interactive CLI through
+- **Right-click:** open the selected provider's interactive CLI through
   `omarchy-launch-terminal`, using only a literal allowlist in `BarWidget.qml`.
   `claude`, `codex`, `grok`, `kimi`, `copilot`, `muse`, `agy`, `hermes`,
   `devin`, `qwen`, and `opencode` map to same-named CLIs; `cursor` maps to
   `cursor-agent`. A missing or unsupported provider opens the usage panel instead;
   provider IDs are never interpolated into a command.
-- **Right-click:** open the existing usage panel. Refresh remains the panel's
+- **Left-click:** open the existing usage panel. Refresh remains the panel's
   explicit Refresh action; opening the panel does not refresh usage.
 - **Middle-click / wheel:** preserve provider cycling (middle advances; wheel
   direction follows the existing cycle handler).
