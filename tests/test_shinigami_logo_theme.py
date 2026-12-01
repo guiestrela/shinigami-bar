@@ -21,18 +21,21 @@ class ShinigamiLogoThemeTests(unittest.TestCase):
         self.assertEqual(settings.count("size: Commons.Style.font.iconLarge * root.uiScale"), 2)
         self.assertEqual(settings.count("ink: root.foreground"), 2)
 
-    def test_wordmark_labels_follow_their_logo_colors(self) -> None:
+    def test_wordmark_labels_use_the_common_foreground_color(self) -> None:
         settings = (CONTROL / "LogoSettingsPage.qml").read_text()
         preview = (CONTROL / "WordmarkPreview.qml").read_text()
         self.assertIn("text: root.controller.launcherLabel(optionCard.modelData)", settings)
-        self.assertIn(
-            "color: optionCard.modelData === \"shinigami\"\n"
-            "            ? root.accent : root.foreground",
+        self.assertRegex(
+            settings,
+            r"text: root\.controller\.launcherLabel\(optionCard\.modelData\)\s+"
+            r"color: root\.foreground",
+        )
+        self.assertNotIn(
+            'color: optionCard.modelData === "shinigami"',
             settings,
         )
         self.assertIn("tint: root.accent", preview)
         self.assertIn("tint: root.foreground", preview)
-        self.assertNotIn("color: optionCard.selected ? root.accent : root.foreground", settings)
 
     def test_original_shared_logo_asset_is_unchanged(self) -> None:
         self.assertEqual(
