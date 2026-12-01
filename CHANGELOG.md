@@ -10,6 +10,7 @@
 ### Fixed
 
 - Launcher: render the transparent Shinigami mark with the size, alignment, and foreground color used by the other launcher icons. Keep the original artwork in the Plugins summary.
+- Launcher: render the wordmark from the original high-resolution artwork and scale Control Center previews to the available card height.
 - Wallpapers: use the standard V1 capsule, and show **Shinigami Wallpapers** with an image icon in the plugin catalog.
 - OneDrive: show a cloud icon in the plugin catalog without changing icons for similarly named third-party plugins.
 - Lifecycle: preserve healthy managed widget order during repair and recognize verified source predecessors by their exact revision and payload digests.

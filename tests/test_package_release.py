@@ -404,7 +404,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["package:0.0.1"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "1d211d851f8260b84330f85adacb322b6cd6cb7b072ae4127d1b5893f87338f6",
+                "payloadDigest": "dfbdb7fea71a826a5cea00cdd21adad3181a16ca5bac23cf0c8aa5104cc05ced",
             },
             "source-0.0.1-774ae8a": {
                 "suiteVersion": "0.0.1",
@@ -456,6 +456,18 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "5be98c3d368eabb64231f93b242cab3a76cceaac1e37a505c63ee470a133ae5d",
             },
+            "source-0.0.1-3ff6d0d": {
+                "suiteVersion": "0.0.1",
+                "sourceRevisions": ["3ff6d0d3c86c663a4e55abf536d1b2e44208e73f"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "1d211d851f8260b84330f85adacb322b6cd6cb7b072ae4127d1b5893f87338f6",
+            },
+            "source-0.0.1-01c484a": {
+                "suiteVersion": "0.0.1",
+                "sourceRevisions": ["01c484a224b6f53da263fdc03221eac720c49100"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "dfbdb7fea71a826a5cea00cdd21adad3181a16ca5bac23cf0c8aa5104cc05ced",
+            },
         }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
@@ -470,7 +482,10 @@ class PackageReleaseTests(unittest.TestCase):
                         "source-0.0.1-9d436cd", "source-0.0.1-774ae8a",
                         "source-0.0.1-14787a8", "source-0.0.1-5e0b897",
                         "source-0.0.1-2088619", "source-0.0.1-79447d2",
-                        "source-0.0.1-9ce9c48", "source-0.0.1-13d8c72", "source-0.0.1-3966922", "public-0.0.1"
+                        "source-0.0.1-9ce9c48", "source-0.0.1-13d8c72",
+                        "source-0.0.1-3966922", "source-0.0.1-3ff6d0d",
+                        "source-0.0.1-01c484a",
+                        "public-0.0.1"
                     }
                     else 24
                 )

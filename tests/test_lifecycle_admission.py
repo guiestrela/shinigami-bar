@@ -1099,6 +1099,62 @@ class LifecycleAdmissionTests(unittest.TestCase):
         with self.assertRaises(UnsupportedInstallIdentity):
             preflight_lifecycle_state(self.paths, self.suite)
 
+    def assert_source_predecessor_admitted(
+        self, identity_id: str, revision: str, payload_digest: str
+    ) -> None:
+        identity = next(
+            (item for item in self.identities if item["id"] == identity_id),
+            None,
+        )
+        self.assertIsNotNone(identity, f"exact {identity_id} predecessor identity is missing")
+        assert identity is not None
+        self.assertEqual(identity["sourceRevisions"], [revision])
+        self.assertEqual(identity["suiteVersion"], "0.0.1")
+        self.assertEqual(identity["payloadDigest"], payload_digest)
+        self.assertEqual(len(identity["pluginIds"]), 27)
+
+        archive = subprocess.run(
+            [
+                "git", "--no-replace-objects", "-C", str(REPO_ROOT),
+                "archive", revision, "--", *identity["pluginIds"],
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+        ).stdout
+        historical_root = self.root / f"verified-{identity_id}-payload"
+        historical_root.mkdir()
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
+            bundle.extractall(historical_root, filter="data")
+        actual_digests = {
+            plugin_id: self.suite.plugins[plugin_id].payload_digest(
+                historical_root / plugin_id
+            )
+            for plugin_id in identity["pluginIds"]
+        }
+        self.assertEqual(actual_digests, identity["pluginDigests"])
+        self.assertEqual(
+            suite_payload_digest(actual_digests), identity["payloadDigest"]
+        )
+        state = self.state_for(identity, revision)
+        self.assertEqual(
+            classify_install_state(state, self.suite, self.identities),
+            identity_id,
+        )
+
+    def test_exact_3ff6d0d_source_predecessor_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-0.0.1-3ff6d0d",
+            "3ff6d0d3c86c663a4e55abf536d1b2e44208e73f",
+            "1d211d851f8260b84330f85adacb322b6cd6cb7b072ae4127d1b5893f87338f6",
+        )
+
+    def test_exact_01c484a_source_predecessor_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-0.0.1-01c484a",
+            "01c484a224b6f53da263fdc03221eac720c49100",
+            "dfbdb7fea71a826a5cea00cdd21adad3181a16ca5bac23cf0c8aa5104cc05ced",
+        )
+
     def test_exact_9d436cd_source_predecessor_is_admitted(self) -> None:
         identity_id = "source-0.0.1-9d436cd"
         identity = next(
