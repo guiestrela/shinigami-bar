@@ -88,6 +88,7 @@ Column {
           height: Commons.Style.space(24)
           value: root.controller.launcherConfig.text || "shinigami"
           foreground: root.foreground
+          accent: root.accent
           fontFamily: root.controller.marketFont
         }
 
@@ -179,6 +180,7 @@ Column {
           height: Commons.Style.space(25)
           value: optionCard.modelData
           foreground: root.foreground
+          accent: root.accent
           fontFamily: root.controller.marketFont
         }
 

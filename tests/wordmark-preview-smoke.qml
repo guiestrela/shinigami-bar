@@ -64,6 +64,7 @@ ShellRoot {
       height: 18
       value: "shinigami"
       foreground: "#eeeeee"
+      accent: Quickshell.env("SHINIGAMI_WORDMARK_ACCENT") || "#d93662"
       fontFamily: "monospace"
     }
   }

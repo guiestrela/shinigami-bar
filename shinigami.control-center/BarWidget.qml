@@ -399,14 +399,11 @@ Ui.Panel {
       }
     }
 
-    Image {
+    ShinigamiWordmark {
       objectName: "launcher-shinigami-wordmark"
       visible: root.shinigamiWordmark
       anchors.fill: parent
-      source: visible ? root.wordmarkSource : ""
-      fillMode: Image.PreserveAspectFit
-      mipmap: true
-      smooth: true
+      tint: root.widgetInk
     }
 
     FlatTintedImage {

@@ -18,6 +18,7 @@ mkdir -p "$tmpdir/home/config" "$tmpdir/home/cache" \
 chmod 700 "$tmpdir/runtime"
 mkdir -p "$tmpdir/control/assets"
 cp -- "$repo_root/shinigami.control-center/WordmarkPreview.qml" \
+  "$repo_root/shinigami.control-center/ShinigamiWordmark.qml" \
   "$repo_root/shinigami.control-center/FlatTintedImage.qml" "$tmpdir/control/"
 for asset in bob2.png bob3.png omacom-text.png arch-header-arch.png \
     arch-header-linux.png logo-tint.frag.qsb; do

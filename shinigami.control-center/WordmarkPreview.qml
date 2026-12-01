@@ -7,6 +7,7 @@ Item {
 
   property string value: "shinigami"
   property color foreground: "white"
+  property color accent: foreground
   property string fontFamily: "monospace"
 
   readonly property bool shinigamiWordmark: value === "shinigami"
@@ -64,17 +65,14 @@ Item {
     }
   }
 
-  Image {
+  ShinigamiWordmark {
     objectName: "control-center-shinigami-wordmark"
     visible: root.shinigamiWordmark
     anchors.centerIn: parent
     width: Math.round(Math.min(18, parent.height,
       parent.width / root.imageAspect) * root.imageAspect)
     height: width / root.imageAspect
-    source: visible ? root.imageSource : ""
-    fillMode: Image.PreserveAspectFit
-    mipmap: true
-    smooth: true
+    tint: root.accent
   }
 
   FlatTintedImage {

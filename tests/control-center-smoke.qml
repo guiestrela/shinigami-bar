@@ -461,7 +461,9 @@ ShellRoot {
     id: testWindow
     width: 800
     height: 600
-    visible: root.phase === 8
+    visible: root.phase === 8 || launcherAccentCapture !== ""
+    readonly property string launcherAccentCapture: Quickshell.env("SHINIGAMI_LAUNCHER_ACCENT_CAPTURE") || ""
+    property int capturePhase: 0
     onVisibleChanged: if (visible) requestActivate()
 
     Loader {
@@ -525,6 +527,25 @@ ShellRoot {
             || widget.logoHeight !== 18
             || Math.abs(widget.logoWidth / widget.logoHeight - 3) > 0.001)
           return root.fail("launcher Shinigami wordmark must use the supplied art at its exact 3:1 size")
+
+        if (testWindow.launcherAccentCapture !== "") {
+          if (root.ticks < 8 || testWindow.capturePhase % 2 !== 0) return
+          const first = testWindow.capturePhase === 0
+          testWindow.capturePhase++
+          if (!wordmarkImage.grabToImage(result => {
+            if (!result.saveToFile(testWindow.launcherAccentCapture + (first ? "-rose.png" : "-teal.png")))
+              return root.fail("could not save launcher wordmark pixels")
+            if (first) {
+              fakeBar.urgent = "#3ac9ae"
+              root.ticks = 0
+              testWindow.capturePhase++
+            } else {
+              console.log("control center smoke passed: launcher accent captures")
+              Qt.quit()
+            }
+          })) return root.fail("launcher wordmark pixel capture rejected")
+          return
+        }
 
         if (typeof widget.triggerPress !== "function"
             || widget.triggerPress(Qt.RightButton) || widget.opened
