@@ -12,7 +12,9 @@ product, official Omarchy bar, or Basecamp-maintained plugin.
 
 ## Open the Control Center
 
-Select the **Shinigami** wordmark in the bar. The Control Center keeps the
+Select the **Shinigami** wordmark in the bar to open the Control Center. The
+wordmark is separate from the optional launcher icon; neither replaces
+Omarchy's application menu. The Control Center keeps the
 supported shell settings in seven focused pages:
 
 - **Bars** switches bar hosts and configures the active bar layout and surface.
@@ -64,12 +66,12 @@ before editing JSON or suite state by hand.
 
 ## Know the release boundary
 
-Shinigami 0.0.1 is the current release in the reset version line; it builds on the 0.2.5
-stabilization work and supports Omarchy Quattro with horizontal Top and Bottom bars. "0.x"
-means APIs may still change between releases, not that a release is a prerelease. Use tagged
-releases and the documented update and recovery route. Pinned source stack: Omarchy 4.5.0,
-Quickshell 0.3.2, Qt 6.12; forward reference 551dc629. Historical physical acceptance is
-single-output, not a live 4.5.0 pass.
+The source checkout now declares version 1.0.0. This version change is not a
+published release; use an available tagged release and the documented update
+and recovery route. Shinigami builds on the 0.2.5 stabilization work and
+supports Omarchy Quattro with horizontal Top and Bottom bars. Pinned source
+stack: Omarchy 4.5.0, Quickshell 0.3.2, Qt 6.12; forward reference 551dc629.
+Historical physical acceptance is single-output, not a live 4.5.0 pass.
 
 Read [release readiness](release-readiness.md) for the current evidence and
 open gates. Use [troubleshooting](development/troubleshooting.md) if the bar,

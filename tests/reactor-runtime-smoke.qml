@@ -16,7 +16,7 @@ ShellRoot {
   property int beforeLoss: 0
   property var cachedMode: null
   property var cachedTest: null
-  readonly property var manifest: ({id: "shinigami.reactor", version: "0.2.5", kinds: ["service"]})
+  readonly property var manifest: ({id: "shinigami.reactor", version: "1.0.0", kinds: ["service"]})
   function check(value, message) {
     if (value) return
     console.error("reactor-runtime:", message)
@@ -44,14 +44,14 @@ ShellRoot {
     property bool outputMuted: true
   }
   SuiteRuntime.Provider {
-    pluginId: "shinigami.state"; implementationVersion: "0.2.5"
+    pluginId: "shinigami.state"; implementationVersion: "1.0.0"
     owner: state; host: root.stateEnabled ? stateHost : null
-    manifest: ({id: "shinigami.state", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.state", version: "1.0.0", kinds: ["service"]})
   }
   SuiteRuntime.Provider {
-    pluginId: "shinigami.audio"; implementationVersion: "0.2.5"
+    pluginId: "shinigami.audio"; implementationVersion: "1.0.0"
     owner: audio; host: root.audioEnabled ? audioHost : null
-    manifest: ({id: "shinigami.audio", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.audio", version: "1.0.0", kinds: ["service"]})
   }
   Reactor.Service { id: service; runtimeProbesEnabled: false }
   Reactor.Service { id: duplicate; runtimeProbesEnabled: false }

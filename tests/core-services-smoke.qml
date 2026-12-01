@@ -20,14 +20,14 @@ ShellRoot {
     id: telemetry
     shell: fakeShell
     thermalProbeEnabled: false
-    manifest: ({id: "shinigami.telemetry", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.telemetry", version: "1.0.0", kinds: ["service"]})
   }
 
   Cpu.Service {
     id: cpu
     shell: fakeShell
     gpuProbeEnabled: false
-    manifest: ({id: "shinigami.cpu", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.cpu", version: "1.0.0", kinds: ["service"]})
   }
 
   QtObject {
@@ -40,7 +40,7 @@ ShellRoot {
   PowerState.Service {
     id: power
     shell: fakeShell
-    manifest: ({id: "shinigami.power-state", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.power-state", version: "1.0.0", kinds: ["service"]})
     batterySnapshotOverride: ({ready: false})
     commandOverrides: ({}) // This pure projection smoke may never launch helpers.
   }

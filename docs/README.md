@@ -11,12 +11,13 @@ records. Supporting documents never override the canonical
 
 For users:
 
-1. [Get started](getting-started.md)
-2. [Install, update, and remove](install.md)
-3. [Configuration](configuration.md)
-4. [Plugin catalog](plugins/README.md)
-5. [Plugin compatibility](plugin-compatibility.md)
-6. [Troubleshooting](development/troubleshooting.md)
+1. [Project overview and brand artwork](../README.md)
+2. [Get started](getting-started.md)
+3. [Install, update, and remove](install.md)
+4. [Configuration](configuration.md)
+5. [Plugin catalog](plugins/README.md)
+6. [Plugin compatibility](plugin-compatibility.md)
+7. [Troubleshooting](development/troubleshooting.md)
 
 For maintainers:
 
@@ -62,6 +63,7 @@ For parity and release evidence:
 
 | Document | Purpose |
 | --- | --- |
+| [Project README](../README.md) | Project overview, Cocktail Bar artwork, and lifecycle quick start |
 | [Get started](getting-started.md) | Control Center, bar switching, customization, and saved state |
 | [Install, update, and remove](install.md) | Install, migrate, activate, update, deactivate, and remove the suite |
 | [Configuration](configuration.md) | Omarchy shell settings, Shinigami state, and ownership |

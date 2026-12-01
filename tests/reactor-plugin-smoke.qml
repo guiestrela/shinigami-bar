@@ -76,7 +76,7 @@ ShellRoot {
   Audio.Service {
     id: fakeAudio
     shell: fakeShell
-    manifest: ({id: "shinigami.audio", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.audio", version: "1.0.0", kinds: ["service"]})
     nativeBackendEnabled: false
   }
 
@@ -115,7 +115,7 @@ ShellRoot {
 
   Reactor.Service {
     id: reactorService
-    manifest: ({id: "shinigami.reactor", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.reactor", version: "1.0.0", kinds: ["service"]})
     shell: fakeShell
     runtimeProbesEnabled: false
   }

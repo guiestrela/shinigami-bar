@@ -36,7 +36,7 @@ ShellRoot {
     id: state
     shell: host
     omarchyPath: Quickshell.env("OMARCHY_PATH")
-    manifest: ({ id: "shinigami.state", version: "0.2.5",
+    manifest: ({ id: "shinigami.state", version: "1.0.0",
       kinds: ["service"], __sourceDir: Quickshell.env("DECOY_MARKER_DIR") })
   }
   BarProbe.Marker {

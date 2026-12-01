@@ -55,7 +55,7 @@ ShellRoot {
     id: state
     omarchyPath: Quickshell.env("OMARCHY_PATH")
     shell: fakeShell
-    manifest: ({id: "shinigami.state", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.state", version: "1.0.0", kinds: ["service"]})
   }
   Component.onCompleted: steps = [
     function() {

@@ -260,11 +260,11 @@ ShellRoot {
     SuiteRuntime.Provider {
       id: leasedBarProvider
       pluginId: "shinigami.bar"
-      implementationVersion: "0.2.5"
+      implementationVersion: "1.0.0"
       owner: leasedBarOwner
       host: leasedBarOwner.providerHost
       manifest: ({ id: "shinigami.bar",
-        version: "0.2.5", kinds: ["bar"] })
+        version: "1.0.0", kinds: ["bar"] })
     }
   }
 
@@ -282,7 +282,7 @@ ShellRoot {
       Status.Service {
         shell: rawScopedStatusShell
         manifest: ({ id: "shinigami.status",
-          version: "0.2.5", kinds: ["service"] })
+          version: "1.0.0", kinds: ["service"] })
         actionRunner: actionRecorder
         runtimeProbesEnabled: false
       }

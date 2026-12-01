@@ -24,7 +24,7 @@ ShellRoot {
   readonly property var power: serviceLoader.item
   readonly property string fixturePath: Quickshell.env("SHINIGAMI_POWER_SCOPE_DIR")
   readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("fixtures/power-runtime-helper.py")).substring(7))
-  readonly property var validManifest: ({ id: "shinigami.power-state", version: "0.2.5", kinds: ["service"], entryPoints: { service: "Service.qml" } })
+  readonly property var validManifest: ({ id: "shinigami.power-state", version: "1.0.0", kinds: ["service"], entryPoints: { service: "Service.qml" } })
   readonly property var fakeCommands: ({
     profiles: ["/usr/bin/python3", "-I", helper, fixturePath, "profiles"],
     activeProfile: ["/usr/bin/python3", "-I", helper, fixturePath, "activeProfile"],
@@ -55,10 +55,10 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "shinigami.state"
-    implementationVersion: "0.2.5"
+    implementationVersion: "1.0.0"
     owner: state
     host: root.stateEnabled ? stateHost : null
-    manifest: ({ id: "shinigami.state", version: "0.2.5", kinds: ["service"] })
+    manifest: ({ id: "shinigami.state", version: "1.0.0", kinds: ["service"] })
   }
   QtObject {
     id: battery

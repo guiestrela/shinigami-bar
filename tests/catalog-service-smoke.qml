@@ -62,7 +62,7 @@ Scope {
     }
   }
   function manifest(valid) {
-    return {id: "shinigami.control-center", version: valid ? "0.2.5" : "invalid",
+    return {id: "shinigami.control-center", version: valid ? "1.0.0" : "invalid",
       kinds: ["service", "bar-widget"]}
   }
   function changedCatalogOutput() {

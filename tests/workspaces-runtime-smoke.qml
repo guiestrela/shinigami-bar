@@ -15,7 +15,7 @@ ShellRoot {
   property var cachedPreference: null
   property int callsBeforeLoss: 0
   property int writesBeforeLoss: 0
-  readonly property var validManifest: ({id: "shinigami.workspaces", version: "0.2.5", kinds: ["service"]})
+  readonly property var validManifest: ({id: "shinigami.workspaces", version: "1.0.0", kinds: ["service"]})
   function check(value, message) {
     if (value) return
     console.error("workspaces-runtime:", message)
@@ -44,10 +44,10 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "shinigami.state"
-    implementationVersion: "0.2.5"
+    implementationVersion: "1.0.0"
     owner: state
     host: root.stateEnabled ? stateHost : null
-    manifest: ({id: "shinigami.state", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.state", version: "1.0.0", kinds: ["service"]})
   }
   QtObject {
     id: backend

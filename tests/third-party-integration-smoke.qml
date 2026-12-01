@@ -38,14 +38,14 @@ ShellRoot {
   AudioOwner.Service {
     shell: fakeShell
     nativeBackendEnabled: false // Controlled peak stub; this fixture tests IPC.
-    manifest: ({ id: "shinigami.audio", version: "0.2.5", kinds: ["service"] })
+    manifest: ({ id: "shinigami.audio", version: "1.0.0", kinds: ["service"] })
   }
 
   StateOwner.Service {
     shell: fakeShell
     omarchyPath: ""
     manifest: ({
-      id: "shinigami.state", version: "0.2.5", kinds: ["service"]
+      id: "shinigami.state", version: "1.0.0", kinds: ["service"]
     })
   }
 

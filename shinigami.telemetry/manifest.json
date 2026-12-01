@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.telemetry",
   "name": "Shinigami Telemetry",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Demand-driven CPU and memory telemetry shared by Shinigami widgets.",

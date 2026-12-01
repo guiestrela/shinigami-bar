@@ -128,7 +128,7 @@ ShellRoot {
   Workspaces.WorkspaceService {
     id: workspaceState
     shell: fakeShell
-    manifest: ({id: "shinigami.workspaces", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.workspaces", version: "1.0.0", kinds: ["service"]})
     stateService: preferenceState
     backendOverride: QtObject {
       property var focusedWorkspace: ({ id: 8 })

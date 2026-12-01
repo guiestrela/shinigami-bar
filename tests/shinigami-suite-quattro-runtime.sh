@@ -141,8 +141,6 @@ candidate_revision=$(git --no-replace-objects -C "$repo_root" rev-parse HEAD)
 [[ $candidate_revision =~ ^[0-9a-f]{40}$ ]] \
   || fail 'candidate HEAD did not resolve to a full commit identity'
 candidate_version=$(<"$repo_root/VERSION")
-[[ $candidate_version == 0.0.1 ]] \
-  || fail "runtime gate is pinned to checkout candidate 0.0.1, found $candidate_version"
 [[ $package_predecessor_revision != "$package_candidate_revision" ]] \
   || fail 'package predecessor and candidate revisions must differ'
 [[ $source_predecessor_revision != "$candidate_revision" \
@@ -176,7 +174,7 @@ for source_spec in \
     || fail "source fixture exposes projected package identity: $checkout_root"
 done
 [[ $(<"$source_candidate_root/VERSION") == "$candidate_version" ]] \
-  || fail 'candidate source checkout is not the committed 0.0.1 payload; dirty worktree changes are not tested'
+  || fail 'candidate source checkout does not match committed VERSION; dirty worktree changes are not tested'
 
 # Package fixtures mirror the root metadata projection performed by PKGBUILD:62.
 # Preserve archived package modes below the private 0700 fixture parent.
@@ -767,9 +765,7 @@ run_update_arm() {
   suite_cli status >/dev/null || fail "$arm predecessor status is not clean"
 
   source_root=$candidate_src
-  if [[ $origin == checkout ]]; then
-    [[ $candidate_version == 0.0.1 ]] \
-      || fail "$arm checkout downgrade fixture requires candidate 0.0.1"
+  if [[ $origin == checkout && $candidate_version == 0.0.1 ]]; then
     predecessor_state_snapshot=$(tree_snapshot "$arm_state_home") \
       || fail "$arm could not snapshot predecessor state"
     predecessor_config_snapshot=$(tree_snapshot "$arm_config_home") \

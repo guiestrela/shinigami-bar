@@ -9,6 +9,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -74,11 +75,23 @@ class PackageReleaseTests(unittest.TestCase):
         )
         self.assertEqual(suite["suiteVersion"], version)
         self.assertEqual(marker["version"], version)
+        runtime = (
+            ROOT / "shinigami.state/runtime/Runtime.qml"
+        ).read_text(encoding="utf-8")
+        self.assertIn(f'suiteVersion: "{version}"', runtime)
         for plugin in suite["plugins"]:
             manifest = json.loads(
                 (ROOT / plugin["id"] / "manifest.json").read_text(encoding="utf-8")
             )
             self.assertEqual(manifest["version"], version, plugin["id"])
+            for source in (ROOT / plugin["id"]).rglob("*.qml"):
+                text = source.read_text(encoding="utf-8")
+                for implementation_version in re.findall(
+                    r'implementationVersion:\s*"([^"]+)"', text
+                ):
+                    self.assertEqual(
+                        implementation_version, version, str(source.relative_to(ROOT))
+                    )
 
     def test_user_visible_plugin_count_matches_suite_contract(self) -> None:
         suite = json.loads(
@@ -543,7 +556,7 @@ class PackageReleaseTests(unittest.TestCase):
             plugin_id: current_suite.plugins[plugin_id].payload_digest()
             for plugin_id in current_suite.plugins
         }
-        self.assertEqual(
+        self.assertNotEqual(
             states["public-0.0.1"]["pluginDigests"], current_digests
         )
         self.assertNotIn(

@@ -16,7 +16,7 @@ ShellRoot {
   PowerState.Service {
     id: power
     shell: scopedHost
-    manifest: ({ id: "shinigami.power-state", version: "0.2.5",
+    manifest: ({ id: "shinigami.power-state", version: "1.0.0",
       kinds: ["service"], entryPoints: { service: "Service.qml" } })
     batterySnapshotOverride: ({ ready: false })
     commandOverrides: ({

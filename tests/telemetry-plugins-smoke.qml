@@ -27,7 +27,7 @@ ShellRoot {
   Telemetry.Service {
     id: telemetryService
     shell: fakeShell
-    manifest: ({id: "shinigami.telemetry", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.telemetry", version: "1.0.0", kinds: ["service"]})
     // Keep this fixture isolated from machine-specific hwmon inventory.
     thermalProbeEnabled: false
   }
@@ -35,7 +35,7 @@ ShellRoot {
   Cpu.Service {
     id: cpuService
     shell: fakeShell
-    manifest: ({id: "shinigami.cpu", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "shinigami.cpu", version: "1.0.0", kinds: ["service"]})
     gpuProbeEnabled: false
   }
 

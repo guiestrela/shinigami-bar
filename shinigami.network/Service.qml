@@ -15,7 +15,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "shinigami.network"
-    implementationVersion: "0.0.1"
+    implementationVersion: "1.0.0"
     owner: root
     host: root.shell
     manifest: root.manifest

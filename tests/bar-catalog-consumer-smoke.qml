@@ -67,10 +67,10 @@ ShellRoot {
   SuiteRuntime.Provider {
     id: stateProvider
     pluginId: "shinigami.state"
-    implementationVersion: "0.2.5"
+    implementationVersion: "1.0.0"
     owner: stateService
     host: stateHost
-    manifest: ({ id: "shinigami.state", version: "0.2.5",
+    manifest: ({ id: "shinigami.state", version: "1.0.0",
       kinds: ["service"] })
   }
 
@@ -92,7 +92,7 @@ ShellRoot {
     id: fakePluginRegistry
     property string pluginId: "shinigami.bar"
     property var manifest: ({ id: "shinigami.bar",
-      version: "0.2.5", kinds: ["bar"] })
+      version: "1.0.0", kinds: ["bar"] })
     property bool enabled: true
     property var _entryPointUrl: null
     readonly property var installedPlugins: {
@@ -138,11 +138,11 @@ ShellRoot {
       property int catalogReadSerial: currentObservation ? currentObservation.serial : 0
       property int catalogGeneration: currentObservation ? currentObservation.generation : 0
       property var providerManifest: ({ id: "shinigami.control-center",
-        version: "0.2.5", kinds: ["service"] })
+        version: "1.0.0", kinds: ["service"] })
       QtObject { id: serviceHost; property string pluginId: "shinigami.control-center" }
       SuiteRuntime.Provider {
         pluginId: "shinigami.control-center"
-        implementationVersion: "0.2.5"
+        implementationVersion: "1.0.0"
         owner: service
         host: serviceHost
         manifest: service.providerManifest
@@ -192,7 +192,7 @@ ShellRoot {
         root.bar = barFactory.createObject(root, {
           omarchyPath: "/fixture/omarchy",
           shell: scopedBarHost,
-          manifest: ({ id: "shinigami.bar", version: "0.2.5",
+          manifest: ({ id: "shinigami.bar", version: "1.0.0",
             kinds: ["bar"] }),
           pluginRegistry: fakePluginRegistry,
           barWidgetRegistry: fakeWidgetRegistry,
@@ -339,7 +339,7 @@ ShellRoot {
       } else if (root.stage === 4) {
         if (root.firstService.acquireCalls !== 2) return
         root.firstService.providerManifest = ({ id: "invalid",
-          version: "0.2.5", kinds: ["service"] })
+          version: "1.0.0", kinds: ["service"] })
         root.stage = 5; root.waits = 0
       } else if (root.stage === 5) {
         if (root.firstService.releaseCalls !== 2) return

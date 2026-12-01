@@ -237,11 +237,11 @@ ShellRoot {
   Shared.Provider {
     id: stateProvider
     pluginId: "shinigami.state"
-    implementationVersion: "0.2.5"
+    implementationVersion: "1.0.0"
     owner: stateOwner
     host: stateHost
     manifest: ({ id: "shinigami.state",
-      version: "0.2.5", kinds: ["service"] })
+      version: "1.0.0", kinds: ["service"] })
   }
 
   QtObject {
@@ -290,7 +290,7 @@ ShellRoot {
     barWidgetRegistry: scopedWidgetRegistry
     manifest: ({
       id: "shinigami.bar",
-      version: "0.2.5",
+      version: "1.0.0",
       kinds: ["bar"]
     })
     barConfig: ({

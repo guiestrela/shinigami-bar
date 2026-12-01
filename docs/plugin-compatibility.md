@@ -5,6 +5,8 @@ Status: user reference
 Shinigami can keep another Omarchy bar active while the complete Shinigami suite
 provides its widgets, panels, and internal services. Shinigami must remain
 suite-installed; individual plugin-root installations are not supported.
+The Cocktail Bar artwork on the [project README](../README.md) is documentation
+branding and does not change the runtime widget assets.
 
 ## Compatibility by plugin type
 

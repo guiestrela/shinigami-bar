@@ -60,7 +60,7 @@ ShellRoot {
     shell: fakeShell
     manifest: ({
       id: "shinigami.bar",
-      version: "0.2.5",
+      version: "1.0.0",
       kinds: ["bar"]
     })
     pluginRegistry: fakePluginRegistry

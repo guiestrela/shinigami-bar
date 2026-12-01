@@ -6,8 +6,13 @@ Shinigami installs 27 independent plugin roots into Omarchy's normal plugin
 directory. The repository root is a suite source, not a single installable
 Omarchy plugin.
 
+Use the suite adapter for every source-based install, update, repair, activation,
+deactivation, migration, and uninstall. It validates and changes the complete
+27-plugin set transactionally; do not manage Shinigami roots one at a time
+through Omarchy's generic plugin manager.
+
 Use a clean Shinigami Git checkout for source lifecycle commands. See the
-[current release notes](../.github/release-notes/v0.0.1.md) for the version reset.
+release notes for the [original 0.0.1 version reset](../.github/release-notes/v0.0.1.md).
 
 ## Requirements
 
@@ -128,6 +133,10 @@ From the accepted Shinigami checkout:
 ./scripts/shinigami-suite update --yes
 ./scripts/shinigami-suite status
 ```
+
+Review the dry-run output before applying the update. `--yes` skips the
+confirmation prompt; use it only after the preview is correct. `status` verifies
+the installed source revision, payload hashes, and managed plugin count.
 
 The `shinigami-shell` equivalents apply only to a locally built, installed
 package. No update is available through `omarchy pkg` while the package remains
@@ -325,6 +334,10 @@ For a source installation, preview and remove all managed Shinigami plugins:
 ./scripts/shinigami-suite uninstall --dry-run
 ./scripts/shinigami-suite uninstall --yes
 ```
+
+The default uninstall restores the stock bar and removes the managed suite.
+Use `--keep-settings` only when retaining the dormant State entry for a later
+reinstall is intended.
 
 For a locally built package installation, remove the user-scoped suite with
 `shinigami-shell uninstall` before removing the system package. Pacman removal

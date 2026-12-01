@@ -7,6 +7,10 @@
 <p>27 plugins for Omarchy's existing Quickshell process, with V1 and V2 bar
 styles and independently configurable widgets.</p>
 
+<img src="docs/assets/shinigami-cocktail-bar-logo.png"
+     alt="Shinigami Cocktail Bar logo artwork"
+     width="72%">
+
 [Get started](docs/getting-started.md) ·
 [Plugin catalog](docs/plugins/README.md) ·
 [Documentation](docs/README.md)
@@ -16,43 +20,45 @@ styles and independently configurable widgets.</p>
 ## What’s in Shinigami
 
 - **Bar styles** include V1 and the V2 Full, Fit, Dock, and Notch layouts. The Control Center manages the active style and widget placement.
-- **Launcher:** open **Control Center → Configure → Logo**, select **Icon**, and choose **Shinigami**. The transparent mark follows the launcher's icon size, alignment, and foreground color.
+- **Launcher:** the bar's high-resolution wordmark is 20 px tall. Open **Control Center → Configure → Logo** to select **Icon** and choose **Shinigami**; the transparent mark follows the launcher's icon size, alignment, and foreground color.
 - **Display Manager** combines monitor configuration, scaling, text size, and brightness. Scroll over the widget to adjust brightness.
 - **Shinigami Wallpapers** opens a folder-backed wallpaper panel with per-display settings. Middle-click advances wallpapers across displays. Its V1 widget uses the same capsule styling as neighboring widgets.
 - **Center** shows the clock, date, and weather. Click the clock to switch between 12- and 24-hour formats. Click the date for the calendar and its local Caldir agenda.
 - **Indicators** show recording, Do Not Disturb, Stay Awake, night light, remote sessions, reminders, passwordless sudo, and Voxtype beside the clock.
 - **OneDrive** has its own sync-status widget and account panel. Quick Access provides themes and screenshot and video pickers.
 
-## Interface reference
+## Historical interface reference
 
-These captures come from Shinigami Shell and show the interface the port builds on. [Port details](docs/shinigami-port.md)
+These captures show the Shibumi Shell predecessor that informed the port. They
+are historical references, not screenshots of the current Shinigami interface
+or release evidence. The artwork above is the current README brand image.
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <strong>Quick</strong><br>
+      <strong>Historical Quick</strong><br>
       <img src="docs/screenshots/shinigami-quick.png"
-           alt="Shibumi Quick controls with V2 active"
+           alt="Historical Shibumi Quick controls with V2 active"
            width="100%">
     </td>
     <td align="center" width="50%">
-      <strong>Configure</strong><br>
+      <strong>Historical Configure</strong><br>
       <img src="docs/screenshots/shinigami-configure.png"
-           alt="Shibumi Configure landing page"
+           alt="Historical Shibumi Configure landing page"
            width="100%">
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <strong>Bars</strong><br>
+      <strong>Historical Bars</strong><br>
       <img src="docs/screenshots/shinigami-bars.png"
-           alt="Shibumi V2 bar form controls"
+           alt="Historical Shibumi V2 bar form controls"
            width="100%">
     </td>
     <td align="center" width="50%">
-      <strong>Plugins</strong><br>
+      <strong>Historical Plugins</strong><br>
       <img src="docs/screenshots/shinigami-plugins.png"
-           alt="Shibumi plugin catalog"
+           alt="Historical Shibumi plugin catalog"
            width="100%">
     </td>
   </tr>
@@ -96,13 +102,17 @@ To install the suite without replacing the active bar, use
 
 ## Update
 
-Update a source installation from a trusted clean checkout:
+Update the complete suite from a clean, committed checkout in an unlocked
+desktop session. Preview first, then verify the installed revision and all 27
+managed plugins:
 
 ```bash
 ./scripts/shinigami-suite update --dry-run
 ./scripts/shinigami-suite update --yes
 ./scripts/shinigami-suite status
 ```
+
+See the [full update and recovery instructions](docs/install.md#update).
 
 ## Uninstall
 
@@ -112,6 +122,10 @@ From the checkout root, preview and remove all managed Shinigami plugins:
 ./scripts/shinigami-suite uninstall --dry-run
 ./scripts/shinigami-suite uninstall --yes
 ```
+
+Use `--keep-settings` to retain the dormant Shinigami State entry for a later
+reinstall. Do not remove individual plugin roots or use `omarchy pkg drop` for
+a source installation.
 
 [Uninstall options and settings preservation](docs/install.md#uninstall)
 

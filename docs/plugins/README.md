@@ -2,8 +2,9 @@
 
 Status: reference
 
-The experimental Shinigami suite contains 27 independently registered Omarchy plugins. The
-default suite profile installs all of them as one verified transaction.
+The Shinigami suite contains 27 independently registered Omarchy plugins. The
+default suite profile installs, updates, verifies, repairs, and removes all of
+them as one transaction.
 
 The authoritative inventory is
 [`../../contracts/plugin-suite-v1.json`](../../contracts/plugin-suite-v1.json).
@@ -13,9 +14,9 @@ Each plugin's `manifest.json` defines its Omarchy kinds and entry points.
 
 | Plugin | Role |
 | --- | --- |
-| `shinigami.bar` | Selectable full-bar host |
+| `shinigami.bar` | Selectable full-bar host for the Shinigami presentation |
 | `shinigami.state` | Validated persistent Shinigami configuration |
-| `shinigami.control-center` | G1 Control Center and bar wordmark |
+| `shinigami.control-center` | G1 bar wordmark and Control Center |
 | `shinigami.reactor` | Cross-feature event choreography |
 | `shinigami.telemetry` | Shared process-wide telemetry |
 | `shinigami.power-state` | Shared battery and power-profile state |
@@ -82,6 +83,10 @@ verify, roll back, and remove them together.
 Individual plugin directories are not advertised as unsupported ad hoc
 installs. Use the suite adapter so dependencies, ownership markers, config
 continuity, and runtime verification remain intact.
+
+The Cocktail Bar artwork shown in the [project README](../../README.md) is
+documentation branding. The installed bar wordmark and optional launcher icon
+remain separate runtime assets and settings.
 
 Shinigami deliberately does not ship an application launcher menu. Omarchy's
 native menu remains the sole owner. Read [plugin compatibility](../plugin-compatibility.md)

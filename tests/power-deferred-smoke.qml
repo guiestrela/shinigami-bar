@@ -57,7 +57,7 @@ ShellRoot {
   PowerState.Service {
     id: power
     shell: host
-    manifest: root.allowed ? ({id: "shinigami.power-state", version: "0.2.5", kinds: ["service"]}) : null
+    manifest: root.allowed ? ({id: "shinigami.power-state", version: "1.0.0", kinds: ["service"]}) : null
     batterySnapshotOverride: battery
     commandOverrides: ({
       profiles: ["/usr/bin/python3", "-I", root.helper, root.directory, "profiles"],

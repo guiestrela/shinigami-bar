@@ -253,6 +253,11 @@ foreground color, including the contrast color used with a custom fill. The
 logo in the **Plugins** summary is provider artwork and is not changed by this
 setting.
 
+The bar wordmark is a separate high-resolution runtime asset and remains
+visible when the launcher is in text mode. The Cocktail Bar artwork in the
+project README is documentation branding; changing it does not alter the
+installed wordmark or icon.
+
 ## Theme ownership
 
 Omarchy owns the active theme and its color files. Shinigami maps those colors to

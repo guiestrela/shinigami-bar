@@ -2,10 +2,18 @@
 
 Status: placeholder inventory
 
+The project README uses
+[`../assets/shinigami-cocktail-bar-logo.png`](../assets/shinigami-cocktail-bar-logo.png)
+as brand artwork. It is not a UI screenshot or runtime acceptance evidence.
+
 The private alpha documentation intentionally reserves the following image
 slots. Capture them from the accepted the validation system release candidate with the
 active Omarchy theme and no private notification, account, network, or device
 data visible.
+
+The existing `shinigami-*.png` files are historical Shibumi predecessor
+captures; label them as historical and never present them as current Shinigami
+runtime evidence.
 
 ## README images
 
