@@ -602,12 +602,15 @@ by a restored positive. Checks run after the Quickshell engine connects its exit
 handler; completion markers without exit zero are never sufficient.
 
 The production service publishes a collected response only after curl also exits
-successfully. Failure, including fixture exit 63, leaves the report unavailable
-and cannot publish buffered output. A queued refresh uses an object-owned
-zero-interval timer, and Loader destruction stops that timer; the teardown
-regression observes no later process start. These controls exercise the declared
-curl path with inert helpers. They are not a sandbox for a substituted executable,
-a live-network test, or physical 4.0.3 acceptance.
+successfully. A failed or rejected wttr.in report triggers the Open-Meteo
+fallback when saved coordinates are available; if both requests fail, the
+report stays unavailable and neither buffered response is published. The
+fallback smoke validates current conditions, unit conversion, location display,
+and the three-day forecast. A queued refresh uses an object-owned zero-interval
+timer, and Loader destruction stops that timer; the teardown regression observes
+no later process start. These controls exercise the declared curl path with
+inert helpers. They are not a sandbox for a substituted executable, a
+live-network test, or physical 4.0.3 acceptance.
 
 ## Public native catalog foundation
 

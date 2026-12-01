@@ -24,6 +24,17 @@ ShellRoot {
         hourly:[{time:"1200",weatherCode:"113",chanceofrain:"0"}]}]
     }
   }
+  function openMeteoBase() {
+    return {
+      current: { temperature_2m: 21.5, relative_humidity_2m: 50,
+        apparent_temperature: 21, is_day: 1, weather_code: 2,
+        wind_speed_10m: 10.5 },
+      daily: { time: ["2026-07-20", "2026-07-21", "2026-07-22"],
+        weather_code: [1, 2, 3], temperature_2m_min: [14, 15, 16],
+        temperature_2m_max: [24, 25, 26],
+        precipitation_probability_max: [0, 10, 20] }
+    }
+  }
   function parse(value) { return Model.parse(JSON.stringify(value)) }
   function state() {
     return JSON.stringify([weather.icon, weather.tempC, weather.tempF, weather.feelsC,
@@ -46,6 +57,24 @@ ShellRoot {
       && good.forecastDays[0].minC === "14" && good.forecastDays[0].maxC === "24"
       && good.forecastDays[0].minF === "57" && good.forecastDays[0].maxF === "75"
       && good.forecastDays[0].code === "113", "forecast field projection")
+    var openMeteo = parse(openMeteoBase())
+    check(openMeteo !== null && openMeteo.tempC === "21.5"
+      && openMeteo.tempF === "70.7" && openMeteo.feelsF === "69.8"
+      && openMeteo.isDay === 1 && openMeteo.code === "116"
+      && openMeteo.description === "Partly cloudy",
+      "Open-Meteo current report projection")
+    check(openMeteo.forecastDays.length === 3
+      && openMeteo.forecastDays[0].minF === "57.2"
+      && openMeteo.forecastDays[0].maxF === "75.2"
+      && openMeteo.forecastDays[1].code === "116"
+      && openMeteo.forecastDays[2].rain === 20,
+      "Open-Meteo forecast projection")
+    var invalidOpenMeteo = openMeteoBase()
+    invalidOpenMeteo.current.weather_code = 4
+    check(parse(invalidOpenMeteo) === null, "unsupported WMO weather code")
+    invalidOpenMeteo = openMeteoBase()
+    invalidOpenMeteo.daily.time.pop()
+    check(parse(invalidOpenMeteo) === null, "mismatched Open-Meteo day arrays")
     for (var length of [131071,131072,131073]) {
       var raw = JSON.stringify(valid)
       raw += " ".repeat(length - raw.length)
@@ -214,6 +243,9 @@ ShellRoot {
 
     // Actual public Service parser, with acquisition disabled before creation.
     check(weather.parseReport(JSON.stringify(base())) && weather.loaded, "service good publication")
+    check(weather.parseReport(JSON.stringify(openMeteoBase()))
+      && weather.tempC === "21.5" && weather.icon === "\ue302"
+      && !weather.unavailable, "Open-Meteo service publication")
     var before = state()
     var bad = base()
     bad.current_condition[0].temp_C = "99"

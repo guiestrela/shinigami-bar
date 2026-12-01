@@ -3096,6 +3096,7 @@
       ],
       "settingsStorageVersion": 1,
       "sourceRevisions": [
+        "401084f5f8f19613cd4642a45be5957a35b8b54b",
         "package:1.0.0"
       ],
       "suiteVersion": "1.0.0"

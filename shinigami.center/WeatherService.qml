@@ -32,6 +32,7 @@ Item {
   property bool weatherCollected: false
   property bool weatherExited: false
   property bool weatherExitOk: false
+  property string weatherProvider: "wttr"
   readonly property bool refreshing: weatherProc.running
     || weatherCollected || weatherExited
   readonly property string locationQuery: {
@@ -44,6 +45,21 @@ Item {
   }
   readonly property string requestUrl: "https://wttr.in/"
     + locationQuery + "?format=j1"
+  readonly property string fallbackUrl: {
+    const location = configuredLocation
+    if (!location || location.latitude === null || location.longitude === null)
+      return ""
+    const latitude = Number(location.latitude)
+    const longitude = Number(location.longitude)
+    if (!isFinite(latitude) || !isFinite(longitude)
+        || latitude < -90 || latitude > 90
+        || longitude < -180 || longitude > 180) return ""
+    return "https://api.open-meteo.com/v1/forecast?latitude="
+      + latitude + "&longitude=" + longitude
+      + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m"
+      + "&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max"
+      + "&forecast_days=3&timezone=auto"
+  }
 
   function parseLocation(raw) {
     try {
@@ -105,6 +121,11 @@ Item {
       if (force === true) refreshPending = true
       return
     }
+    startWeatherRequest("wttr")
+  }
+
+  function startWeatherRequest(provider) {
+    weatherProvider = provider
     weatherOutput = ""
     weatherCollected = false
     weatherExited = false
@@ -117,13 +138,19 @@ Item {
     const output = weatherOutput
     const ok = weatherExitOk
     const pending = refreshPending
+    const provider = weatherProvider
     weatherOutput = ""
     weatherCollected = false
     weatherExited = false
     weatherExitOk = false
+    const published = ok && parseReport(output)
+    if (!published && provider === "wttr" && fallbackUrl !== "") {
+      refreshPending = pending
+      startWeatherRequest("open-meteo")
+      return
+    }
     refreshPending = false
-    if (ok) parseReport(output)
-    else unavailable = true
+    if (!published) unavailable = true
     if (pending) pendingRefresh.restart()
   }
 
@@ -139,14 +166,15 @@ Item {
       unavailable = true
       return false
     }
-    icon = glyphForCode(candidate.code,
-      isNight(candidate.sunrise, candidate.sunset))
+    const night = candidate.isDay === undefined
+      ? isNight(candidate.sunrise, candidate.sunset) : candidate.isDay === 0
+    icon = glyphForCode(candidate.code, night)
     tempC = candidate.tempC
     tempF = candidate.tempF
     feelsC = candidate.feelsC
     feelsF = candidate.feelsF
     description = candidate.description
-    place = candidate.place
+    place = candidate.place || String(configuredLocation.name || "")
     country = candidate.country
     humidity = candidate.humidity
     windKmh = candidate.windKmh
@@ -160,7 +188,9 @@ Item {
   Process {
     id: weatherProc
     command: ["curl", "-fsS", "--max-time", "5",
-      "--max-filesize", "131072", root.requestUrl]
+      "--max-filesize", "131072",
+      root.weatherProvider === "open-meteo"
+        ? root.fallbackUrl : root.requestUrl]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {

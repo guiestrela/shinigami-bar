@@ -6,14 +6,26 @@ set -euo pipefail
 [[ $1 == -fsS ]] || exit 4
 [[ $2 == --max-time && $3 == 5 ]] || exit 4
 [[ $4 == --max-filesize && $5 == 131072 ]] || exit 4
-[[ $6 == https://wttr.in/*\?format=j1 ]] || exit 4
-
-cat <<'JSON'
+case $6 in
+  https://wttr.in/*\?format=j1)
+    provider=wttr
+    cat <<'JSON'
 {"current_condition":[{"weatherCode":"113","temp_C":"21","temp_F":"70","FeelsLikeC":"20","FeelsLikeF":"68","weatherDesc":[{"value":"Clear"}],"humidity":"50","windspeedKmph":"10","windspeedMiles":"6"}],"nearest_area":[{"areaName":[{"value":"Testville"}],"country":[{"value":"Testland"}]}],"weather":[{"date":"2026-07-20","mintempC":"14","maxtempC":"24","mintempF":"57","maxtempF":"75","astronomy":[{"sunrise":"06:00 AM","sunset":"09:00 PM"}],"hourly":[{"time":"1200","weatherCode":"113","chanceofrain":"0"}]}]}
 JSON
+    exit_code=${SHINIGAMI_WEATHER_CURL_EXIT:-0}
+    ;;
+  https://api.open-meteo.com/v1/forecast\?latitude=52.52\&longitude=13.405\&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m\&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max\&forecast_days=3\&timezone=auto)
+    provider=open-meteo
+    cat <<'JSON'
+{"current":{"temperature_2m":22.0,"relative_humidity_2m":45,"apparent_temperature":21.5,"is_day":1,"weather_code":1,"wind_speed_10m":10.0},"daily":{"time":["2026-07-20","2026-07-21","2026-07-22"],"weather_code":[1,2,3],"temperature_2m_min":[14.0,15.0,16.0],"temperature_2m_max":[24.0,25.0,26.0],"precipitation_probability_max":[0,10,20]}}
+JSON
+    exit_code=${SHINIGAMI_WEATHER_FALLBACK_CURL_EXIT:-0}
+    ;;
+  *) exit 4 ;;
+esac
 
-case ${SHINIGAMI_WEATHER_CURL_EXIT:-0} in
+case $exit_code in
   0) ;;
-  63) exit 63 ;;
+  22|63) exit "$exit_code" ;;
   *) exit 5 ;;
 esac

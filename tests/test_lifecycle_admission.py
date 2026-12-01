@@ -1431,6 +1431,21 @@ class LifecycleAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(AdmissionError, "revision/digest identity"):
             classify_install_state(mixed, self.suite, self.identities)
 
+    def test_public_1_0_0_source_revision_is_admitted(self) -> None:
+        public_1_0_0 = next(
+            item for item in self.identities if item["id"] == "public-1.0.0"
+        )
+        source_revision = "401084f5f8f19613cd4642a45be5957a35b8b54b"
+
+        self.assertEqual(
+            classify_install_state(
+                self.state_for(public_1_0_0, source_revision),
+                self.suite,
+                self.identities,
+            ),
+            "public-1.0.0",
+        )
+
     def test_update_rejects_beta141_same_revision_honest_payload_drift(self) -> None:
         beta141_revision = "7a6c853b1947d303bad9a5b640c224c01b669106"
         for revision in (beta141_revision, f"{beta141_revision}-dirty"):

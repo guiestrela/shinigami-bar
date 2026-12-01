@@ -212,7 +212,8 @@ Column {
           anchors.bottom: parent.bottom
           anchors.bottomMargin: Commons.Style.space(5)
           text: root.controller.launcherLabel(optionCard.modelData)
-          color: root.foreground
+          color: optionCard.modelData === "shinigami"
+            ? root.accent : root.foreground
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
           elide: Text.ElideRight

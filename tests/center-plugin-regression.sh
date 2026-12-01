@@ -30,6 +30,11 @@ if bash "$forecast_fixture" --header 'X-Test: --max-filesize 131072' \
       'https://wttr.in/?format=j1' 'https://example.invalid/' >/dev/null 2>&1; then
   fail "weather forecast fixture accepted an inexact argument vector"
 fi
+if bash "$forecast_fixture" -fsS --max-time 5 --max-filesize 131072 \
+    'https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.405' \
+    >/dev/null 2>&1; then
+  fail "weather fallback fixture accepted an incomplete URL"
+fi
 if bash "$geocode_fixture" --header 'X-Test: --max-filesize 65536' \
     'https://geocoding-api.open-meteo.com/v1/search?language=de' >/dev/null 2>&1 \
     || bash "$geocode_fixture" -fsS --max-time 5 --max-filesize 1 \
@@ -82,6 +87,9 @@ grep -F 'center plugin smoke passed' <<<"$output" >/dev/null \
 
 mkdir -p "$tmpdir/weather-runtime" "$tmpdir/weather-home" "$tmpdir/bin"
 chmod 700 "$tmpdir/weather-runtime"
+mkdir -p "$tmpdir/weather-home/.local/state/omarchy/settings"
+printf '{"name":"Testville","latitude":52.52,"longitude":13.405}\n' \
+  >"$tmpdir/weather-home/.local/state/omarchy/settings/weather.json"
 install -m 0755 "$repo_root/tests/fixtures/weather-curl" "$tmpdir/bin/curl"
 install -m 0644 "$repo_root/tests/weather-service-start-smoke.qml" \
   "$tmpdir/shell.qml"
@@ -104,6 +112,28 @@ printf '%s\n' "$weather_output"
 grep -F 'weather service start smoke passed' <<<"$weather_output" >/dev/null \
   || fail "weather service did not load before interaction"
 
+install -m 0644 "$repo_root/tests/weather-service-fallback-smoke.qml" \
+  "$tmpdir/shell.qml"
+set +e
+weather_fallback_output=$(timeout 8 env \
+  HOME="$tmpdir/weather-home" \
+  PATH="$tmpdir/bin:$PATH" \
+  SHINIGAMI_WEATHER_CURL_EXIT=22 \
+  QT_QPA_PLATFORM=offscreen \
+  WAYLAND_DISPLAY= \
+  XDG_RUNTIME_DIR="$tmpdir/weather-runtime" \
+  QML_IMPORT_PATH="$omarchy_path/shell${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
+  QML2_IMPORT_PATH="$omarchy_path/shell${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}" \
+  "$quickshell_bin" -p "$tmpdir" 2>&1)
+weather_fallback_rc=$?
+set -e
+
+printf '%s\n' "$weather_fallback_output"
+[[ $weather_fallback_rc -eq 0 ]] \
+  || fail "weather fallback smoke exited $weather_fallback_rc"
+grep -F 'weather fallback smoke passed' <<<"$weather_fallback_output" >/dev/null \
+  || fail "weather service did not publish the Open-Meteo fallback"
+
 install -m 0644 "$repo_root/tests/weather-service-failure-smoke.qml" \
   "$tmpdir/shell.qml"
 set +e
@@ -111,6 +141,7 @@ weather_failure_output=$(timeout 8 env \
   HOME="$tmpdir/weather-home" \
   PATH="$tmpdir/bin:$PATH" \
   SHINIGAMI_WEATHER_CURL_EXIT=63 \
+  SHINIGAMI_WEATHER_FALLBACK_CURL_EXIT=63 \
   QT_QPA_PLATFORM=offscreen \
   WAYLAND_DISPLAY= \
   XDG_RUNTIME_DIR="$tmpdir/weather-runtime" \

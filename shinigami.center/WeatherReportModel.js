@@ -93,10 +93,142 @@ function forecast(day) {
     code: code, rain: rain, sunrise: sunrise, sunset: sunset }
 }
 
+function wttrCodeFromWmo(rawCode) {
+  var code = Number(rawCode)
+  switch (code) {
+    case 0: return 113
+    case 1:
+    case 2: return 116
+    case 3: return 122
+    case 45:
+    case 48: return 248
+    case 51:
+    case 53:
+    case 55: return 176
+    case 56:
+    case 57: return 185
+    case 61:
+    case 63: return 296
+    case 65: return 308
+    case 66:
+    case 67: return 374
+    case 71:
+    case 73: return 326
+    case 75: return 338
+    case 77: return 227
+    case 80:
+    case 81: return 353
+    case 82: return 359
+    case 85: return 323
+    case 86: return 332
+    case 95: return 386
+    case 96:
+    case 99: return 395
+    default: return null
+  }
+}
+
+function descriptionForWmo(rawCode) {
+  var code = Number(rawCode)
+  if (code === 0) return "Clear"
+  if (code === 1) return "Mainly clear"
+  if (code === 2) return "Partly cloudy"
+  if (code === 3) return "Overcast"
+  if (code === 45 || code === 48) return "Fog"
+  if (code >= 51 && code <= 57) return "Drizzle"
+  if (code >= 61 && code <= 67) return "Rain"
+  if (code >= 71 && code <= 77) return "Snow"
+  if (code >= 80 && code <= 82) return "Rain showers"
+  if (code === 85 || code === 86) return "Snow showers"
+  if (code === 95 || code === 96 || code === 99) return "Thunderstorm"
+  return ""
+}
+
+function convertedDecimal(value, multiplier, offset, minimum, maximum) {
+  var converted = Math.round((Number(value) * multiplier + offset) * 10) / 10
+  return decimal(converted, minimum, maximum, false)
+}
+
+function openMeteoReport(report) {
+  var current = report.current
+  var daily = report.daily
+  if (!object(current) || !object(daily)) return null
+
+  var currentCode = decimal(current.weather_code, 0, 99, true)
+  var isDay = decimal(current.is_day, 0, 1, true)
+  var tempC = decimal(current.temperature_2m, -150, 150, false)
+  var feelsC = decimal(current.apparent_temperature, -150, 150, false)
+  var humidity = decimal(current.relative_humidity_2m, 0, 100, false)
+  var windKmh = decimal(current.wind_speed_10m, 0, 600, false)
+  if (currentCode === null || isDay === null || tempC === null
+      || feelsC === null || humidity === null || windKmh === null
+      || (Number(isDay) !== 0 && Number(isDay) !== 1)) return null
+
+  var mappedCurrentCode = wttrCodeFromWmo(currentCode)
+  var description = descriptionForWmo(currentCode)
+  var tempF = convertedDecimal(tempC, 9 / 5, 32, -238, 302)
+  var feelsF = convertedDecimal(feelsC, 9 / 5, 32, -238, 302)
+  var windMph = convertedDecimal(windKmh, 0.621371, 0, 0, 400)
+  if (mappedCurrentCode === null || description === "" || tempF === null
+      || feelsF === null || windMph === null) return null
+
+  var fields = ["time", "weather_code", "temperature_2m_min",
+    "temperature_2m_max", "precipitation_probability_max"]
+  var count = daily.time
+  if (!Array.isArray(count) || count.length < 1 || count.length > 3) return null
+  for (var fieldIndex = 0; fieldIndex < fields.length; fieldIndex++) {
+    var values = daily[fields[fieldIndex]]
+    if (!Array.isArray(values) || values.length !== count.length) return null
+  }
+
+  var forecastDays = []
+  for (var index = 0; index < count.length; index++) {
+    var date = dateKey(daily.time[index])
+    var dayCode = decimal(daily.weather_code[index], 0, 99, true)
+    var minC = decimal(daily.temperature_2m_min[index], -150, 150, false)
+    var maxC = decimal(daily.temperature_2m_max[index], -150, 150, false)
+    var rain = decimal(daily.precipitation_probability_max[index], 0, 100, false)
+    if (date === null || dayCode === null || minC === null || maxC === null
+        || rain === null || !(Number(minC) <= Number(maxC))) return null
+    var mappedDayCode = wttrCodeFromWmo(dayCode)
+    var minF = convertedDecimal(minC, 9 / 5, 32, -238, 302)
+    var maxF = convertedDecimal(maxC, 9 / 5, 32, -238, 302)
+    if (mappedDayCode === null || minF === null || maxF === null
+        || !(Number(minF) <= Number(maxF))) return null
+    if (index > 0) {
+      var previous = new Date(forecastDays[index - 1].date + "T00:00:00Z").getTime()
+      var currentDate = new Date(date + "T00:00:00Z").getTime()
+      if (currentDate !== previous + 86400000) return null
+    }
+    forecastDays.push({ date: date, minC: minC, maxC: maxC, minF: minF,
+      maxF: maxF, code: String(mappedDayCode), rain: Number(rain) })
+  }
+
+  return {
+    code: String(mappedCurrentCode),
+    isDay: Number(isDay),
+    tempC: tempC,
+    tempF: tempF,
+    feelsC: feelsC,
+    feelsF: feelsF,
+    description: description,
+    place: "",
+    country: "",
+    humidity: humidity,
+    windKmh: windKmh,
+    windMph: windMph,
+    sunrise: "",
+    sunset: "",
+    forecastDays: forecastDays
+  }
+}
+
 function parse(raw) {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 131072) return null
   try {
     var report = JSON.parse(raw)
+    if (object(report) && object(report.current) && object(report.daily))
+      return openMeteoReport(report)
     if (!object(report) || (report.error !== undefined && report.error !== false)
         || !Array.isArray(report.current_condition) || report.current_condition.length !== 1
         || !object(report.current_condition[0])
