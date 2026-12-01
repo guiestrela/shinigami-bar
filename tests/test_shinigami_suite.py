@@ -29,6 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CURRENT_VERSION = (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
 CURRENT_ID = f"public-{CURRENT_VERSION.split('-', 1)[-1]}"
 LEGACY_PACKAGE_REVISION = "5424415d3846f8171b6490e540b814d94d2b4f0a"
+PUBLISHED_1_0_0_REVISION = "401084f5f8f19613cd4642a45be5957a35b8b54b"
 PUBLISHED_BETA141_REVISION = "7a6c853b1947d303bad9a5b640c224c01b669106"
 PUBLISHED_BETA15_REVISION = "4e91c26ebf4da07476d4be6176f29d7662fed9c1"
 PUBLISHED_BETA151_REVISION = "36e4b9f0de428c17248d40592461a9e3f3f750f8"
@@ -1988,6 +1989,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "12763c6874a9af02fa8e038ab520a409c60f8dc2"
         if source_revision is None and version == "0.2.5":
             source_revision = "4dff56283eca2c880b04df163102a91f9a52561c"
+        if source_revision is None and version == "1.0.0":
+            source_revision = PUBLISHED_1_0_0_REVISION
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
         suite_contract = json.loads(suite_contract_path.read_text(encoding="utf-8"))
         current_plugin_ids = [item["id"] for item in suite_contract["plugins"]]
@@ -1996,8 +1999,15 @@ class SuiteLifecycleTests(unittest.TestCase):
             for plugin_id in current_plugin_ids:
                 shutil.rmtree(self.source / plugin_id, ignore_errors=True)
             current_package_fixture = (
-                version == "0.2.5"
-                and source_revision == "4dff56283eca2c880b04df163102a91f9a52561c"
+                (
+                    version == "0.2.5"
+                    and source_revision
+                    == "4dff56283eca2c880b04df163102a91f9a52561c"
+                )
+                or (
+                    version == "1.0.0"
+                    and source_revision == PUBLISHED_1_0_0_REVISION
+                )
             )
             legacy_package_fixture = (
                 version == "0.0.1"
