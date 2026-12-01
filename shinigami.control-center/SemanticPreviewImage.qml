@@ -547,7 +547,6 @@ Item {
       value: root.controller.launcherConfig
         ? String(root.controller.launcherConfig.text || "shinigami") : "shinigami"
       foreground: root.foreground
-      accent: root.accent
       fontFamily: root.controller.marketFont
     }
 
@@ -909,7 +908,6 @@ Item {
         height: 30
         value: "shinigami"
         foreground: root.foreground
-        accent: root.accent
         fontFamily: root.controller.marketFont
       }
     }

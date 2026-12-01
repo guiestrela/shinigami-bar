@@ -7,7 +7,6 @@ Item {
 
   property string value: "shinigami"
   property color foreground: "white"
-  property color accent: foreground
   property string fontFamily: "monospace"
 
   readonly property bool shinigamiWordmark: value === "shinigami"
@@ -72,7 +71,7 @@ Item {
     width: Math.round(Math.min(parent.height,
       parent.width / root.imageAspect) * root.imageAspect)
     height: width / root.imageAspect
-    tint: root.accent
+    tint: root.foreground
   }
 
   FlatTintedImage {

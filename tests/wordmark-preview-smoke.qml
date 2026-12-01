@@ -65,7 +65,6 @@ ShellRoot {
       height: 18
       value: "shinigami"
       foreground: "#eeeeee"
-      accent: Quickshell.env("SHINIGAMI_WORDMARK_ACCENT") || "#d93662"
       fontFamily: "monospace"
     }
   }
@@ -102,7 +101,7 @@ ShellRoot {
 
   Component {
     id: lateMark
-    Control.WordmarkPreview { value: "shinigami"; accent: "#d93662"; width: 54; height: 18 }
+    Control.WordmarkPreview { value: "shinigami"; width: 54; height: 18 }
   }
   property var secondMark: null
 
@@ -120,6 +119,7 @@ ShellRoot {
       if (!shinigamiPreview.shinigamiWordmark
           || !asset.endsWith("/assets/shinigami-wordmark.png")
           || mark.visible !== true
+          || mark.tint !== shinigamiPreview.foreground
           || mark.width !== 54 || mark.height !== 18
           || Math.abs(mark.width / mark.height - 3) > 0.001)
         return root.fail("Shinigami preview lost the supplied 3:1 art or exact 54x18 size")

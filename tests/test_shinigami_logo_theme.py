@@ -34,8 +34,14 @@ class ShinigamiLogoThemeTests(unittest.TestCase):
             'color: optionCard.modelData === "shinigami"',
             settings,
         )
-        self.assertIn("tint: root.accent", preview)
-        self.assertIn("tint: root.foreground", preview)
+
+    def test_shinigami_wordmark_art_uses_common_foreground_color(self) -> None:
+        preview = (CONTROL / "WordmarkPreview.qml").read_text()
+        self.assertRegex(
+            preview,
+            r"(?s)ShinigamiWordmark \{.*?tint: root\.foreground",
+        )
+        self.assertNotIn("tint: root.accent", preview)
 
     def test_original_shared_logo_asset_is_unchanged(self) -> None:
         self.assertEqual(
