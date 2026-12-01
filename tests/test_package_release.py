@@ -489,9 +489,18 @@ class PackageReleaseTests(unittest.TestCase):
             },
             "public-1.0.0": {
                 "suiteVersion": "1.0.0",
-                "sourceRevisions": ["package:1.0.0"],
+                "sourceRevisions": [
+                    "401084f5f8f19613cd4642a45be5957a35b8b54b",
+                    "package:1.0.0",
+                ],
                 "settingsStorageVersion": 1,
                 "payloadDigest": "a21b108c6baa84ad92af5c61e2ea8a404792299f1021781585a28d8615b03263",
+            },
+            "source-1.0.0-5a02876": {
+                "suiteVersion": "1.0.0",
+                "sourceRevisions": ["5a028769a2f931392e0526c8d959df96c2679fac"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "500aa70d3a7bcd34b8873950a518dcde1b4095c3e2b833ff54fad43b4edb6b31",
             },
         }
         self.assertEqual(set(states), set(expected))
@@ -511,7 +520,8 @@ class PackageReleaseTests(unittest.TestCase):
                         "source-0.0.1-3966922", "source-0.0.1-3ff6d0d",
                         "source-0.0.1-01c484a",
                         "source-0.0.1-842e5d0",
-                        "public-0.0.1", "public-1.0.0"
+                        "public-0.0.1", "public-1.0.0",
+                        "source-1.0.0-5a02876"
                     }
                     else 24
                 )
