@@ -69,7 +69,7 @@ Item {
     objectName: "control-center-shinigami-wordmark"
     visible: root.shinigamiWordmark
     anchors.centerIn: parent
-    width: Math.round(Math.min(18, parent.height,
+    width: Math.round(Math.min(parent.height,
       parent.width / root.imageAspect) * root.imageAspect)
     height: width / root.imageAspect
     tint: root.accent

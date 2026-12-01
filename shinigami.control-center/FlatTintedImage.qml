@@ -7,8 +7,10 @@ Item {
 
   property url source
   property color tint: "white"
+  readonly property int status: image.status
 
   Image {
+    id: image
     anchors.fill: parent
     source: root.source
     fillMode: Image.PreserveAspectFit

@@ -28,8 +28,6 @@ done
 if [[ -f $repo_root/shinigami.control-center/assets/shinigami-wordmark.png ]]; then
   cp -- "$repo_root/shinigami.control-center/assets/shinigami-wordmark.png" \
     "$tmpdir/control/assets/shinigami-wordmark.png"
-  cp -- "$repo_root/shinigami.control-center/assets/shinigami-wordmark-mask.png" \
-    "$tmpdir/control/assets/shinigami-wordmark-mask.png"
 fi
 install -m 0644 "$repo_root/tests/wordmark-preview-smoke.qml" "$tmpdir/shell.qml"
 if [[ -n $capture_path ]]; then
