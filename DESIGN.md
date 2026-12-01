@@ -4,6 +4,10 @@ Shinigami adapts the approved QS Rise V1 and V2 behavior to Omarchy's native
 plugin runtime. Omarchy owns the active theme hue; Shinigami owns form,
 information hierarchy, component geometry, and interaction quality.
 
+Shinigami preserves the V1 `shinigami` presentation and the V2 `full`, `fit`,
+`dock`, and `notch` modes. These modes change presentation, not plugin or
+feature ownership; see the [architecture contract](ARCHITECTURE.md).
+
 The binding visual and interaction specification is the
 [V1 presentation contract](docs/v1-presentation-contract.md). Supporting
 design references are:
@@ -26,6 +30,6 @@ design references are:
 - Treat stable geometry, readable hierarchy, and predictable controls as
   release requirements rather than polish.
 
-Before changing a visible surface, validate the source contract and the real
-the validation system runtime state. A functional backend alone does not establish UI or UX
-parity.
+Before changing a visible surface, validate the source contract and exercise
+the relevant runtime state on the validation system. A functional backend
+alone does not establish UI or UX parity.

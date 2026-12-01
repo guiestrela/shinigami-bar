@@ -13,8 +13,9 @@ JavaScript, shell, and Python.
   and actions.
 - Keep platform commands, validation, parsing, cancellation, and timeouts in
   services rather than views.
-- Update the canonical active `ShinigamiPanel.qml` and its checked vendored
-  copies together; parity checks are part of the full contract.
+- Edit only the canonical `shared/presentation/ShinigamiPanel.qml`. Update its
+  checked copies with `./scripts/sync-shared.sh --write` and verify them with
+  `./scripts/sync-shared.sh --check`; never edit a vendored copy independently.
 - Preserve unrelated user changes in a dirty worktree.
 
 ## Development workflow

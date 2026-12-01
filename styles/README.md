@@ -14,6 +14,7 @@ Each production style lives under `shinigami.bar/styles/<id>/` and provides:
 Style.qml
 BarSurface.qml
 TooltipSurface.qml
+VisualTokens.qml
 ```
 
 `Style.qml` implements contract version 1 and exposes:
@@ -40,6 +41,11 @@ The style root receives the shared `bar` facade. Surfaces may render shared
 widgets and components through that facade, but they must not own a
 `PanelWindow`, `Variants`, `Process`, service singleton, or host configuration
 writer.
+
+The registered `styleId` selects a presentation component, not a bar plugin.
+The current registry exposes only `shinigami`. V2 `full`, `fit`, `dock`, and
+`notch` are shell presentation modes carried by shared visual tokens; they are
+not additional style-registry IDs or independent feature owners.
 
 `visualTokens` is the presentation contract consumed by shared widget views.
 It owns density, typography, pill/chrome geometry, motion durations, and

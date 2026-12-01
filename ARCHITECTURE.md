@@ -46,9 +46,10 @@ These premises apply to every implementation, review, and release decision.
 - Future Shinigami bars use separate `bar` plugin IDs and reuse the same feature
   plugins, services, panels, and host facade. A new bar must not fork feature
   ownership or persistence.
-- Private alpha commits may retain explicitly documented physical or
-  credential-dependent gates. The repository must remain private until every
-  public-release gate in this document and `docs/release-readiness.md` passes.
+- Pre-release source may retain explicitly documented physical or
+  credential-dependent gates. Public repository visibility is not release
+  approval: stable release and package publication remain blocked until every
+  applicable gate in this document and `docs/release-readiness.md` passes.
 
 ### QS Rise V1 parity and quality
 
@@ -282,12 +283,14 @@ The lifecycle contract and uncompleted physical gates are defined in
 - Before recovery or any other lifecycle mutation, the release lifecycle
   inventories every public and private transaction journal and classifies the
   install by revision, complete plugin digests, activation metadata, and
-  journal schema. Beta.13 admits only the exact public Beta.11, Step-5-tip, and
-  current-release identities. Step-6 Power registration, Step-6 journal fields
-  or phases, partial cross-release markers, and unknown states fail closed
-  without discarding or recovering any journal. One admitted public journal may
-  explain an exposed target/state mismatch; recovery consumes its validated
-  snapshot and live identity is checked again before the requested operation.
+  journal schema. The exact predecessor identities in
+  `contracts/lifecycle-predecessors-v1.json` govern admission; a matching
+  version string alone is insufficient. Unsupported Power registration,
+  journal fields or phases, partial cross-release markers, and unknown states
+  fail closed without discarding or recovering any journal. One admitted public
+  journal may explain an exposed target/state mismatch; recovery consumes its
+  validated snapshot and live identity is checked again before the requested
+  operation.
   Rollback and commit artifacts are role-bound to exact pre-mutation digests.
   Schema-2 journals additionally bind the configuration parent by device and
   inode. The lifecycle holds that parent descriptor, performs `shell.json`
@@ -300,9 +303,10 @@ The lifecycle contract and uncompleted physical gates are defined in
   public-target, artifact, or configuration-parent authority loss stops the
   operation without deleting a replacement. More than one public journal is
   ambiguous and fails closed.
-- Step-6 development installations are not downgraded or migrated by Beta.13.
-  They require a separately reviewed rollback that compares every target
-  identity and preserves intervening foreign or user changes.
+- Development installations without an exact admitted identity are not
+  downgraded or migrated implicitly. They require a separately reviewed
+  rollback that compares every target identity and preserves intervening
+  foreign or user changes.
 
 ### Release Decision
 
@@ -581,6 +585,8 @@ shinigami.control-center/   reusable G1 widget and settings panel
 shinigami.<feature>/        complete widget/panel/service slices
 shinigami.state/            shared live-state service, runtime, and passive presentation library
 shared/presentation/             canonical active ShinigamiPanel source for checked vendoring
+widgets/                         checked vendored ShinigamiPanel.qml copy
+styles/                          style-extension contract and contributor guidance
 scripts/                         panel drift check, install, update, and uninstall tools
 tests/                           suite, contract, and regression tests
 ```
@@ -645,9 +651,11 @@ Shinigami runtime.
 
 ## Multi-Bar Architecture
 
-Each selectable Shinigami bar design is its own plugin with `kinds: ["bar"]`.
-The default V1-parity host keeps the stable id `shinigami.bar`; future
-designs use semantic ids such as `shinigami.bar.<name>`.
+Each independently selectable Shinigami bar host is its own plugin with
+`kinds: ["bar"]`. The default V1-parity host keeps the stable id `shinigami.bar`;
+future hosts use semantic ids such as `shinigami.bar.<name>`. A presentation
+style within a host changes surfaces and tokens only; it does not create a
+second host or feature owner.
 
 Bar variants implement one versioned host facade for output ownership, panel
 and tooltip routing, group/split access, drag-and-drop mutation, top/bottom
@@ -657,8 +665,10 @@ composition and bar-specific motion, but it may not fork feature state,
 scanners, panels, persistence, or platform actions.
 
 Widgets depend on the stable host facade and standard Omarchy contracts, never
-on a particular bar plugin. Contract and self-containment regressions replace
-the current assumption that future bars are internal `styles/` packages.
+on a particular bar plugin. The current `shinigami.bar` style registry exposes
+the `shinigami` style ID. V2 `full`, `fit`, `dock`, and `notch` are presentation
+modes carried through shared visual tokens, not registry IDs. An independent
+bar host is a separate plugin, not a directory under `styles/`.
 
 The detailed V1 feature migration gate is maintained in
 [`docs/v1-parity-matrix.md`](docs/v1-parity-matrix.md). A feature may be adapted
@@ -935,9 +945,10 @@ Current Phase 2 foundation:
 - G12 and G14 are separate V1 battery and power-profile presentations over the
   process-wide `shinigami.power-state` service. Battery state stays event-driven through the
   shared UPower singleton, battery details are panel-lifecycle gated, and one
-  profile refresh/set owner serves every output. Beta.13 retains the existing
-  UPower, Omarchy helper, `busctl`, and `powerprofilesctl` backend ownership;
-  shared-runtime admission is not a Step-6 backend transition. Battery truth
+  profile refresh/set owner serves every output. The current implementation
+  retains the existing UPower, Omarchy helper, `busctl`, and `powerprofilesctl`
+  backend ownership; shared-runtime admission is not a Step-6 backend
+  transition. Battery truth
   requires `UPowerDevice.ready`, independently of profile availability on
   batteryless machines. The four existing operation slots remain process-wide,
   each with a ten-second one-shot deadline and exact admission lease/generation.
