@@ -176,20 +176,12 @@ Ui.Panel {
     function onReadyChanged() { root.syncPanelLoader() }
   }
   onPanelSourceChanged: syncPanelLoader()
-  onPanelLoadedChanged: {
-    if (!panelLoaded || pendingPage === "") return
-    const requested = pendingPage
-    pendingPage = ""
-    if (panelItem && typeof panelItem.showSettingsPage === "function")
-      panelItem.showSettingsPage(requested)
-  }
-
   function openPage(page) {
     const requested = String(page || "")
     if (requested === "") return false
     pendingPage = requested
     open()
-    if (panelLoaded) {
+    if (panelLoader.status === Loader.Ready && panelItem) {
       pendingPage = ""
       return panelItem.showSettingsPage(requested)
     }
@@ -447,8 +439,19 @@ Ui.Panel {
 
   Loader {
     id: panelLoader
+    asynchronous: true
 
-    onLoaded: root.injectPanel(item)
+    onLoaded: {
+      root.injectPanel(item)
+      if (!root.opened || root.pendingPage === "") return
+      const requested = root.pendingPage
+      root.pendingPage = ""
+      Qt.callLater(function() {
+        if (!root.opened || root.panelItem !== item) return
+        if (!item.showSettingsPage(requested))
+          console.warn("Control Center: could not open requested page " + requested)
+      })
+    }
   }
 
   MouseArea {

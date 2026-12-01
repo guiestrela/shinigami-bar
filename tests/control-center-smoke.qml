@@ -1799,6 +1799,12 @@ ShellRoot {
 
       if (root.phase === 6) {
         if (!widget || root.ticks < 2) return
+        if ((root.healthLifecycleStep === 3
+            || root.healthLifecycleStep === 5) && !widget.panelLoaded) {
+          if (root.ticks > 100)
+            return root.fail("Control Center panel did not finish loading")
+          return
+        }
         const panel = widget.panelItem
         if (root.healthLifecycleStep === 0) {
           if (!panel || !panel.settingsPageReady
@@ -2122,12 +2128,17 @@ ShellRoot {
         }
 
         if (root.healthLifecycleStep === 3) {
+          const currentEpoch = root.lifecycleHealthService
+            ? Number(root.lifecycleHealthService.report.generatedEpoch || 0) : 0
+          const reportRetained = root.lifecycleHealthService
+            && (root.lifecycleHealthService.running
+              ? currentEpoch === root.lifecycleReportEpoch
+              : root.lifecycleHealthService.failure === ""
+                && currentEpoch > root.lifecycleReportEpoch)
           if (!panel || panel.healthService !== root.lifecycleHealthService
               || panel.settingsPage !== "health"
-              || !root.lifecycleHealthService.running
-              || Number(root.lifecycleHealthService.report.generatedEpoch || 0)
-                !== root.lifecycleReportEpoch)
-            return root.fail("reopened Health lost the in-flight owner or report")
+              || !reportRetained)
+            return root.fail("reopened Health lost its service owner or report")
           if (!panel.showSettingsPage("main"))
             return root.fail("Health did not navigate away after reopen")
           widget.close()
