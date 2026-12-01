@@ -165,7 +165,8 @@ Item {
         autoPlay: root.playing || root.preparing
         loops: MediaPlayer.Infinite
         videoOutput: videoOutput
-        audioOutput: AudioOutput { muted: true }
+        // Wallpaper playback is intentionally silent; avoid a muted internal
+        // audio stream for every video renderer.
         onErrorOccurred: function(error, errorString) {
           if (error !== MediaPlayer.NoError) root.wallpaperError(root.sourcePath)
         }
