@@ -489,9 +489,18 @@ class PackageReleaseTests(unittest.TestCase):
             },
             "public-1.0.0": {
                 "suiteVersion": "1.0.0",
-                "sourceRevisions": ["package:1.0.0"],
+                "sourceRevisions": [
+                    "401084f5f8f19613cd4642a45be5957a35b8b54b",
+                    "package:1.0.0",
+                ],
                 "settingsStorageVersion": 1,
                 "payloadDigest": "a21b108c6baa84ad92af5c61e2ea8a404792299f1021781585a28d8615b03263",
+            },
+            "source-1.0.0-5a02876": {
+                "suiteVersion": "1.0.0",
+                "sourceRevisions": ["5a028769a2f931392e0526c8d959df96c2679fac"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "500aa70d3a7bcd34b8873950a518dcde1b4095c3e2b833ff54fad43b4edb6b31",
             },
         }
         self.assertEqual(set(states), set(expected))
@@ -502,7 +511,7 @@ class PackageReleaseTests(unittest.TestCase):
                     self.assertEqual(state[field], value)
                 expected_roster_size = (
                     27
-                    if pinned["suiteVersion"] == "0.2.5"
+                    if pinned["suiteVersion"] in {"0.2.5", "1.0.0"}
                     or identity_id in {
                         "source-0.0.1-9d436cd", "source-0.0.1-774ae8a",
                         "source-0.0.1-14787a8", "source-0.0.1-5e0b897",
