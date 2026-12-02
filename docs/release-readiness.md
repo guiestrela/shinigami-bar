@@ -1,14 +1,19 @@
 # Shinigami release readiness
 
-## 1.0.0 candidate status
+## 1.0.1 candidate status
 
-`VERSION` identifies the `1.0.0` source candidate. A source version, a branch
+`VERSION` identifies the `1.0.1` source candidate. A source version, a branch
 push, or a working source installation does not establish a published release.
-The historical `0.2.5` record below is not acceptance evidence for `1.0.0`.
-Use the [release runbook](development/release.md) for the first official
+The historical `0.2.5` and `1.0.0` records below are not acceptance evidence for
+`1.0.1`. Use the [release runbook](development/release.md) for official
 publication, including exact-candidate evidence, the pinned runtime matrix,
 separate approvals and distribution checksums. Hardware-dependent checks
-remain open until they are recorded for the candidate and supported host.
+remain open until they are recorded for this candidate and supported host.
+
+## Historical 1.0.0 candidate status
+
+`VERSION` previously identified the `1.0.0` source candidate. Its source version,
+branch pushes, and working installations did not establish a published release.
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.

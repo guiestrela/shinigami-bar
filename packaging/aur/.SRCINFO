@@ -1,6 +1,6 @@
 pkgbase = shinigami-shell
 	pkgdesc = Transactional Shinigami desktop shell plugins for Omarchy Quattro
-	pkgver = 1.0.0
+	pkgver = 1.0.1
 	pkgrel = 1
 	url = https://github.com/guiestrela/shinigami-bar
 	arch = any
@@ -30,7 +30,7 @@ pkgbase = shinigami-shell
 	optdepends = btop: battery panel system monitor action
 	optdepends = nvidia-utils: NVIDIA GPU telemetry
 	optdepends = git: source-checkout diagnostics and migration
-	source = https://github.com/guiestrela/shinigami-bar/releases/download/v1.0.0/shinigami-shell-1.0.0.tar.gz
-	sha256sums = aac478b77fb2f05ef8090d2190f7148e9799b388556f151fc567fdbef2ebfe4d
+	source = https://github.com/guiestrela/shinigami-bar/releases/download/v1.0.1/shinigami-shell-1.0.1.tar.gz
+	sha256sums = 459e0f960933602b320a68de535869165a6b96dacbce4cae5539e2784b78ffd2
 
 pkgname = shinigami-shell

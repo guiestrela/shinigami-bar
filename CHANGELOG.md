@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.1] - 2026-12-02
+
+### Added
+
+- Control Center Health indicates when a source or package update is available.
+- Health offers a guarded source-checkout update action.
+
+### Fixed
+
+- Admit exact installed source predecessors before transactional updates.
+
 ## [1.0.0] - 2026-12-02
 
 ### Changed

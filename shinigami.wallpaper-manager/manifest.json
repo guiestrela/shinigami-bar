@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.wallpaper-manager",
   "name": "Shinigami Wallpapers",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "guiestrela",
   "description": "Folder-backed per-display wallpapers with shuffle, pinning, scaling, and a bar panel.",
   "license": "MIT",

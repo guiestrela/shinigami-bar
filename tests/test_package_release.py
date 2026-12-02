@@ -487,6 +487,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "0c4be7772adef1894aca11cd026681fdbd447f9336ef74c1d90232aabbb4db51",
             },
+            "public-1.0.1": {
+                "suiteVersion": "1.0.1",
+                "sourceRevisions": ["package:1.0.1"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "5dc230e8e68e0ec6cb26bb2f2cabe6fda4939577b34513773d650d3626e05cd7",
+            },
             "public-1.0.0": {
                 "suiteVersion": "1.0.0",
                 "sourceRevisions": [
@@ -526,6 +532,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "77c5043f242d5c3b07bc80ce694c43a57f675d0a384d0b5259a89baf8eed687a",
             },
+            "source-1.0.0-c777856": {
+                "suiteVersion": "1.0.0",
+                "sourceRevisions": ["c7778561404045f775269d7df98c1eda115b72de"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "4cc146a4b45da63ba54618e881dfa5351d30a7ec8bb2c39b2f46167fc87e3855",
+            },
             "source-1.0.0-6215b14": {
                 "suiteVersion": "1.0.0",
                 "sourceRevisions": ["6215b14b13d7318ec371cc67ca186492f9e8eb73"],
@@ -562,11 +574,11 @@ class PackageReleaseTests(unittest.TestCase):
                         "source-0.0.1-3966922", "source-0.0.1-3ff6d0d",
                         "source-0.0.1-01c484a",
                         "source-0.0.1-842e5d0",
-                        "public-0.0.1", "public-1.0.0",
+                        "public-0.0.1", "public-1.0.0", "public-1.0.1",
                         "source-1.0.0-6215b14", "source-1.0.0-8f70f57",
                         "source-1.0.0-e1fa990", "source-1.0.0-17cb0fb",
                         "source-1.0.0-dcb8639", "source-1.0.0-e49711a",
-                        "source-1.0.0-5a02876",
+                        "source-1.0.0-c777856", "source-1.0.0-5a02876",
                         "source-1.0.0-74c2563"
                     }
                     else 24

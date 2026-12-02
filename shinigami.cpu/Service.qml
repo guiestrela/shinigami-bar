@@ -13,7 +13,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "shinigami.cpu"
-    implementationVersion: "1.0.0"
+    implementationVersion: "1.0.1"
     owner: root
     host: root.shell
     manifest: root.manifest
