@@ -1,4 +1,14 @@
-# Shinigami 0.2.5 release readiness
+# Shinigami release readiness
+
+## 1.0.0 candidate status
+
+`VERSION` identifies the `1.0.0` source candidate. A source version, a branch
+push, or a working source installation does not establish a published release.
+The historical `0.2.5` record below is not acceptance evidence for `1.0.0`.
+Use the [release runbook](development/release.md) for the first official
+publication, including exact-candidate evidence, the pinned runtime matrix,
+separate approvals and distribution checksums. Hardware-dependent checks
+remain open until they are recorded for the candidate and supported host.
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.
@@ -6,7 +16,7 @@
 
 ## 0.2.5 stable-release scope and acceptance boundary
 
-0.2.5 is the current stable release target, focused on stabilization rather than
+0.2.5 was the stable release target for this historical record, focused on stabilization rather than
 new UI. The `0.x` series is release-stable but API-unstable: release status does
 not promise frozen plugin or configuration APIs. Release texts, the date and
 known-points wording require Maintainer approval; this preparation record is

@@ -54,7 +54,7 @@ the active style.
 
 To add a style:
 
-1. Add its directory and the three contract files.
+1. Add its directory and all four contract files listed above.
 2. Register its id, display name, and `Style.qml` source in
    `shinigami.bar/styles/StyleRegistry.qml`.
 3. Run `tests/style-contract-regression.sh` and the normal contract suite.

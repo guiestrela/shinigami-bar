@@ -53,7 +53,7 @@ permission to change a host; each operation needs separate maintainer approval.
 
 ## Rolling predecessor selection and freeze
 
-For the first `v0.0.1` release only, verify before candidate freeze and again
+For the first official release, verify before candidate freeze and again
 before collecting release evidence that `guiestrela/shinigami-bar` has no
 published release and that it had no remote release tags before creating the
 candidate tag. Keep the existing `tests/fixtures/release-predecessor.json`
@@ -62,8 +62,12 @@ reference to Shibumi Shell `v0.2.4` (release ID `445672648`, peeled commit
 fixture, not as a previous Shinigami publication. Recheck its published release,
 peeled tag, and exact admitted payload; stop if either repository's evidence
 cannot be verified or has changed. Do not import the upstream tag into the
-release repository. The complete runtime matrix, immutable candidate tag,
-archive checksum, and remote asset verification still apply.
+release repository. The original bootstrap plan named `v0.0.1`; it did not
+publish that version. Before the first official publication, review and approve
+the bootstrap evidence for the actual candidate. Do not use the missing
+official predecessor as a reason to skip the runtime matrix or to rewrite
+historical pins. The immutable candidate tag, archive checksum, and remote asset
+verification still apply.
 
 For subsequent releases, before candidate freeze, review the official
 repository's actual GitHub releases and
@@ -75,8 +79,11 @@ time, and prerelease status in `tests/fixtures/release-predecessor.json`. Verify
 the archived plugin bytes and admit that exact identity before freezing the file.
 Recheck publication and remote tag identity before release evidence; a changed
 selection requires review and another full runtime gate, not an in-run fetch.
-The runtime gate consumes only this offline reference and checks the local tag
-and admission pin. Its candidate is committed `HEAD`, never dirty plugin bytes.
+The current runtime gate consumes only this offline reference and checks the
+local tag and admission pin. It still requires a Shibumi Shell release URL.
+Before switching to an official Shinigami predecessor, update and validate
+that gate and its offline fixture together. Its candidate is committed `HEAD`,
+never dirty plugin bytes.
 The rolling checkout arm replaces the former latest fixed arm; keep Beta 15 and
 15.2, the historical package arm, and the fresh arm: exactly 32 shell generations.
 
@@ -202,12 +209,18 @@ not available.
 3. Rebuild the archive from the clean commit and confirm its SHA matches the
    pinned PKGBUILD value:
    `scripts/build-release-archive --expected-commit <full-commit> --check-reproducible`.
-4. Configure a server-side immutable `v*` tag ruleset that blocks updates and
+4. Collect clean-commit release evidence and obtain independent review before
+   requesting publication approval. A passing branch package job is not release
+   evidence.
+5. Configure a server-side immutable `v*` tag ruleset that blocks updates and
    deletion; workflow checks do not replace this control.
-5. Tag the exact accepted commit as `v<version>`.
-6. Push the branch and tag to `guiestrela/shinigami-bar`, the official Shinigami release repository.
-7. Verify the remote tag peels to the intended commit.
-8. Confirm the workflow builds from `GITHUB_SHA` in the read-only validation job.
+6. With separate branch-push approval, push and verify the accepted commit on
+   `guiestrela/shinigami-bar`, the official Shinigami release repository.
+7. Obtain explicit tag and publication approval before creating and pushing
+   `v<version>` for that commit. A `v*` push starts release validation and can
+   publish automatically; the workflow does not pause for another approval.
+8. Verify the remote tag peels to the intended commit and the read-only
+   validation job builds from `GITHUB_SHA`.
 9. Confirm the publication job verifies the transferred checksums, uploads only the declared assets to a draft, downloads them, verifies every remote name, size, and SHA-256, and repeats remote direct/peeled tag-to-commit verification immediately before publishing.
 
 A failed upload or remote verification must remain a draft. A retry may reuse
@@ -220,7 +233,7 @@ and produce a new immutable asset.
 
 ## Public-release gate
 
-Making the repository public requires every blocker in
+Publishing a release requires every applicable blocker in
 [release readiness](../release-readiness.md) to pass on the exact release
 commit. A fixture, source audit, or inherited predecessor behavior does not
 replace physical Shinigami runtime acceptance.

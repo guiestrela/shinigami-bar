@@ -6,8 +6,8 @@ clocks, workspace controls, media controls, network controls, and similar
 always-on bar functions.
 
 Quattro's `barWidget.allowMultiple: false` remains authoritative for duplicate
-instances of the same plugin ID. Cross-provider equivalence is declared with
-one or more semantic capabilities:
+instances of the same plugin ID. In the legacy manifest route, cross-provider
+equivalence can be declared with one or more semantic capabilities:
 
 ```json
 {
@@ -32,11 +32,17 @@ region under `x-shinigami`:
 }
 ```
 
-Third-party plugins may alternatively use `x-shinigami.capabilities`. Capability
+In that legacy route, third-party plugins may alternatively use
+`x-shinigami.capabilities`. Capability
 names are lowercase, provider-neutral identifiers. A newly discovered plugin
 sharing a capability with an installed Shinigami group is presented as a
 replacement and is placed in that group's preferred region. Complementary
 capabilities without a conflict remain independently installable.
+
+The scoped Quattro host classifies providers from known IDs and their native
+registry ancestry. The manifest fields above do not declare a replacement in
+that route. A widget that is not classified as a replacement may still be
+hosted independently if its registered bar-widget component is eligible.
 
 Known Quattro plugin IDs are mapped to capabilities for backward compatibility
 because their current manifests predate this extension. A provider declaring

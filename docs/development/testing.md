@@ -49,16 +49,16 @@ baseline jobs. The installed-package job defaults to the package-managed host:
 ```
 
 The installed-source-parity job requires an explicit clean Git checkout of the
-official `v4.0.6` source revision used by the installed package:
+official `v4.5.0` source revision `ac2690cd7be4f47e4a255f5e2e78d904d436b068`:
 
 ```bash
-SHINIGAMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.0.6 \
+SHINIGAMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 ```
 
 Historical 4.0.2 compatibility requires its recorded Quickshell package as well
 as the exact source checkout. The following historical command is not a current
-validation-host gate. Release jobs pin 4.0.6 and never inherit this selector:
+validation-host gate. Current release jobs use their own pinned baselines:
 
 ```bash
 OMARCHY_PATH=/path/to/omarchy-v4.0.2 \
@@ -76,10 +76,10 @@ SHINIGAMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-551dc629 \
 ```
 
 The AI Agents integration retains its own narrower revision-bound host
-contract against the official `v4.0.0` source baseline:
+contract against the official `v4.5.0` source baseline at the same revision:
 
 ```bash
-SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.0.0 \
+SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
   ./tests/omarchy-agents-contract-regression.sh
 ```
 

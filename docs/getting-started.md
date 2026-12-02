@@ -23,8 +23,8 @@ supported shell settings in seven focused pages:
 - **Logo** selects the launcher wordmark or icon.
 - **Workspaces** controls workspace count and marker style.
 - **Pickers** selects the theme, wallpaper, screenshot, and video browser.
-- **Widgets** enables, configures, and places compatible bar widgets.
-- **Advanced** contains maintenance and session actions.
+- **Plugins** enables and manages compatible plugins and widgets.
+- **Health** shows installation diagnostics and maintenance actions.
 
 ## Switch bar hosts
 
@@ -67,8 +67,8 @@ before editing JSON or suite state by hand.
 ## Know the release boundary
 
 The source checkout now declares version 1.0.0. This version change is not a
-published release; use an available tagged release and the documented update
-and recovery route. Shinigami builds on the 0.2.5 stabilization work and
+published release. Until an official release is available, use the documented
+[source installation and update routes](install.md). Shinigami builds on the 0.2.5 stabilization work and
 supports Omarchy Quattro with horizontal Top and Bottom bars. Pinned source
 stack: Omarchy 4.5.0, Quickshell 0.3.2, Qt 6.12; forward reference 551dc629.
 Historical physical acceptance is single-output, not a live 4.5.0 pass.

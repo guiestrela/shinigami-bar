@@ -214,8 +214,9 @@ layout snapshots through the suite's continuity manager.
 - Native disable/removal of State deletes its entry. Use suite lifecycle
   commands; `uninstall --keep-settings` retains the complete dormant entry.
 
-`bar.transparent` belongs to the stock `omarchy.bar`. Shinigami V1 and V2 remain
-opaque regardless of that value and provide no transparency control. Suite
+`bar.transparent` belongs to the stock `omarchy.bar` and does not control
+Shinigami V1 or V2. Shinigami's own surface appearance is configured separately,
+including Frost where available. Suite
 install, update, activation, deactivation, and migration preserve an existing
 preference unchanged, so returning to `omarchy.bar` restores its previous
 transparent or opaque presentation.

@@ -545,13 +545,9 @@ the stock Omarchy bar, update while preserving that host, Shinigami reactivation
 and uninstall. It used an isolated temporary home and did not mutate the live
 user configuration.
 
-Evidence:
-
-- [Quick mode](mockups/control-center-refined-quick.png)
-- [Configure mode](mockups/control-center-refined-configure.png)
-- [Settings search](mockups/control-center-refined-search.png)
-- [V1 layout capabilities](mockups/control-center-refined-v1-layout.png)
-- [V2 layout capabilities](mockups/control-center-refined-v2-layout.png)
+The five refined runtime captures referenced by this historical validation
+record are not present in this checkout. The [screenshot index](screenshots/README.md)
+lists retained predecessor images; they are not replacements for those captures.
 
 ## Remaining acceptance
 

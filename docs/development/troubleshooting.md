@@ -72,13 +72,16 @@ transition. A panel that remains open with a lost anchor is a product bug.
 - invalid or inconsistent install state.
 
 Run `status` and resolve the reported drift. Use `activate` before `update` when
-the suite is intentionally installed but inactive. Use `repair` when payloads
-are missing, modified, ownership-mismatched, or were disabled individually.
+the suite is intentionally installed but inactive. For missing or modified
+payloads, follow the [repair procedure](../install.md#repair-a-partial-suite). If ownership or
+the recorded identity cannot be verified, stop and use the documented
+[supervised recovery](../install.md#supervised-recovery); do not remove markers.
 
 ## An operation was interrupted
 
-Keep the state directory intact and rerun the intended suite command.
-Mutating commands recover unfinished transactions before starting new work.
+Keep the state directory intact and start with `shinigami-suite status` for
+read-only inspection. Lifecycle commands can recover eligible unfinished
+transactions before starting new work, even with `--dry-run`.
 Do not delete transaction directories or ownership markers manually.
 
 ## A live QML test cannot reach Wayland

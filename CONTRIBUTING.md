@@ -24,13 +24,16 @@ JavaScript, shell, and Python.
 2. Keep the change focused and match the surrounding two-space QML style.
 3. Update the affected contract and regression test with the implementation.
 4. Run the smallest affected regression locally.
-5. Run the complete source contract before handoff:
+5. Run the source contract before handoff:
 
    ```bash
    OMARCHY_PATH=/usr/share/omarchy ./tests/contract-regression.sh
    ```
 
-6. For visible changes, describe the required real Wayland interaction.
+6. For host-facing changes, also run the four pinned baseline jobs in
+   [AGENTS.md](AGENTS.md#validation). The general aggregate alone does not
+   guarantee that the separately configured Agents contract ran.
+7. For visible changes, describe the required real Wayland interaction.
    Maintainers repeat it on the isolated release-validation system and capture
    sanitized evidence.
 

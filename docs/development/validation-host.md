@@ -62,7 +62,7 @@ to obtain a short-lived registration token; enter it only at the private prompt.
 Do not paste tokens into relay notes, shell history, logs or a unit file.
 
 ```bash
-./config.sh --url https://github.com/HANCORE-linux/Shibumi-Shell \
+./config.sh --url https://github.com/guiestrela/shinigami-bar \
   --name shinigami-validation --labels shinigami-validation --work _work
 ```
 
@@ -140,7 +140,8 @@ A tag name or clean status alone is not a byte/inventory proof. Use the existing
 `tests/lib/baselines.sh` validator, not a new checksum implementation. From the
 Shinigami checkout, in a fresh Bash process for each profile, supply `OMARCHY_PATH`
 and `SHINIGAMI_OMARCHY_BASELINE_PROFILE` (`installed-source-parity`, `agents-current`,
-or `forward-compat`), set `SHINIGAMI_OMARCHY_BASELINE_VERSION=4.0.6`, then run:
+or `forward-compat`). Set `SHINIGAMI_OMARCHY_BASELINE_VERSION=4.5.0` for source
+parity and Agents; leave it unset for the forward profile, then run:
 
 ```bash
 source tests/lib/baselines.sh

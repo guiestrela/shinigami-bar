@@ -40,6 +40,11 @@ route.
 
 ## Install from source
 
+**Recovery caution:** `--dry-run` skips the requested operation's writes, not
+startup recovery. An eligible unfinished transaction can still be recovered
+before the preview. Use `./scripts/shinigami-suite status` for read-only
+inspection without recovery. See [state and recovery](#state-and-recovery).
+
 1. In an unlocked Omarchy desktop session, open a terminal at the checkout
    root and install the dependencies.
 
@@ -397,12 +402,15 @@ If an operation fails:
 
 With maintainer guidance, identify the exact `sourceRevision` in `install.json`
 and use a clean checkout of that commit to uninstall with settings retained,
-then install the published tag. For example, only if the recorded revision is
-`e92d8ee1ce9821d0b203a9d4d5dd9932d2e460fb` (Beta.10, August 21):
+then install separately from a clean checkout of the verified replacement
+revision. Prefer an officially published tag when available. If none is
+available, agree on an exact committed source revision with the maintainer
+before uninstalling. The two commands below run from different checkouts:
 
 ```bash
-git checkout e92d8ee1ce9821d0b203a9d4d5dd9932d2e460fb
+cd /path/to/exact-installed-checkout
 ./scripts/shinigami-suite uninstall --keep-settings --yes
+cd /path/to/verified-replacement-checkout
 ./scripts/shinigami-suite install --yes
 ```
 

@@ -78,6 +78,11 @@ Shinigami Git checkout on Omarchy Quattro. The installer requires a committed
 Git revision even for a dry run. A source archive or a directory copied without
 its Git metadata cannot run the installer.
 
+**Recovery caution:** `--dry-run` previews the requested operation, but an
+eligible interrupted transaction can be recovered before that preview. Use
+`./scripts/shinigami-suite status` to inspect without running recovery. See
+[state and recovery](docs/install.md#state-and-recovery).
+
 1. In an unlocked Omarchy desktop session, open a terminal at the checkout
    root and install the dependencies.
 

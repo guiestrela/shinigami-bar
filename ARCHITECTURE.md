@@ -524,8 +524,10 @@ the saved preference.
   digest drift when the installation state and every remaining ownership marker
   retain the exact supported identity; unsafe markers, paths, and foreign roots
   still fail closed.
-- Uninstall removes Shinigami plugin references, selects the built-in bar, and
-  uses Quattro's full restart boundary before deleting the provider payload.
+- Uninstall removes Shinigami plugin references and uses Quattro's full restart
+  boundary before deleting the provider payload. When removing the active
+  managed Shinigami bar, it selects the recorded predecessor when eligible or
+  falls back to the built-in bar. An active external bar is preserved.
   Normal uninstall removes canonical and legacy settings. `--keep-settings`
   retains the complete canonical State entry, including unknown fields and deep
   settings, dormant while its plugin payload is absent. Reinstall reuses it.
@@ -834,28 +836,15 @@ Current Phase 2 foundation:
   one shared Voxtype stream, a real dictation cycle, and the physical
   recording-indicator stop action are validated on the validation system; bottom and
   physical multi-output evidence remain open.
-- G3 replaces the tray and notification group slots with one V1-compatible
-  status pill while instantiating the registered `omarchy.tray` and
-  `omarchy.notifications` components exactly once; `omarchy.system-update`
-  is owned by G8 as in V1;
-- the status container owns no SystemTray model, notification daemon, process,
-  timer, or file watcher. Child settings, popouts, SNI menus, DND, history, and
-  update actions remain official; deterministic wrapper geometry avoids
-  visibility and stale-Loader width feedback.
-- G6 keeps the registered `omarchy.audio` component closed and hidden as the
-  authoritative PipeWire device, stream, MPRIS-label, and action adapter. The
-  Shinigami full/compact widget and lazy mixer panel own the visible V1
-  presentation, while every volume, mute, device, and stream mutation delegates
-  to that same official instance. It does not create or trigger a second OSD;
-- during the Step 4A transition, the bridge reads the authoritative
-  `Pipewire.ready` signal and owns one bounded `PwNodePeakMonitor` only while
-  the visible mixer is open; it exposes primitive snapshots and typed stable-ID
-  actions while the official stock panel and its workers remain closed. The
-  native `AudioBackendAdapter` provides the replacement primitive peak seam and
-  is lifecycle-gated for activation. Component regressions cover missing-backend
-  behavior, readiness, settings, screen-aware alias routing, action forwarding,
-  unique click registration, model release, and teardown. Real Wayland panel
-  mapping remains an acceptance gate.
+- G3 composes Shinigami Update Center with the registered `omarchy.tray` in
+  one V1-compatible status pill. Shinigami Status reads the official
+  notifications service through `NotificationAdapter.qml`; it does not
+  instantiate a second notification daemon or stock notification widget.
+- G6 enables the native `AudioBackendAdapter` by default. The full and compact
+  widget and the lazy mixer own the visible presentation; the service exposes
+  snapshots and actions. The official audio bridge is a legacy path, used
+  when the native backend is disabled. These paths must remain mutually
+  exclusive; real Wayland panel mapping remains an acceptance gate.
 - G7 replaces the stock AI presentation with one selected-provider Shinigami
   pill and one lazy local panel. The process-wide `shinigami.ai` service consumes
   the primitive schema-v1 records produced by current `omarchy.agents`; it
@@ -932,9 +921,10 @@ Current Phase 2 foundation:
   Source and fixture gates pass,
   while real mutation, Enterprise authentication, recovery, bottom, and
   physical multi-output acceptance remain runtime gates and are not claimed.
-- G13 has one process-wide `shinigami.display-manager` service around the
-  registered `omarchy.monitor` component. That hidden component remains the only
-  brightness, display, scale, IPC, poller, and command owner;
+- G13 has one process-wide `shinigami.display-manager` service that owns
+  `DisplayManagerController`. It does not embed the official `omarchy.monitor`
+  widget; its local Shinigami panel delegates display, brightness, and scale
+  actions to the shared controller.
 - each output owns only its V1 brightness presentation and a lazy local Shinigami
   panel. The panel delegates brightness, scale, and display mutations to the
   shared owner and creates no process, timer, file watcher, or second monitor
@@ -1130,7 +1120,9 @@ cleaner Shinigami architecture alone is not sufficient justification.
 - Failed load falls back to the built-in bar.
 - `omarchy bar reset`, `omarchy bar defaults`, status, and reactivation follow
   the configuration contract above.
-- Removal restores the built-in bar without leaving Shinigami-owned state.
+- Removal drops Shinigami references and preserves an active external bar. If
+  removing the active managed bar, it restores the eligible predecessor or
+  falls back to the built-in bar. `--keep-settings` retains dormant State.
 
 ## Reference Implementations
 
