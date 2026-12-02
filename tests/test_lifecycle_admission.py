@@ -1100,7 +1100,11 @@ class LifecycleAdmissionTests(unittest.TestCase):
             preflight_lifecycle_state(self.paths, self.suite)
 
     def assert_source_predecessor_admitted(
-        self, identity_id: str, revision: str, payload_digest: str
+        self,
+        identity_id: str,
+        revision: str,
+        payload_digest: str,
+        suite_version: str = "0.0.1",
     ) -> None:
         identity = next(
             (item for item in self.identities if item["id"] == identity_id),
@@ -1109,7 +1113,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
         self.assertIsNotNone(identity, f"exact {identity_id} predecessor identity is missing")
         assert identity is not None
         self.assertEqual(identity["sourceRevisions"], [revision])
-        self.assertEqual(identity["suiteVersion"], "0.0.1")
+        self.assertEqual(identity["suiteVersion"], suite_version)
         self.assertEqual(identity["payloadDigest"], payload_digest)
         self.assertEqual(len(identity["pluginIds"]), 27)
 
@@ -1462,6 +1466,31 @@ class LifecycleAdmissionTests(unittest.TestCase):
             ),
             "source-1.0.0-5a02876",
         )
+
+    def test_exact_74c2563_source_predecessor_is_admitted_and_rejects_drift(self) -> None:
+        identity_id = "source-1.0.0-74c2563"
+        revision = "74c256366f084087381eacbe5a65351adfc3bb72"
+        payload_digest = (
+            "aac0295d9a45e99d7c18b88f25edde743abfceaac83db35601367a0154993f3e"
+        )
+        self.assert_source_predecessor_admitted(
+            identity_id, revision, payload_digest, suite_version="1.0.0"
+        )
+
+        identity = next(item for item in self.identities if item["id"] == identity_id)
+        state = self.state_for(identity, revision)
+        wrong_revision = copy.deepcopy(state)
+        wrong_revision["sourceRevision"] = "f" * 40
+        with self.assertRaisesRegex(AdmissionError, "revision/digest identity"):
+            classify_install_state(wrong_revision, self.suite, self.identities)
+
+        drifted = copy.deepcopy(state)
+        altered_digests = copy.deepcopy(identity["pluginDigests"])
+        altered_digests["shinigami.ai"] = "0" * 64
+        drifted["pluginDigests"] = altered_digests
+        drifted["payloadDigest"] = suite_payload_digest(altered_digests)
+        with self.assertRaisesRegex(AdmissionError, "revision/digest identity"):
+            classify_install_state(drifted, self.suite, self.identities)
 
     def test_update_rejects_beta141_same_revision_honest_payload_drift(self) -> None:
         beta141_revision = "7a6c853b1947d303bad9a5b640c224c01b669106"
