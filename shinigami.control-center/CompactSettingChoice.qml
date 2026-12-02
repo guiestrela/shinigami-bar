@@ -18,13 +18,14 @@ Rectangle {
   property int horizontalPadding: Commons.Style.space(6)
   property int controlHeight: Commons.Style.space(25)
   property bool primary: false
+  property bool badge: false
   signal clicked()
 
   implicitHeight: controlHeight
   opacity: enabled ? 1 : 0.34
   activeFocusOnTab: true
   Accessible.role: Accessible.Button
-  Accessible.name: label
+  Accessible.name: badge ? label + ", update available" : label
   radius: controller.controlRadius
   color: pointer.containsMouse
     ? controller.buttonHoverFillColor : controller.buttonFillColor
@@ -34,6 +35,21 @@ Rectangle {
     : controller.controlBorderColor
 
   Behavior on color { ColorAnimation { duration: 100 } }
+
+  Rectangle {
+    visible: root.badge
+    width: Commons.Style.space(7) * root.uiScale
+    height: width
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.rightMargin: Commons.Style.space(3) * root.uiScale
+    anchors.topMargin: Commons.Style.space(3) * root.uiScale
+    radius: width / 2
+    color: root.accent
+    border.width: 1
+    border.color: root.controller.controlFillColor
+    z: 2
+  }
 
   Text {
     anchors.left: parent.left

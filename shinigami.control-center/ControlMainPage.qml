@@ -50,6 +50,30 @@ Column {
   readonly property string installChannelLabel: report.installOrigin === "package"
     ? "ARCH PACKAGE" : report.installOrigin === "checkout"
       ? "SOURCE CHECKOUT" : "CHECKING …"
+  readonly property bool sourceUpdatePending: {
+    if (report.fetchRequested !== true) return false
+    const checks = Array.isArray(report.checks) ? report.checks : []
+    const fetchSucceeded = checks.some(function(check) {
+      return String(check.id || "") === "source-update"
+        && String(check.value || "") === "Completed"
+    })
+    return fetchSucceeded && checks.some(function(check) {
+      return String(check.id || "") === "source-status"
+        && check.status === "warning"
+        && String(check.value || "").indexOf("Update available ·") === 0
+    })
+  }
+  readonly property bool packageUpdatePending: {
+    if (report.fetchRequested !== true) return false
+    const checks = Array.isArray(report.checks) ? report.checks : []
+    return checks.some(function(check) {
+      if (String(check.id || "") !== "package-update"
+          || check.status !== "warning") return false
+      const value = String(check.value || "")
+      return value.indexOf("Update available ·") === 0
+        || /^AUR .+ available$/.test(value)
+    })
+  }
 
   width: parent ? parent.width : 1
   spacing: Commons.Style.space(6)
@@ -362,6 +386,7 @@ Column {
         label: root.busy && root.controller.healthFetching
           ? "Fetching …" : "Check updates"
         enabled: !root.busy
+        badge: root.packageUpdatePending
         foreground: root.foreground
         accent: root.accent
         uiScale: root.uiScale
@@ -376,6 +401,7 @@ Column {
         controller: root.controller
         label: root.controller.healthUpdating ? "Updating …" : "Update bar"
         enabled: !root.busy
+        badge: root.sourceUpdatePending
         foreground: root.foreground
         accent: root.accent
         uiScale: root.uiScale
