@@ -93,6 +93,7 @@ Column {
       return controller.healthFetching ? "Checking updates …" : "Checking …"
     }
     if (headlineStatus() === "error") return "Action needed"
+    if (sourceUpdatePending || packageUpdatePending) return "Update available"
     if (headlineStatus() === "warning") return "Review recommended"
     return headlineStatus() === "healthy" ? "Healthy" : "Not checked"
   }
@@ -397,9 +398,11 @@ Column {
         id: updateBar
         anchors.verticalCenter: parent.verticalCenter
         visible: root.report.installOrigin === "checkout"
-        width: visible ? Commons.Style.space(96) : 0
+        width: visible
+          ? Commons.Style.space(root.sourceUpdatePending ? 124 : 96) : 0
         controller: root.controller
-        label: root.controller.healthUpdating ? "Updating …" : "Update bar"
+        label: root.controller.healthUpdating ? "Updating …"
+          : root.sourceUpdatePending ? "Update available" : "Update bar"
         enabled: !root.busy
         badge: root.sourceUpdatePending
         foreground: root.foreground
