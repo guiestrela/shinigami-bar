@@ -1474,7 +1474,22 @@ class Probe:
                     self.check_release_source(root, tag, commit)
                     return
 
-            upstream_name = self.git(root, ["rev-parse", "--abbrev-ref", "@{upstream}"])
+            try:
+                upstream_name = self.git(root, ["rev-parse", "--abbrev-ref", "@{upstream}"])
+            except RuntimeError as error:
+                if "no upstream configured for branch" not in str(error).lower():
+                    raise
+                self.add(
+                    "source-status",
+                    "Source",
+                    "Development checkout",
+                    "warning",
+                    "Upstream not configured",
+                    "This checkout is not linked to a remote branch, so Shinigami cannot compare it with the latest source.",
+                    root,
+                    "Set the upstream to the intended remote branch, then check health again.",
+                )
+                return
             if self.fetch:
                 if "/" not in upstream_name:
                     raise RuntimeError("configured upstream has no remote")
