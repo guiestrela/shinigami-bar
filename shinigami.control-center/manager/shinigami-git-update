@@ -161,9 +161,6 @@ def run() -> tuple[str, str]:
     status = git(root, ["status", "--porcelain=v1", "--untracked-files=all"])
     if status:
         raise UpdateError("Commit or discard local changes before updating the bar.")
-    if not suite_command(root, "update", "--dry-run", timeout=180):
-        raise UpdateError("This checkout cannot safely update the installed suite. Run shinigami-suite status for details.")
-
     branch = git(root, ["branch", "--show-current"])
     if not branch:
         raise UpdateError("The source checkout is detached; switch to its update branch first.")
