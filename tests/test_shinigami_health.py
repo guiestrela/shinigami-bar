@@ -699,8 +699,14 @@ class HealthDiagnosticsTests(unittest.TestCase):
         payload = self.run_health()
         check = self.by_id(payload)["source-status"]
         self.assertEqual(check["status"], "warning")
-        self.assertEqual(check["value"], "Check failed")
-        self.assertIn("upstream", check["action"].lower())
+        self.assertEqual(check["value"], "Upstream not configured")
+        self.assertIn(
+            "cannot compare it with the latest source", check["detail"]
+        )
+        self.assertEqual(
+            check["action"],
+            "Set the upstream to the intended remote branch, then check health again.",
+        )
 
     def test_offline_fetch_preserves_cached_source_status(self) -> None:
         self.git(
