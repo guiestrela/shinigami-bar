@@ -55,7 +55,7 @@ for contract in \
   'function runChecks(fetchUpdates)' \
   'function ensureFresh(maxAgeSeconds)' \
   '"timeout", "--signal=TERM", "--kill-after=1s", "16s"' \
-  'if (healthProbe.running || healthCommand === "") return false' \
+  'if (running || healthCommand === "") return false' \
   'Number(parsed.schemaVersion || 0) !== 1' \
   'typeof parsed.summary !== "string"' \
   'Array.isArray(parsed.checks)' \
@@ -105,5 +105,12 @@ rg -Fq 'Lock**, **Suspend**, **Reboot**, and **Shutdown** remain in Omarchy' \
     printf 'health diagnostics regression failed: retired actions undocumented\n' >&2
     exit 1
   }
+
+rg -Fq 'Update bar' "$health_page" \
+  || { printf 'health diagnostics regression failed: source update action missing\n' >&2; exit 1; }
+rg -Fq 'shinigami-git-update' "$health_service" \
+  || { printf 'health diagnostics regression failed: Git update helper missing\n' >&2; exit 1; }
+rg -Fq 'lifecycle contract' "$health_contract" \
+  || { printf 'health diagnostics regression failed: update admission docs missing\n' >&2; exit 1; }
 
 printf 'health diagnostics regression passed\n'

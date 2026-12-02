@@ -128,13 +128,21 @@ uses the existing page scroll when the additional evidence needs more room.
 A compact information band shows the installed Shinigami version and whether it
 was staged from an `ARCH PACKAGE` or a `SOURCE CHECKOUT`.
 
-**Check for updates** is a separate explicit action. It performs only a
+**Check updates** is a separate explicit action. It performs only a
 timeout-bounded read-only query appropriate to the install origin. A checkout
 uses `git fetch` for its configured upstream and never pulls, checks out,
 merges, installs, or changes the working tree. A package install queries the
 official AUR RPC for the published `shinigami-shell` version and never treats
 `/usr/share/shinigami-shell` as Git. Before AUR publication, a successful empty
 result is shown as **Not published**, not as a failure.
+
+Source checkouts also show **Update bar**. This action requires a clean checkout
+with a configured upstream and refuses divergent history or an upstream
+lifecycle contract that does not admit the exact installed suite identity. A
+clean checkout ahead of its upstream can update from its current commit. It
+fast-forwards behind checkouts only after those checks, then invokes
+the existing suite updater's dry run and transactional update. Package installs
+do not show this Git action. A successful update refreshes Health automatically.
 
 ## Privacy and lifecycle
 

@@ -64,7 +64,10 @@ Column {
   }
 
   function overallLabel() {
-    if (busy) return controller.healthFetching ? "Checking updates …" : "Checking …"
+    if (busy) {
+      if (controller.healthUpdating) return "Updating bar …"
+      return controller.healthFetching ? "Checking updates …" : "Checking …"
+    }
     if (headlineStatus() === "error") return "Action needed"
     if (headlineStatus() === "warning") return "Review recommended"
     return headlineStatus() === "healthy" ? "Healthy" : "Not checked"
@@ -310,8 +313,9 @@ Column {
 
       Column {
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - parent.spacing * 3
+        width: parent.width - parent.spacing * 4
           - Commons.Style.space(34) - runChecks.width - checkUpdates.width
+          - updateBar.width
         spacing: Commons.Style.space(2)
 
         Text {
@@ -362,6 +366,20 @@ Column {
         accent: root.accent
         uiScale: root.uiScale
         onClicked: root.controller.runHealthChecks(true)
+      }
+
+      CompactSettingChoice {
+        id: updateBar
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.report.installOrigin === "checkout"
+        width: visible ? Commons.Style.space(96) : 0
+        controller: root.controller
+        label: root.controller.healthUpdating ? "Updating …" : "Update bar"
+        enabled: !root.busy
+        foreground: root.foreground
+        accent: root.accent
+        uiScale: root.uiScale
+        onClicked: root.controller.updateBarFromGit()
       }
     }
   }

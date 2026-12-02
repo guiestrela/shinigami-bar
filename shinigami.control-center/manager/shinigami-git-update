@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Safely fast-forward a source checkout, then update its managed plugins."""
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+MAX_JSON_BYTES = 1_048_576
+REVISION = re.compile(r"[0-9a-f]{40}\Z")
+
+
+class UpdateError(RuntimeError):
+    pass
+
+
+def emit(status: str, message: str, code: int = 0) -> int:
+    print(json.dumps({"schemaVersion": 1, "status": status, "message": message}))
+    return code
+
+
+def strict_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON field")
+        result[key] = value
+    return result
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+            raise UpdateError("The installed Shinigami state is not a safe regular file.")
+        if info.st_size > MAX_JSON_BYTES:
+            raise UpdateError("The installed Shinigami state is too large to inspect safely.")
+        payload = bytearray()
+        while len(payload) <= MAX_JSON_BYTES:
+            chunk = os.read(descriptor, min(65536, MAX_JSON_BYTES + 1 - len(payload)))
+            if not chunk:
+                break
+            payload.extend(chunk)
+        if len(payload) > MAX_JSON_BYTES:
+            raise UpdateError("The installed Shinigami state is too large to inspect safely.")
+    finally:
+        os.close(descriptor)
+    value = json.loads(bytes(payload), object_pairs_hook=strict_object)
+    if not isinstance(value, dict):
+        raise UpdateError("The installed Shinigami state is invalid.")
+    return value
+
+
+def state_path() -> Path:
+    explicit = os.environ.get("SHINIGAMI_STATE_DIR")
+    state_home = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return Path(explicit) / "install.json" if explicit else state_home / "shinigami/install.json"
+
+
+def git(root: Path, arguments: list[str], timeout: float = 30) -> str:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), *arguments],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=os.environ.copy(),
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise UpdateError("Git could not check the source repository safely.") from error
+    if result.returncode != 0:
+        raise UpdateError("Git could not check the source repository safely.")
+    return result.stdout.strip()
+
+
+def suite_command(root: Path, *arguments: str, timeout: float) -> bool:
+    command = root / "scripts/shinigami-suite"
+    if not command.is_file() or command.is_symlink():
+        raise UpdateError("The Shinigami suite updater is missing from this checkout.")
+    try:
+        result = subprocess.run(
+            [sys.executable, str(command), *arguments],
+            cwd=root,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=os.environ.copy(),
+        )
+    except subprocess.TimeoutExpired as error:
+        raise UpdateError("The Shinigami suite updater timed out.") from error
+    except OSError as error:
+        raise UpdateError("The Shinigami suite updater could not be started.") from error
+    return result.returncode == 0
+
+
+def installed_identity_matches(state: dict[str, Any], contract: dict[str, Any]) -> bool:
+    if (
+        contract.get("schemaVersion") != 1
+        or contract.get("contractId") != "hancore.shibumi.lifecycle-predecessors"
+        or not isinstance(contract.get("states"), list)
+    ):
+        return False
+    state_revision = state.get("sourceRevision")
+    state_storage = state.get("settingsStorageVersion", 0)
+    for identity in contract["states"]:
+        if not isinstance(identity, dict):
+            continue
+        if (
+            state.get("suiteVersion") == identity.get("suiteVersion")
+            and state_revision in identity.get("sourceRevisions", [])
+            and state.get("payloadDigest") == identity.get("payloadDigest")
+            and state.get("pluginDigests") == identity.get("pluginDigests")
+            and state.get("plugins") == identity.get("pluginIds")
+            and state_storage == identity.get("settingsStorageVersion")
+        ):
+            return True
+    return False
+
+
+def lock_context() -> Any:
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/tmp/shinigami-{os.getuid()}"))
+    runtime.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if runtime.is_symlink() or runtime.stat().st_uid != os.getuid():
+        raise UpdateError("The per-user runtime directory is not safe for an update.")
+    path = runtime / "shinigami-git-update.lock"
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    handle = os.fdopen(descriptor, "a+")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as error:
+        handle.close()
+        raise UpdateError("A Git update is already running.") from error
+    return handle
+
+
+def run() -> tuple[str, str]:
+    state = read_json(state_path())
+    if state.get("installOrigin") != "checkout":
+        raise UpdateError("Git updates are available only for source-checkout installations.")
+    source = state.get("sourceRoot")
+    payload_root = state.get("payloadRoot")
+    if (
+        not isinstance(source, str)
+        or not Path(source).is_absolute()
+        or source != payload_root
+    ):
+        raise UpdateError("The installed source checkout is not recorded safely.")
+    root = Path(source)
+    if root.is_symlink() or not root.is_dir() or root.resolve() != root:
+        raise UpdateError("The installed source checkout is not a safe directory.")
+
+    status = git(root, ["status", "--porcelain=v1", "--untracked-files=all"])
+    if status:
+        raise UpdateError("Commit or discard local changes before updating the bar.")
+    if not suite_command(root, "update", "--dry-run", timeout=180):
+        raise UpdateError("This checkout cannot safely update the installed suite. Run shinigami-suite status for details.")
+
+    branch = git(root, ["branch", "--show-current"])
+    if not branch:
+        raise UpdateError("The source checkout is detached; switch to its update branch first.")
+    remote = git(root, ["config", "--get", f"branch.{branch}.remote"])
+    merge_ref = git(root, ["config", "--get", f"branch.{branch}.merge"])
+    if remote == "." or not remote or not merge_ref.startswith("refs/heads/"):
+        raise UpdateError("Configure a remote upstream branch before updating the bar.")
+    tracking_ref = f"refs/remotes/{remote}/{merge_ref.removeprefix('refs/heads/')}"
+    git(root, ["fetch", "--quiet", "--no-tags", remote, f"+{merge_ref}:{tracking_ref}"], timeout=180)
+
+    if git(root, ["status", "--porcelain=v1", "--untracked-files=all"]):
+        raise UpdateError("The checkout changed during the Git check; no update was applied.")
+    counts = git(root, ["rev-list", "--left-right", "--count", f"HEAD...{tracking_ref}"]).split()
+    if len(counts) != 2 or not all(value.isdecimal() for value in counts):
+        raise UpdateError("Git returned an invalid branch comparison.")
+    ahead, behind = map(int, counts)
+    head = git(root, ["rev-parse", "HEAD"])
+    if not REVISION.fullmatch(head):
+        raise UpdateError("The source checkout revision is invalid.")
+    if ahead and behind:
+        raise UpdateError("The source checkout and upstream have diverged; resolve the Git history before updating.")
+
+    if behind:
+        try:
+            raw_contract = subprocess.run(
+                ["git", "-C", str(root), "show", f"{tracking_ref}:contracts/lifecycle-predecessors-v1.json"],
+                check=True,
+                capture_output=True,
+                timeout=15,
+            ).stdout
+            if len(raw_contract) > MAX_JSON_BYTES:
+                raise ValueError("contract is too large")
+            contract = json.loads(raw_contract, object_pairs_hook=strict_object)
+        except (OSError, subprocess.SubprocessError, ValueError, json.JSONDecodeError):
+            raise UpdateError("The upstream does not contain a readable lifecycle contract; no update was applied.")
+        if not installed_identity_matches(state, contract):
+            raise UpdateError("The upstream does not admit this installed revision; no repository or plugin files were changed.")
+        original = head
+        try:
+            git(root, ["merge", "--ff-only", tracking_ref], timeout=60)
+        except UpdateError:
+            raise UpdateError("The Git branch could not be fast-forwarded; no plugin update was applied.")
+        if git(root, ["rev-parse", "HEAD"]) == original:
+            raise UpdateError("The Git checkout did not advance; no plugin update was applied.")
+
+    if not suite_command(root, "update", "--dry-run", timeout=180):
+        raise UpdateError("Git is current, but the suite rejected this update. The installed plugins were left unchanged.")
+    if not suite_command(root, "update", "--yes", timeout=900):
+        raise UpdateError("The source checkout advanced, but the suite update did not finish. Retry Update bar; the suite updater protects installed plugins transactionally.")
+    return "updated", "Shinigami bar and managed plugins were updated successfully."
+
+
+def main() -> int:
+    try:
+        lock = lock_context()
+        try:
+            status, message = run()
+        finally:
+            lock.close()
+        return emit(status, message)
+    except UpdateError as error:
+        return emit("error", str(error), 1)
+    except (OSError, ValueError, json.JSONDecodeError, KeyError, TypeError):
+        return emit("error", "The Git update could not be completed safely.", 1)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

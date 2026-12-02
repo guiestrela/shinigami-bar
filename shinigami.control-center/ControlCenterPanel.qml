@@ -290,6 +290,7 @@ ShinigamiPanel {
   readonly property var healthPrimaryChecks: HealthProjection.primaryChecks(healthReport)
   readonly property bool healthRunning: healthService.running
   readonly property bool healthFetching: healthService.fetching
+  readonly property bool healthUpdating: healthService.updating
   readonly property string healthFailure: healthService.failure
 
   owner: ownerWidget
@@ -1397,6 +1398,11 @@ ShinigamiPanel {
 
   function runHealthChecks(fetchUpdates) {
     return healthService.runChecks(fetchUpdates === true)
+  }
+
+  function updateBarFromGit() {
+    return healthReport.installOrigin === "checkout"
+      && healthService.updateBarFromGit()
   }
 
   function accentColor(value) {

@@ -10,6 +10,9 @@ Item {
   readonly property string healthCommand: Quickshell.env("HOME")
     + "/.config/omarchy/plugins/shinigami.control-center"
     + "/manager/shinigami-health"
+  readonly property string gitUpdateCommand: Quickshell.env("HOME")
+    + "/.config/omarchy/plugins/shinigami.control-center"
+    + "/manager/shinigami-git-update"
   property var report: ({
     schemaVersion: 1,
     generatedEpoch: 0,
@@ -24,7 +27,8 @@ Item {
   })
   property string failure: ""
   property bool fetching: false
-  readonly property bool running: healthProbe.running
+  property bool updating: false
+  readonly property bool running: healthProbe.running || gitUpdateProbe.running
   readonly property int generatedEpoch: Number(report.generatedEpoch || 0)
 
   width: 0
@@ -32,7 +36,7 @@ Item {
   visible: false
 
   function runChecks(fetchUpdates) {
-    if (healthProbe.running || healthCommand === "") return false
+    if (running || healthCommand === "") return false
     fetching = fetchUpdates === true
     failure = ""
     healthProbe.command = [
@@ -41,6 +45,35 @@ Item {
     ].concat(fetching ? ["--fetch"] : [])
     healthProbe.running = true
     return true
+  }
+
+  function updateBarFromGit() {
+    if (running || gitUpdateCommand === "") return false
+    failure = ""
+    updating = true
+    gitUpdateProbe.command = [gitUpdateCommand]
+    gitUpdateProbe.running = true
+    return true
+  }
+
+  function acceptUpdateResult(raw, exitCode) {
+    try {
+      const parsed = JSON.parse(String(raw || "{}"))
+      if (Number(parsed.schemaVersion || 0) !== 1
+          || typeof parsed.status !== "string"
+          || typeof parsed.message !== "string")
+        throw new Error("unsupported update result")
+      const message = sanitizeDiagnosticText(parsed.message, 320)
+      if (exitCode !== 0 || parsed.status === "error") {
+        failure = message === "" ? "The Git update could not be completed safely." : message
+        return false
+      }
+      failure = ""
+      return true
+    } catch (_error) {
+      failure = "The Git update returned an invalid result."
+      return false
+    }
   }
 
   function ensureFresh(maxAgeSeconds) {
@@ -140,6 +173,24 @@ Item {
           ? "Health check timed out."
           : "Health check failed (exit " + exitCode + ")."
       root.fetching = false
+    }
+  }
+
+  Process {
+    id: gitUpdateProbe
+    running: false
+    stdout: StdioCollector {
+      id: gitUpdateStdout
+      waitForEnd: true
+    }
+    stderr: StdioCollector {
+      id: gitUpdateStderr
+      waitForEnd: true
+    }
+    onExited: function(exitCode) {
+      const succeeded = root.acceptUpdateResult(gitUpdateStdout.text, exitCode)
+      root.updating = false
+      if (succeeded) root.runChecks(false)
     }
   }
 }
