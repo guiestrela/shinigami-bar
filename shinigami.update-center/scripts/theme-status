@@ -9,7 +9,7 @@ THEMES_DIR="${OMARCHY_THEME_UPDATE_DIR:-$HOME/.config/omarchy/themes}"
 STATE="${OMARCHY_THEME_UPDATE_STATE:-$HOME/.cache/omarchy/theme-updates.json}"
 LOCK="${OMARCHY_THEME_UPDATE_LOCK:-$HOME/.cache/omarchy/theme-update.lock}"
 CURRENT_FILE="${OMARCHY_THEME_CURRENT_FILE:-$HOME/.local/state/omarchy/current/theme.name}"
-NETWORK_TIMEOUT="${OMARCHY_THEME_NETWORK_TIMEOUT:-10}"
+NETWORK_TIMEOUT="${OMARCHY_THEME_NETWORK_TIMEOUT:-25}"
 FETCH_TIMEOUT="${OMARCHY_THEME_FETCH_TIMEOUT:-45}"
 BUDGET="${OMARCHY_THEME_CHECK_BUDGET:-180}"
 JOBS="${OMARCHY_THEME_CHECK_JOBS:-4}"
@@ -33,7 +33,7 @@ omarchy-cmd-present jq || {
   exit 127
 }
 
-[[ $NETWORK_TIMEOUT =~ ^[1-9][0-9]*$ ]] || NETWORK_TIMEOUT=10
+[[ $NETWORK_TIMEOUT =~ ^[1-9][0-9]*$ ]] || NETWORK_TIMEOUT=25
 [[ $FETCH_TIMEOUT =~ ^[1-9][0-9]*$ ]] || FETCH_TIMEOUT=45
 [[ $BUDGET =~ ^[1-9][0-9]*$ ]] || BUDGET=180
 [[ $JOBS =~ ^[1-9][0-9]*$ ]] || JOBS=4
