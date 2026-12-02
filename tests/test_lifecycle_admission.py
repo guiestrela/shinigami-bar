@@ -1435,6 +1435,16 @@ class LifecycleAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(AdmissionError, "revision/digest identity"):
             classify_install_state(mixed, self.suite, self.identities)
 
+    def test_verified_8f70f57_source_predecessor_is_admitted(self) -> None:
+        identity_id = "source-1.0.0-8f70f57"
+        revision = "8f70f57af2d2b2cee2c8ad020f27309c53eb9482"
+        payload_digest = (
+            "9b086f6e9da85e05a532a9ffa6f66204f8ba4616b725c9778dc9922bbfd3f3be"
+        )
+        self.assert_source_predecessor_admitted(
+            identity_id, revision, payload_digest, suite_version="1.0.0"
+        )
+
     def test_verified_6215b14_source_predecessor_is_admitted(self) -> None:
         identity_id = "source-1.0.0-6215b14"
         revision = "6215b14b13d7318ec371cc67ca186492f9e8eb73"
