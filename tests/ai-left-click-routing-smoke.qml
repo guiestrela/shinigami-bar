@@ -199,6 +199,12 @@ TestCase {
     tryCompare(fixtureObject.widget, "panelLoaded", true)
     compare(fixtureObject.fakeBar.commands, [])
     compare(fixtureObject.service.refreshCalls, [])
+
+    click(Qt.LeftButton)
+    tryCompare(fixtureObject.widget, "opened", false)
+    tryCompare(fixtureObject.widget, "panelLoaded", false)
+    compare(fixtureObject.fakeBar.commands, [])
+    compare(fixtureObject.service.refreshCalls, [])
   }
 
   function test_unsupported_malicious_and_missing_provider_fall_back_to_panel() {
