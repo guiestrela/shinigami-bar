@@ -14,10 +14,8 @@ Item {
   readonly property url updateSource: embed.resolveSource(
     "shinigami.update-center")
   readonly property url traySource: embed.resolveSource("omarchy.tray")
-  property var updateComponent: String(updateSource) ? null
-    : embed.resolveComponent("shinigami.status", "shinigami.update-center")
-  property var trayComponent: String(traySource) ? null
-    : embed.resolveComponent("shinigami.status", "omarchy.tray")
+  property var updateComponent: null
+  property var trayComponent: null
   property url trayDrawerSource: Qt.resolvedUrl("TrayDrawerPanel.qml")
   property url trayAppMenuSource: Qt.resolvedUrl("TrayAppMenuPanel.qml")
   property url notificationPanelSource: Qt.resolvedUrl("NotificationPanel.qml")
@@ -232,6 +230,12 @@ Item {
   }
 
   function syncChildren() {
+    // Resolving metadata-only widgets creates and caches Components. Do that
+    // in this bounded sync callback, never while evaluating a QML binding.
+    updateComponent = String(updateSource) ? null
+      : embed.resolveComponent("shinigami.status", "shinigami.update-center")
+    trayComponent = String(traySource) ? null
+      : embed.resolveComponent("shinigami.status", "omarchy.tray")
     embed.syncLoader(updateLoader, updateComponent, updateSource, {
       bar: root.bar, moduleName: "shinigami.update-center",
       settings: childSettings("shinigami.update-center")
@@ -462,6 +466,13 @@ Item {
     target: root.bar
     ignoreUnknownSignals: true
     function onLayoutConfigChanged() { root.injectChildren() }
+  }
+
+  Connections {
+    target: root.bar && "barWidgetRegistry" in root.bar
+      ? root.bar.barWidgetRegistry : null
+    ignoreUnknownSignals: true
+    function onRevisionChanged() { root.scheduleChildSync() }
   }
 
   onWidgetInkChanged: syncUpdateInk()

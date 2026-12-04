@@ -125,6 +125,13 @@ rg -Fq 'embed.resolveComponent("shinigami.status", "omarchy.tray")' "$status_wid
 rg -Fq 'embed.resolveComponent("shinigami.status", "shinigami.update-center")' \
   "$status_widget" \
   || fail "status view does not resolve the Shinigami update center"
+rg -Fq 'property var updateComponent: null' "$status_widget" \
+  || fail "embedded component resolution must not run as a property binding"
+rg -Fq 'updateComponent = String(updateSource) ? null' "$status_widget" \
+  || fail "embedded components are not resolved in the bounded child sync"
+rg -Fq 'function onRevisionChanged() { root.scheduleChildSync() }' \
+  "$status_widget" \
+  || fail "embedded components do not refresh on the public widget registry revision"
 rg -Fq 'registeredEmbeddedWidgetComponent(owner, id)' "$repo_root/shinigami.status/HostWidgetEmbed.qml" \
   || fail "status view bypasses owner-scoped embedded Component admission"
 for embedded_contract in \
