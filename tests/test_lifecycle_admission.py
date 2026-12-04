@@ -1112,7 +1112,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
         )
         self.assertIsNotNone(identity, f"exact {identity_id} predecessor identity is missing")
         assert identity is not None
-        self.assertEqual(identity["sourceRevisions"], [revision])
+        self.assertIn(revision, identity["sourceRevisions"])
         self.assertEqual(identity["suiteVersion"], suite_version)
         self.assertEqual(identity["payloadDigest"], payload_digest)
         self.assertEqual(len(identity["pluginIds"]), 27)
@@ -1498,6 +1498,14 @@ class LifecycleAdmissionTests(unittest.TestCase):
         self.assert_source_predecessor_admitted(
             "source-1.0.1-589fd22",
             "589fd22c021617d144a5ffee5881ac6304d7a7d4",
+            "be39d0fb297c2769dc220cabbbe3e1990b9b063740bfcd4c65be6bade02aed3b",
+            suite_version="1.0.1",
+        )
+
+    def test_a0035ec_contract_only_source_revision_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-1.0.1-589fd22",
+            "a0035ec5e4fe145fb4b96fb54a8720270c1978a7",
             "be39d0fb297c2769dc220cabbbe3e1990b9b063740bfcd4c65be6bade02aed3b",
             suite_version="1.0.1",
         )

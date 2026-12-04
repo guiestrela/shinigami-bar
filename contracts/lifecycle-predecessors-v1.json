@@ -3305,7 +3305,8 @@
       "id": "source-1.0.1-589fd22",
       "suiteVersion": "1.0.1",
       "sourceRevisions": [
-        "589fd22c021617d144a5ffee5881ac6304d7a7d4"
+        "589fd22c021617d144a5ffee5881ac6304d7a7d4",
+        "a0035ec5e4fe145fb4b96fb54a8720270c1978a7"
       ],
       "payloadDigest": "be39d0fb297c2769dc220cabbbe3e1990b9b063740bfcd4c65be6bade02aed3b",
       "pluginDigests": {
