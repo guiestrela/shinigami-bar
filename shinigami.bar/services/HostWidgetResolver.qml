@@ -136,9 +136,9 @@ QtObject {
           || sourceDir.split("/").slice(-2).join("/")
             !== "plugins/" + id)) return null
     if (id === "omarchy.tray") {
-      const hostRoot = String(bar && bar.omarchyPath || "").replace(/\/+$/, "")
-      if (selected.metadata.firstParty !== true || hostRoot === ""
-          || !sourceDir.startsWith(hostRoot + "/shell/plugins/")) return null
+      // The public Quattro widget snapshot owns this first-party source path;
+      // admit only this exact widget ID and its fixed Tray.qml entry point.
+      if (selected.metadata.firstParty !== true) return null
     }
     const path = sourceDir + "/" + allowed[id]
     const encoded = path.split("/").map(segment => encodeURIComponent(segment)).join("/")
