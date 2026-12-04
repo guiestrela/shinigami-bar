@@ -12,6 +12,7 @@ QtObject {
   required property var bar
   property var components: ({})
   property var componentUrls: ({})
+  property var embeddedComponents: ({})
   // Only the separately activated legacy component cache publishes revisions.
   // Scoped WidgetSlots react to the host snapshot directly.
   property int revision: 0
@@ -19,6 +20,8 @@ QtObject {
   readonly property bool scoped: !!hostRegistry
     && "pluginId" in hostRegistry
   readonly property var widgetRegistry: bar ? bar.barWidgetRegistry : null
+  readonly property int widgetRegistryRevision: scoped && widgetRegistry
+    ? Math.max(0, Number(widgetRegistry.revision) || 0) : 0
   readonly property var configuredLayout: bar
     ? "layoutConfig" in bar ? bar.layoutConfig
       : bar.barConfig ? bar.barConfig.layout : null
@@ -28,8 +31,8 @@ QtObject {
       "omarchy.system-update": true
     }),
     "shinigami.status": ({
-      "shinigami.update-center": true,
-      "omarchy.tray": true
+      "shinigami.update-center": "BarWidget.qml",
+      "omarchy.tray": "Tray.qml"
     })
   })
 
@@ -108,8 +111,76 @@ QtObject {
     const id = String(widgetId || "")
     if (!scoped) return componentFor(id)
     const allowed = embeddedComponentOwners[owner]
-    return configured(owner) && allowed && allowed[id] === true
-      ? scopedComponentFor(id) : null
+    if (!configured(owner) || !allowed
+        || !Object.prototype.hasOwnProperty.call(allowed, id)) return null
+    if (allowed[id] === true) return scopedComponentFor(id)
+    if (typeof allowed[id] !== "string") return null
+    void(widgetRegistryRevision)
+    if (id === "shinigami.update-center"
+        && visibleLayoutEntryEnabled(id)) return null
+
+    const selected = selectionFor(id)
+    if (!selected || !selected.metadata
+        || selected.metadata.pluginId !== id) return null
+    const registered = isComponentHandle(selected.component)
+      ? selected.component : null
+    if (registered) return registered
+
+    // Omarchy 4.6 registers metadata for unplaced bar widgets but does not
+    // compile their QML. These two explicitly admitted Status children need a
+    // component while remaining absent from the visible Shinigami layout.
+    const sourceDir = safeSourceDirectory(selected.metadata.sourceDir)
+    if (!sourceDir) return null
+    if (id === "shinigami.update-center"
+        && (selected.metadata.firstParty !== false
+          || sourceDir.split("/").slice(-2).join("/")
+            !== "plugins/" + id)) return null
+    if (id === "omarchy.tray") {
+      const hostRoot = String(bar && bar.omarchyPath || "").replace(/\/+$/, "")
+      if (selected.metadata.firstParty !== true || hostRoot === ""
+          || !sourceDir.startsWith(hostRoot + "/shell/plugins/")) return null
+    }
+    const path = sourceDir + "/" + allowed[id]
+    const encoded = path.split("/").map(segment => encodeURIComponent(segment)).join("/")
+    const url = Qt.resolvedUrl("file://" + encoded)
+    const current = embeddedComponents[id]
+    if (current && current.url === String(url)
+        && isComponentHandle(current.component)) return current.component
+
+    let component = null
+    try { component = Qt.createComponent(url, Component.PreferSynchronous) }
+    catch (error) { return null }
+    if (!isComponentHandle(component)
+        || component.status !== Component.Ready) return null
+    const next = ({})
+    for (const key in embeddedComponents)
+      if (key !== id) next[key] = embeddedComponents[key]
+    next[id] = {url: String(url), component: component}
+    embeddedComponents = next
+    return component
+  }
+
+  function visibleLayoutEntryEnabled(widgetId) {
+    const layout = configuredLayout
+    const id = String(widgetId || "")
+    for (const section of ["left", "centerBegin", "center", "centerEnd", "right"]) {
+      const entries = layout && Array.isArray(layout[section]) ? layout[section] : []
+      for (const entry of entries) {
+        const candidate = bar && typeof bar.entryId === "function"
+          ? bar.entryId(entry) : String(entry && entry.id || entry || "")
+        if (candidate === id && !(entry && typeof entry === "object"
+            && entry.enabled === false)) return true
+      }
+    }
+    return false
+  }
+
+  function safeSourceDirectory(value) {
+    const path = String(value || "")
+    if (path.length < 2 || path.length > 4096 || path[0] !== "/"
+        || path.indexOf("\\") >= 0 || path.indexOf("\u0000") >= 0
+        || path.split("/").indexOf("..") >= 0) return ""
+    return path
   }
 
   function componentFor(widgetId) {
@@ -158,6 +229,7 @@ QtObject {
   function clear() {
     components = ({})
     componentUrls = ({})
+    embeddedComponents = ({})
     revision++
   }
 
@@ -188,6 +260,7 @@ QtObject {
 
   onScopedChanged: clear()
   onHostRegistryChanged: clear()
+  onWidgetRegistryRevisionChanged: if (scoped) embeddedComponents = ({})
   onConfiguredLayoutChanged: if (!scoped) revision++
   property Connections registryConnections: Connections {
     target: !root.scoped && root.bar ? root.bar.pluginRegistry : null

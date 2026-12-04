@@ -127,10 +127,12 @@ rg -Fq 'embed.resolveComponent("shinigami.status", "shinigami.update-center")' \
   || fail "status view does not resolve the Shinigami update center"
 rg -Fq 'registeredEmbeddedWidgetComponent(owner, id)' "$repo_root/shinigami.status/HostWidgetEmbed.qml" \
   || fail "status view bypasses owner-scoped embedded Component admission"
-for embedded_widget in shinigami.update-center omarchy.tray; do
-  rg -Fq "\"$embedded_widget\": true" \
+for embedded_contract in \
+  '"shinigami.update-center": "BarWidget.qml"' \
+  '"omarchy.tray": "Tray.qml"'; do
+  rg -Fq "$embedded_contract" \
     "$repo_root/shinigami.bar/services/HostWidgetResolver.qml" \
-    || fail "G3 embedded Component allowlist is missing $embedded_widget"
+    || fail "G3 embedded Component allowlist is missing $embedded_contract"
 done
 rg -q 'serviceFor\("shinigami\.status"\)' "$status_widget" \
   || fail "status view does not resolve the Shinigami notification adapter"

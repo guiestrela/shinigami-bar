@@ -55,7 +55,62 @@ Item {
     })
   }
 
+  QtObject {
+    id: scopedPluginRegistry
+    readonly property string pluginId: "shinigami.bar"
+  }
+
+  QtObject {
+    id: scopedWidgetRegistry
+    property int revision: 1
+    property var widgets: ({
+      "shinigami.update-center": ({
+        component: null,
+        metadata: {
+          pluginId: "shinigami.update-center",
+          firstParty: false,
+          sourceDir: root.fixtureSourceDirectory(
+            "fixtures/plugins/shinigami.update-center")
+        }
+      }),
+      "omarchy.tray": ({
+        component: null,
+        metadata: {
+          pluginId: "omarchy.tray",
+          firstParty: true,
+          sourceDir: root.fixtureSourceDirectory(
+            "fixtures/omarchy/shell/plugins/bar/widgets")
+        }
+      })
+    })
+  }
+
+  QtObject {
+    id: scopedBar
+    property var pluginRegistry: scopedPluginRegistry
+    property var barWidgetRegistry: scopedWidgetRegistry
+    property string omarchyPath: root.fixtureSourceDirectory("fixtures/omarchy")
+    property var layoutConfig: ({
+      left: [{id: "shinigami.status"}], centerBegin: [], center: [],
+      centerEnd: [], right: [],
+      tray: [
+        {id: "shinigami.update-center", enabled: false},
+        {id: "omarchy.tray", enabled: false}
+      ]
+    })
+    function entryId(value) {
+      return String(value && typeof value === "object" ? value.id : value || "")
+    }
+  }
+
   Services.HostWidgetResolver { id: resolver; bar: fakeBar }
+
+  Services.HostWidgetResolver { id: scopedResolver; bar: scopedBar }
+
+  function fixtureSourceDirectory(relative) {
+    const resolved = String(Qt.resolvedUrl(relative))
+    return decodeURIComponent(resolved.replace(/^file:\/\//, "").replace(/\/$/, ""))
+  }
 
   Timer {
     interval: 0
@@ -118,6 +173,33 @@ Item {
       resolver.syncRegistry()
       if (!resolver.ensureComponent("omarchy.test"))
         return root.fail("legacy registry without clone API")
+
+      const update = scopedResolver.embeddedComponentFor(
+        "shinigami.status", "shinigami.update-center")
+      const tray = scopedResolver.embeddedComponentFor(
+        "shinigami.status", "omarchy.tray")
+      if (!update || !tray || update.status !== Component.Ready
+          || tray.status !== Component.Ready)
+        return root.fail("unplaced scoped Update Center and Tray components")
+      const updateItem = update.createObject(null)
+      const trayItem = tray.createObject(null)
+      if (!updateItem || updateItem.marker !== "embedded-update-center"
+          || !trayItem || trayItem.marker !== "embedded-omarchy-tray")
+        return root.fail("scoped embedded component content")
+      updateItem.destroy()
+      trayItem.destroy()
+      if (scopedResolver.embeddedComponentFor(
+          "shinigami.center", "omarchy.tray") !== null)
+        return root.fail("embedded widget escaped its owner allowlist")
+
+      scopedBar.layoutConfig = ({
+        left: [{id: "shinigami.status"}, {id: "shinigami.update-center"}],
+        centerBegin: [], center: [], centerEnd: [], right: [],
+        tray: [{id: "omarchy.tray", enabled: false}]
+      })
+      if (scopedResolver.embeddedComponentFor(
+          "shinigami.status", "shinigami.update-center") !== null)
+        return root.fail("visible standalone Update Center was embedded twice")
       console.log("host widget resolver regression passed")
       Qt.quit()
     }
