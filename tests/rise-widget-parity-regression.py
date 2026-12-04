@@ -96,6 +96,10 @@ def check_wallpaper() -> None:
         and 'target: "background"' in background,
         "wallpaper service identity or background IPC target drifted",
     )
+    require(
+        "ScreenMoveRemap" not in background and "remapGuard" not in background,
+        "wallpaper service still uses ScreenMoveRemap, removed in Omarchy 4.6",
+    )
     for name in (
         "Background.qml",
         "BarWidget.qml",
