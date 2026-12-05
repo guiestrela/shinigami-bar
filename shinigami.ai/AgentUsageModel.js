@@ -171,6 +171,10 @@ function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
     providerId: boundedString(record.id, ""),
     providerName: boundedString(record.name, record.id),
     ready: record.ready === true,
+    limitsStale: record.limitsStale === true,
+    limitsFetchedAt: isNonNegativeRecordNumber(record.limitsFetchedAt)
+      ? record.limitsFetchedAt : 0,
+    retryAdvised: record.retryAdvised === true,
     limits: limits,
     recentDays: (Array.isArray(record.recentDays) ? record.recentDays : [])
       .filter(day => isPlainObject(day) && typeof day.date === "string" && validTimestamp(day.date + "T00:00:00Z")

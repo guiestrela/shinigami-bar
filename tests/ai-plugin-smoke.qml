@@ -361,6 +361,49 @@ ShellRoot {
     return !!visible
   }
 
+  function codexStaleLimitsContract() {
+    const previousRecord = agentsService.agentRecords.codex
+    const previousOverrides = agentsService.providerOverrides
+    const record = JSON.parse(codexStatusRecord(true, true))
+    const fetchedAt = Date.now() - 2 * 60 * 60 * 1000
+    record.limits = [{ label: "5h window", percent: 0, resetsAt: "" }]
+    record.limitsStale = true
+    record.limitsFetchedAt = fetchedAt
+    record.retryAdvised = true
+    record.usageStatusText = "Codex limits unavailable"
+    record.authHelpText = "Codex app-server did not answer initialize"
+    agentsService.applyAgentRecord("codex", JSON.stringify(record))
+    const provider = agentsService.providerFor("codex")
+    const panelProvider = provider ? Object.assign({}, provider, { backend: "fixture" }) : null
+    agentsService.providerOverrides = panelProvider ? [panelProvider] : []
+    agentsService.providerRevision++
+    const hidden = provider && provider.limitsStale === true
+      && provider.limitsFetchedAt === fetchedAt
+      && provider.retryAdvised === true
+      && agentsService.providerStatusText(provider) === "partial"
+      && agentsService.usagePercent(provider) === -1
+      && agentsService.limitWindows(provider).length === 0
+      && emptyAgentsPanel.staleLimitsVisible
+      && emptyAgentsPanel.limitWindows.length === 0
+      && emptyAgentsPanel.staleLimitsText().indexOf("app-server did not answer") >= 0
+      && agentsService.tooltipText().indexOf("Quota limits are stale") >= 0
+    const freshRecord = JSON.parse(codexStatusRecord(true, true))
+    freshRecord.limits = [{ label: "5h window", percent: 0, resetsAt: "" }]
+    agentsService.providerOverrides = []
+    agentsService.providerRevision++
+    agentsService.applyAgentRecord("codex", JSON.stringify(freshRecord))
+    const freshProvider = agentsService.providerFor("codex")
+    const freshZeroRemainsVisible = freshProvider
+      && freshProvider.limitsStale !== true
+      && agentsService.usagePercent(freshProvider) === 0
+      && agentsService.limitWindows(freshProvider).length === 1
+    agentsService.providerOverrides = previousOverrides
+    agentsService.providerRevision++
+    agentsService.agentRecords.codex = previousRecord
+    agentsService.providerRevision++
+    return !!hidden && !!freshZeroRemainsVisible
+  }
+
   function advanceCodexStatusProbe() {
     if (codexStatusProbeStage === 0) {
       codexStatusOriginalRecord = agentsService.agentRecords.codex
@@ -1268,7 +1311,8 @@ ShellRoot {
               || first.childPanelWidget("omarchy.agents") !== first
               || first.tooltipText !== "Claude Code · live\nSession: 3%"
               || !root.openCodeParserContract()
-              || !root.codexSpendDataContract()))
+              || !root.codexSpendDataContract()
+              || !root.codexStaleLimitsContract()))
           return root.fail("Claude/agents provider metadata")
         if (root.phase === 0) {
           agentsState.g7Enabled = false

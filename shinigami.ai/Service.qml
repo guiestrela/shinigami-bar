@@ -308,7 +308,7 @@ Item {
   }
 
   function limitWindows(provider) {
-    if (!provider) return []
+    if (!provider || provider.limitsStale === true) return []
     const limits = provider.limits || [
       { label: provider.rateLimitLabel || "Primary", percent: provider.rateLimitPercent, resetsAt: provider.rateLimitResetAt },
       { label: provider.secondaryRateLimitLabel || "Secondary", percent: provider.secondaryRateLimitPercent, resetsAt: provider.secondaryRateLimitResetAt }]
@@ -341,6 +341,11 @@ Item {
       providerId: id,
       providerName: String(provider.providerName || id).slice(0, 512),
       ready: provider.ready !== undefined ? provider.ready === true : true,
+      limitsStale: provider.limitsStale === true,
+      limitsFetchedAt: typeof provider.limitsFetchedAt === "number"
+        && isFinite(provider.limitsFetchedAt) && provider.limitsFetchedAt >= 0
+          ? provider.limitsFetchedAt : 0,
+      retryAdvised: provider.retryAdvised === true,
       fresh: String(provider.backend || "") !== "omarchy.agents"
         || currentMs - Number(provider.updatedAtMs) <= 2 * agentsRefreshInterval,
       rateLimitPercent: Number(provider.rateLimitPercent) >= 0
@@ -476,7 +481,8 @@ Item {
   }
 
   function usagePercent(provider) {
-    if (!provider || provider.ready === false) return -1
+    if (!provider || provider.ready === false || provider.limitsStale === true)
+      return -1
     const primary = displayPercent(provider, provider.rateLimitPercent)
     const secondary = displayPercent(provider, provider.secondaryRateLimitPercent)
     if (isFinite(primary) && primary >= 0) return Math.round(primary)
@@ -486,8 +492,9 @@ Item {
 
   function providerHasCurrentData(provider) {
     if (!provider) return false
-    return Number(provider.rateLimitPercent) >= 0
-      || Number(provider.secondaryRateLimitPercent) >= 0
+    const currentLimits = provider.limitsStale !== true
+    return (currentLimits && Number(provider.rateLimitPercent) >= 0)
+      || (currentLimits && Number(provider.secondaryRateLimitPercent) >= 0)
       || Number(provider.todayTotalTokens) > 0
       || Number(provider.todayPrompts) > 0
       || Number(provider.todaySessions) > 0
@@ -505,6 +512,7 @@ Item {
 
   function providerStatusText(provider) {
     if (!provider || provider.ready === false || provider.fresh === false) return "stale"
+    if (provider.limitsStale === true) return "partial"
     if (String(provider.providerId || "") === "codex"
         && Number(provider.rateLimitPercent) < 0
         && Number(provider.secondaryRateLimitPercent) < 0)
@@ -556,6 +564,8 @@ Item {
     if (!provider) return "No AI usage providers detected"
     const heading = String(provider.providerName || provider.providerId || "AI")
       + " · " + providerStatusText(provider)
+    if (provider.limitsStale === true)
+      return heading + "\nQuota limits are stale · refresh recommended"
     const limit = bindingWindow(provider)
     if (!limit && provider.usageStatusText)
       return heading + "\n" + String(provider.usageStatusText)

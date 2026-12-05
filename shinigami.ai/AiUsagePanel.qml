@@ -33,6 +33,9 @@ ShinigamiPanel {
   readonly property bool codexSpendUnavailable: provider
     && String(provider.providerId || "") === "codex"
     && !spendTodayAvailable && !balance
+  readonly property bool limitsStale: provider
+    && provider.limitsStale === true
+  readonly property bool staleLimitsVisible: limitsStale
   readonly property real balanceRatio: balance && typeof balance.funded === "number"
     && isFinite(balance.funded) && balance.funded > 0 ? Math.min(1, balance.remaining / balance.funded) : -1
   readonly property string balanceDetail: balanceRatio >= 0 && typeof balance.spent === "number"
@@ -76,6 +79,7 @@ ShinigamiPanel {
     ? aiService.providerStatusText(provider)
     : providerReady ? "live" : "stale"
   readonly property bool providerHasUsage: provider
+    && provider.limitsStale !== true
     && (Number(provider.rateLimitPercent) >= 0
       || Number(provider.secondaryRateLimitPercent) >= 0)
   readonly property bool providerHasCurrentData: provider && aiService
@@ -130,6 +134,24 @@ ShinigamiPanel {
     const currency = String(balance ? balance.currency || "USD"
       : provider ? provider.costCurrency || "USD" : "USD")
     return ({USD: "$", EUR: "€", GBP: "£"}[currency] || currency + " ") + Number(value).toFixed(2)
+  }
+
+  function staleLimitsText() {
+    if (provider && String(provider.providerId || "") === "codex"
+        && String(provider.authHelpText || "")
+          === "Codex app-server did not answer initialize")
+      return "Quota cache is stale; the Codex app-server did not answer. Refresh recommended."
+    const fetchedAt = Number(provider && provider.limitsFetchedAt)
+    const ageMs = Date.now() - fetchedAt
+    if (!isFinite(fetchedAt) || fetchedAt <= 0 || !isFinite(ageMs) || ageMs < 0)
+      return "Quota limits are stale; refresh recommended."
+    const minutes = Math.floor(ageMs / 60000)
+    const age = minutes < 1 ? "just now"
+      : minutes < 60 ? minutes + "m ago"
+      : Math.floor(minutes / 60) < 24
+        ? Math.floor(minutes / 60) + "h ago"
+        : Math.floor(minutes / 1440) + "d ago"
+    return "Last quota check " + age + " · refresh recommended."
   }
 
   function providerTabLabel(providerValue) {
@@ -408,6 +430,12 @@ ShinigamiPanel {
           wrapValue: true
         }
         DetailRow { visible: panel.limitWindows.length > 0; label: "LIMITS"; value: ""; textSize: Commons.Style.font.caption }
+        DetailRow {
+          visible: panel.limitsStale
+          label: "Limits"
+          value: panel.staleLimitsText()
+          wrapValue: true
+        }
         Repeater {
           model: panel.limitWindows
           delegate: Column {
@@ -429,7 +457,8 @@ ShinigamiPanel {
         }
         DetailRow {
           id: limitsUnavailable
-          visible: panel.provider && !panel.providerHasUsage && !panel.balance
+          visible: panel.provider && !panel.limitsStale
+            && !panel.providerHasUsage && !panel.balance
           label: "Limits"
           value: "Unavailable"
         }
