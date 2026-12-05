@@ -60,7 +60,7 @@ jq -e '.schemaVersion == 1
     "source-1.0.1-fd06639", "source-1.0.1-a73c1d9",
     "source-1.0.1-3b14594", "source-1.0.1-3189e13",
     "source-1.0.1-1056fd3", "source-1.0.1-c5fa32b",
-    "source-1.0.1-a554358", "public-1.0.0",
+    "source-1.0.1-a554358", "source-1.0.1-bd7f6b5", "public-1.0.0",
     "source-1.0.0-e1fa990", "source-1.0.0-17cb0fb",
     "source-1.0.0-dcb8639", "source-1.0.0-e49711a",
     "source-1.0.0-c777856", "source-1.0.0-5a02876", "source-1.0.0-74c2563"
