@@ -552,6 +552,12 @@ fi
   || fail "Shinigami panel must render at most one matching shadow contour"
 rg -Fq '&& root.shellStyle === "shinigami"' "$panel_surface" \
   || fail "V2 connected panels still cast a shadow into the bar notch"
+[[ $(rg -c 'layer.samples: 4' "$panel_surface") -eq 2 ]] \
+  || fail "V2 connected panel layers exceed the multisampling budget"
+[[ $(rg -c 'layer.textureSize: Qt.size\(Math.ceil\(width \* 2\), Math.ceil\(height \* 2\)\)' "$panel_surface") -eq 2 ]] \
+  || fail "V2 connected panel layers exceed the two-times texture budget"
+[[ $(rg -c 'layer.mipmap: false' "$panel_surface") -eq 2 ]] \
+  || fail "V2 connected panels allocate unnecessary mipmaps"
 run_chrome=shinigami.bar/styles/shinigami/RunChrome.qml
 for negative_space_contract in \
   'readonly property real connectedCurveHalfWidth: 7 * connectedReveal' \

@@ -469,10 +469,10 @@ PanelWindow {
       antialiasing: true
       preferredRendererType: Shape.CurveRenderer
       layer.enabled: true
-      layer.samples: 8
+      layer.samples: 4
       layer.smooth: true
-      layer.mipmap: true
-      layer.textureSize: Qt.size(Math.ceil(width * 4), Math.ceil(height * 4))
+      layer.mipmap: false
+      layer.textureSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
 
       ShapePath {
         strokeColor: connectedSurface.strokeColor
@@ -560,10 +560,10 @@ PanelWindow {
       antialiasing: true
       preferredRendererType: Shape.CurveRenderer
       layer.enabled: true
-      layer.samples: 8
+      layer.samples: 4
       layer.smooth: true
-      layer.mipmap: true
-      layer.textureSize: Qt.size(Math.ceil(width * 4), Math.ceil(height * 4))
+      layer.mipmap: false
+      layer.textureSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
 
       ShapePath {
         strokeColor: connectedSurface.strokeColor
