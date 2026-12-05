@@ -141,16 +141,22 @@ with a configured upstream and refuses divergent history or an upstream
 lifecycle contract that does not admit the exact installed suite identity. A
 clean checkout ahead of its upstream can update from its current commit. It
 fast-forwards behind checkouts only after those checks, then invokes
-the existing suite updater's dry run and transactional update. Package installs
-do not show this Git action. A successful update refreshes Health automatically.
+the existing suite updater's dry run and transactional update. The updater runs
+detached from Quickshell because the suite transaction must stop and restart
+that shell while publishing plugin changes. It writes a private result record
+inside the user's runtime directory; the replacement shell watches that record
+to retain update progress and report success or failure. Package installs do
+not show this Git action. A successful update refreshes Health automatically.
 
 ## Privacy and lifecycle
 
 Diagnostic details replace the user's home with `~`, collapse and truncate
 output, and reject lines containing credential, password, token, cookie, SSID,
 or authorization terms. Complete logs and environment dumps are never exposed.
-The long-lived owner rejects overlapping requests and delegates the hard
-deadline to `timeout`, which terminates and then kills an unresponsive child.
+The long-lived owner rejects overlapping checks. The detached suite updater
+uses its own lock and deadline, so restarting Quickshell cannot terminate the
+transaction that initiated that restart. Update progress and final status are
+bounded JSON with mode `0600` in the per-user runtime directory.
 
 ## Verification baseline
 

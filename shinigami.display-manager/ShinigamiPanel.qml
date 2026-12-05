@@ -468,11 +468,6 @@ PanelWindow {
       visible: connectedSurface.pointsUp
       antialiasing: true
       preferredRendererType: Shape.CurveRenderer
-      layer.enabled: true
-      layer.samples: 4
-      layer.smooth: true
-      layer.mipmap: false
-      layer.textureSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
 
       ShapePath {
         strokeColor: connectedSurface.strokeColor
@@ -559,11 +554,6 @@ PanelWindow {
       visible: !connectedSurface.pointsUp
       antialiasing: true
       preferredRendererType: Shape.CurveRenderer
-      layer.enabled: true
-      layer.samples: 4
-      layer.smooth: true
-      layer.mipmap: false
-      layer.textureSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
 
       ShapePath {
         strokeColor: connectedSurface.strokeColor

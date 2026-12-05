@@ -13,6 +13,11 @@ Item {
   readonly property string gitUpdateCommand: Quickshell.env("HOME")
     + "/.config/omarchy/plugins/shinigami.control-center"
     + "/manager/shinigami-git-update"
+  readonly property string updateStatusPath: {
+    const runtime = String(Quickshell.env("XDG_RUNTIME_DIR") || "")
+    return runtime.startsWith("/")
+      ? runtime + "/shinigami-git-update.json" : ""
+  }
   property var report: ({
     schemaVersion: 1,
     generatedEpoch: 0,
@@ -28,7 +33,8 @@ Item {
   property string failure: ""
   property bool fetching: false
   property bool updating: false
-  readonly property bool running: healthProbe.running || gitUpdateProbe.running
+  property string updateRequestId: ""
+  readonly property bool running: healthProbe.running || updating
   readonly property int generatedEpoch: Number(report.generatedEpoch || 0)
 
   width: 0
@@ -48,12 +54,69 @@ Item {
   }
 
   function updateBarFromGit() {
-    if (running || gitUpdateCommand === "") return false
+    if (running || gitUpdateCommand === "" || updateStatusPath === "") {
+      if (updateStatusPath === "")
+        failure = "The update status runtime directory is unavailable."
+      return false
+    }
     failure = ""
     updating = true
-    gitUpdateProbe.command = [gitUpdateCommand]
-    gitUpdateProbe.running = true
+    updateRequestId = Date.now().toString(36)
+      + "_" + Math.random().toString(36).slice(2, 12)
+    Quickshell.execDetached([
+      "env",
+      "SHINIGAMI_GIT_UPDATE_STATUS_FILE=" + updateStatusPath,
+      "SHINIGAMI_GIT_UPDATE_REQUEST_ID=" + updateRequestId,
+      gitUpdateCommand
+    ])
     return true
+  }
+
+  function acceptUpdateStatus(raw) {
+    try {
+      const parsed = JSON.parse(String(raw || "{}"))
+      const validStatuses = ["running", "updated", "error"]
+      const requestId = String(parsed.requestId || "")
+      const startedEpoch = Number(parsed.startedEpoch || 0)
+      const updatedEpoch = Number(parsed.updatedEpoch || 0)
+      const now = Math.floor(Date.now() / 1000)
+      if (Number(parsed.schemaVersion || 0) !== 1
+          || validStatuses.indexOf(String(parsed.status || "")) < 0
+          || !/^[A-Za-z0-9_-]{1,80}$/.test(requestId)
+          || !Number.isSafeInteger(startedEpoch) || startedEpoch <= 0
+          || !Number.isSafeInteger(updatedEpoch) || updatedEpoch <= 0)
+        throw new Error("unsupported update status")
+
+      if (parsed.status === "running") {
+        if (now - startedEpoch > 960) {
+          updating = false
+          failure = "The previous bar update did not finish; run checks and repair."
+          return false
+        }
+        updateRequestId = requestId
+        updating = true
+        failure = ""
+        return true
+      }
+
+      if (updateRequestId !== "" && requestId !== updateRequestId)
+        return false
+      updating = false
+      updateRequestId = ""
+      if (updatedEpoch >= now - 300) {
+        if (parsed.status === "error") {
+          failure = sanitizeDiagnosticText(
+            parsed.message || "The Git update could not be completed safely.", 320)
+          return false
+        } else {
+          failure = ""
+          runChecks(false)
+        }
+      }
+      return parsed.status === "updated"
+    } catch (_error) {
+      return false
+    }
   }
 
   function acceptUpdateResult(raw, exitCode) {
@@ -176,21 +239,12 @@ Item {
     }
   }
 
-  Process {
-    id: gitUpdateProbe
-    running: false
-    stdout: StdioCollector {
-      id: gitUpdateStdout
-      waitForEnd: true
-    }
-    stderr: StdioCollector {
-      id: gitUpdateStderr
-      waitForEnd: true
-    }
-    onExited: function(exitCode) {
-      const succeeded = root.acceptUpdateResult(gitUpdateStdout.text, exitCode)
-      root.updating = false
-      if (succeeded) root.runChecks(false)
-    }
+  FileView {
+    id: updateStatusFile
+    path: root.updateStatusPath
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.acceptUpdateStatus(text())
   }
 }

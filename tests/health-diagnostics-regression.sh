@@ -5,6 +5,8 @@ set -euo pipefail
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 python3 "$repo_root/tests/test_shinigami_health.py"
+python3 "$repo_root/tests/test_shinigami_git_update.py"
+"$repo_root/tests/health-update-detach-smoke.sh"
 
 health_runner="$repo_root/shinigami.control-center/manager/shinigami-health"
 health_contract="$repo_root/docs/health-diagnostics.md"
@@ -54,8 +56,13 @@ fi
 for contract in \
   'function runChecks(fetchUpdates)' \
   'function ensureFresh(maxAgeSeconds)' \
+  'function acceptUpdateStatus(raw)' \
   '"timeout", "--signal=TERM", "--kill-after=1s", "16s"' \
   'if (running || healthCommand === "") return false' \
+  'Quickshell.execDetached([' \
+  '"SHINIGAMI_GIT_UPDATE_STATUS_FILE=" + updateStatusPath' \
+  '"SHINIGAMI_GIT_UPDATE_REQUEST_ID=" + updateRequestId' \
+  'watchChanges: true' \
   'Number(parsed.schemaVersion || 0) !== 1' \
   'typeof parsed.summary !== "string"' \
   'Array.isArray(parsed.checks)' \
@@ -110,6 +117,10 @@ rg -Fq 'Update bar' "$health_page" \
   || { printf 'health diagnostics regression failed: source update action missing\n' >&2; exit 1; }
 rg -Fq 'shinigami-git-update' "$health_service" \
   || { printf 'health diagnostics regression failed: Git update helper missing\n' >&2; exit 1; }
+if rg -Fq 'id: gitUpdateProbe' "$health_service"; then
+  printf 'health diagnostics regression failed: updater is still tied to Quickshell lifetime\n' >&2
+  exit 1
+fi
 rg -Fq 'lifecycle contract' "$health_contract" \
   || { printf 'health diagnostics regression failed: update admission docs missing\n' >&2; exit 1; }
 
