@@ -327,12 +327,12 @@ Item {
 
   function appMenuAnchorX(anchor) {
     const fallback = trayView.x + trayView.width / 2
-    if (!anchor || typeof anchor.mapToItem !== "function"
-        || typeof root.mapFromItem !== "function") return fallback
+    if (!anchor || !anchor.QsWindow
+        || anchor.QsWindow.window !== trayView.QsWindow.window
+        || typeof anchor.mapToItem !== "function") return fallback
     try {
-      const globalPoint = anchor.mapToItem(null,
+      const localPoint = anchor.mapToItem(root,
         Number(anchor.width || 0) / 2, Number(anchor.height || 0) / 2)
-      const localPoint = root.mapFromItem(null, globalPoint.x, globalPoint.y)
       return Number.isFinite(localPoint.x) ? localPoint.x : fallback
     } catch (error) {
       return fallback
@@ -628,6 +628,7 @@ Item {
       id: trayView
       visible: root.fullMode && presented
       bar: root.bar
+      ownerWidget: root
       trayBackend: root.trayWidget
       contentColor: root.v1CustomToneActive
         ? root.widgetInk : root.bar ? root.bar.foreground : root.widgetInk

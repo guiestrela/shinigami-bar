@@ -8,6 +8,7 @@ Item {
   id: root
 
   required property var bar
+  required property var ownerWidget
   property var trayBackend: null
   property color contentColor: bar
     ? bar.foreground : Commons.Color.foreground
@@ -51,9 +52,17 @@ Item {
   }
 
   function openMenu(item, anchor, mouse) {
+    if (item && item.menu && root.ownerWidget
+        && typeof root.ownerWidget.openTrayAppMenu === "function"
+        && root.ownerWidget.openTrayAppMenu(item, anchor)) return true
     if (!trayBackend || typeof trayBackend.openTrayMenu !== "function") return false
     trayBackend.openTrayMenu(item, anchor, mouse)
     return true
+  }
+
+  function activatesOnDoubleClick(item) {
+    return !!item && item.onlyMenu !== true
+      && String(item.id || "").indexOf("wine-") === 0
   }
 
   function togglePin(item) {
@@ -129,13 +138,22 @@ Item {
           onClicked: function(mouse) {
             if (root.bar) root.bar.hideTooltip(trayDelegate)
             if (mouse.button === Qt.RightButton) {
-              root.togglePin(trayDelegate.modelData)
-            } else if (mouse.button === Qt.MiddleButton
-                || trayDelegate.modelData.onlyMenu === true) {
+              root.openMenu(trayDelegate.modelData, trayDelegate, mouse)
+            } else if (mouse.button === Qt.MiddleButton) {
+              if (typeof trayDelegate.modelData.secondaryActivate === "function")
+                trayDelegate.modelData.secondaryActivate()
+            } else if (trayDelegate.modelData.onlyMenu === true) {
               root.openMenu(trayDelegate.modelData, trayDelegate, mouse)
             } else if (typeof trayDelegate.modelData.activate === "function") {
               trayDelegate.modelData.activate()
             }
+          }
+          onDoubleClicked: function(mouse) {
+            const item = trayDelegate.modelData
+            if (mouse.button === Qt.LeftButton
+                && root.activatesOnDoubleClick(item)
+                && typeof item.activate === "function")
+              item.activate()
           }
           onWheel: function(wheel) {
             if (typeof trayDelegate.modelData.scroll === "function")

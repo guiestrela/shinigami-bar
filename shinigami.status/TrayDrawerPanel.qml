@@ -274,7 +274,7 @@ ShinigamiPanel {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: function(mouse) {
-                      if (appRow.modelData.onlyMenu === true && appRow.hasMenu)
+                      if (appRow.modelData.onlyMenu === true)
                         panel.openAppMenu(appRow.modelData, appButton, mouse)
                       else
                         panel.activateApp(appRow.modelData)

@@ -154,8 +154,24 @@ rg -q 'notificationPanelSource: Qt\.resolvedUrl\("NotificationPanel\.qml"\)' \
 tray_view="$repo_root/shinigami.status/TrayStatusView.qml"
 rg -Fq 'source: String(trayDelegate.modelData.icon || "")' "$tray_view" \
   || fail "pinned tray items must render their application icon"
+for tray_item_contract in \
+    'required property var ownerWidget' \
+    'root.ownerWidget.openTrayAppMenu(item, anchor)' \
+    'trayBackend.openTrayMenu(item, anchor, mouse)' \
+    'function activatesOnDoubleClick(item)' \
+    'root.activatesOnDoubleClick(item)'; do
+  rg -Fq "$tray_item_contract" "$tray_view" \
+    || fail "pinned tray menu/activation contract missing: $tray_item_contract"
+done
+rg -U -q 'if \(mouse.button === Qt.RightButton\) \{\n[[:space:]]*root\.openMenu\(trayDelegate\.modelData, trayDelegate, mouse\)\n[[:space:]]*\} else if \(mouse.button === Qt.MiddleButton\) \{\n[[:space:]]*if \(typeof trayDelegate\.modelData\.secondaryActivate === "function"\)\n[[:space:]]*trayDelegate\.modelData\.secondaryActivate\(\)' \
+  "$tray_view" \
+  || fail "tray item gestures do not match Omarchy menu and secondary activation behavior"
+rg -Fq 'ownerWidget: root' "$status_widget" \
+  || fail "tray view does not route app menus through its Status owner"
 tray_panel="$repo_root/shinigami.status/TrayDrawerPanel.qml"
 tray_menu="$repo_root/shinigami.status/TrayAppMenuPanel.qml"
+rg -Fq 'if (appRow.modelData.onlyMenu === true)' "$tray_panel" \
+  || fail "menu-only tray apps without a DBus menu do not reach the host context-menu fallback"
 rg -q 'pinnedCount \* Commons\.Style\.space\(18\)' "$tray_view" \
   || fail "pinned tray cells do not match the V1 18px geometry"
 [[ $(rg -c 'Commons\.Style\.space\(14\)' "$tray_view") -eq 2 ]] \
@@ -222,8 +238,12 @@ if rg -q 'entry\.sendOpened\(\)|current\.sendClosed\(\)' "$tray_menu"; then
 fi
 rg -q 'ownerWidget\.openTrayAppMenu\(item, anchor\)' "$tray_panel" \
   || fail "tray drawer bypasses the V1-themed app menu"
-rg -q 'anchor\.mapToItem\(null,' "$status_widget" \
-  || fail "tray app menu does not preserve the clicked V1 X anchor"
+rg -Fq 'anchor.QsWindow.window !== trayView.QsWindow.window' "$status_widget" \
+  || fail "tray menu anchor does not detect the separate drawer window"
+rg -Fq 'anchor.mapToItem(root,' "$status_widget" \
+  || fail "tray menu does not map bar-local item anchors directly"
+rg -Fq 'const fallback = trayView.x + trayView.width / 2' "$status_widget" \
+  || fail "tray drawer menus do not fall back under the bar tray control"
 rg -q 'trayAppMenuAnchor = trayAppMenuBarAnchor' "$status_widget" \
   || fail "tray app menu still derives panel geometry from the drawer window"
 rg -U -q 'trayAppMenuAnchor = trayAppMenuBarAnchor[^}]*trayDrawerOpen = false[^}]*trayAppMenuOpen = true' \
