@@ -167,7 +167,7 @@ Ui.Panel {
     }
   }
 
-  Loader { id: panelLoader }
+  Loader { id: panelLoader; asynchronous: true }
 
   Component {
     id: fullContent

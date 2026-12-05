@@ -390,5 +390,6 @@ Ui.Panel {
 
   Loader {
     id: panelLoader
+    asynchronous: true
   }
 }

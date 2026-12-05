@@ -728,8 +728,8 @@ Item {
     }
   }
 
-  Loader { id: trayDrawerLoader }
-  Loader { id: trayAppMenuLoader }
+  Loader { id: trayDrawerLoader; asynchronous: true }
+  Loader { id: trayAppMenuLoader; asynchronous: true }
 
   Item {
     id: trayAppMenuBarAnchor
@@ -739,5 +739,5 @@ Item {
     height: root.height
     visible: false
   }
-  Loader { id: notificationPanelLoader }
+  Loader { id: notificationPanelLoader; asynchronous: true }
 }

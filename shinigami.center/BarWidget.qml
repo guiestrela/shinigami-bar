@@ -384,7 +384,7 @@ Ui.Panel {
     }
   }
 
-  Loader { id: calendarLoader }
+  Loader { id: calendarLoader; asynchronous: true }
 
   Component {
     id: riseV1Clock

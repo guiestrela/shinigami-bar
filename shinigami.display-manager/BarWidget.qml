@@ -136,7 +136,7 @@ Ui.Panel {
     visualBarLeaseService = null
   }
 
-  Loader { id: popupLoader }
+  Loader { id: popupLoader; asynchronous: true }
 
   Item {
     id: surface

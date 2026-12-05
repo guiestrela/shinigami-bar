@@ -250,5 +250,5 @@ Ui.Panel {
     onTriggered: root.syncPanelLoader()
   }
 
-  Loader { id: panelLoader }
+  Loader { id: panelLoader; asynchronous: true }
 }

@@ -141,5 +141,5 @@ Item {
     }
   }
 
-  Loader { id: oneDriveOverlayLoader }
+  Loader { id: oneDriveOverlayLoader; asynchronous: true }
 }

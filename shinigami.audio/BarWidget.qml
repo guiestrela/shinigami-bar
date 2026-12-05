@@ -170,7 +170,7 @@ Ui.Panel {
     peakService: root.audioStateService
   }
 
-  Loader { id: popupLoader }
+  Loader { id: popupLoader; asynchronous: true }
 
   Timer {
     id: wheelCommitTimer

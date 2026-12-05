@@ -123,5 +123,5 @@ Ui.BarWidget {
     }
   }
 
-  Loader { id: panelLoader }
+  Loader { id: panelLoader; asynchronous: true }
 }

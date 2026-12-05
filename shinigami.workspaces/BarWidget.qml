@@ -866,5 +866,5 @@ Ui.Panel {
     ScriptAction { script: root.finishPacmanTravel() }
   }
 
-  Loader { id: panelLoader }
+  Loader { id: panelLoader; asynchronous: true }
 }

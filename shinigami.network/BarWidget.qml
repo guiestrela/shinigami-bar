@@ -265,6 +265,7 @@ Ui.Panel {
 
   Loader {
     id: popupLoader
+    asynchronous: true
     onLoaded: {
       root.presentationAttempts = 0
       if (!root.applyPendingPresentation()) presentationRetry.restart()

@@ -47,6 +47,7 @@ ShinigamiPanel {
 
     Loader {
       id: panelLoader
+    asynchronous: true
       anchors.fill: parent
       sourceComponent: Component {
         OneDrive.Panel {

@@ -104,7 +104,7 @@ Ui.Panel {
     releaseSession()
   }
 
-  Loader { id: popupLoader }
+  Loader { id: popupLoader; asynchronous: true }
 
   Item {
     id: surface

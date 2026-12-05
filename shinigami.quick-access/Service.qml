@@ -843,6 +843,7 @@ Item {
   Loader {
     id: overlayLoader
     active: false
+    asynchronous: true
   }
 
   IpcHandler {
