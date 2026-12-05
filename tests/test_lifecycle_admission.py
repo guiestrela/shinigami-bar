@@ -1550,6 +1550,14 @@ class LifecycleAdmissionTests(unittest.TestCase):
             suite_version="1.0.1",
         )
 
+    def test_c5fa32b_installed_source_identity_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-1.0.1-c5fa32b",
+            "c5fa32bd7c0cc2269b8b8b1228adda5163380608",
+            "576228ee1445733225beff8433c8dd839b4746381f8f201d6ece0298726b1d21",
+            suite_version="1.0.1",
+        )
+
     def test_previous_current_source_identity_remains_admitted(self) -> None:
         source_1_0_0 = next(
             item
