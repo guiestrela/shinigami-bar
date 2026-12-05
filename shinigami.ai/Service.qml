@@ -308,7 +308,7 @@ Item {
   }
 
   function limitWindows(provider) {
-    if (!provider || provider.limitsStale === true) return []
+    if (!provider) return []
     const limits = provider.limits || [
       { label: provider.rateLimitLabel || "Primary", percent: provider.rateLimitPercent, resetsAt: provider.rateLimitResetAt },
       { label: provider.secondaryRateLimitLabel || "Secondary", percent: provider.secondaryRateLimitPercent, resetsAt: provider.secondaryRateLimitResetAt }]
@@ -481,8 +481,7 @@ Item {
   }
 
   function usagePercent(provider) {
-    if (!provider || provider.ready === false || provider.limitsStale === true)
-      return -1
+    if (!provider || provider.ready === false) return -1
     const primary = displayPercent(provider, provider.rateLimitPercent)
     const secondary = displayPercent(provider, provider.secondaryRateLimitPercent)
     if (isFinite(primary) && primary >= 0) return Math.round(primary)
@@ -492,9 +491,8 @@ Item {
 
   function providerHasCurrentData(provider) {
     if (!provider) return false
-    const currentLimits = provider.limitsStale !== true
-    return (currentLimits && Number(provider.rateLimitPercent) >= 0)
-      || (currentLimits && Number(provider.secondaryRateLimitPercent) >= 0)
+    return Number(provider.rateLimitPercent) >= 0
+      || Number(provider.secondaryRateLimitPercent) >= 0
       || Number(provider.todayTotalTokens) > 0
       || Number(provider.todayPrompts) > 0
       || Number(provider.todaySessions) > 0
@@ -564,8 +562,6 @@ Item {
     if (!provider) return "No AI usage providers detected"
     const heading = String(provider.providerName || provider.providerId || "AI")
       + " · " + providerStatusText(provider)
-    if (provider.limitsStale === true)
-      return heading + "\nQuota limits are stale · refresh recommended"
     const limit = bindingWindow(provider)
     if (!limit && provider.usageStatusText)
       return heading + "\n" + String(provider.usageStatusText)

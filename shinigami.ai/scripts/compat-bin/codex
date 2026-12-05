@@ -42,4 +42,18 @@ if $app_server; then
   done
 fi
 
-exec "$real_codex" "${arguments[@]}"
+# Omarchy may put its account dispatcher first on PATH. That dispatcher finds
+# the real Codex executable by searching PATH again. If this compatibility
+# directory remains there, it resolves this shim and re-enters it forever
+# instead of reaching Codex. Strip only our own directory after translating
+# arguments; the account dispatcher and its selected CODEX_HOME stay intact.
+compat_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+filtered_path=""
+IFS=: read -r -a path_entries <<<"${PATH:-}"
+for path_entry in "${path_entries[@]}"; do
+  [[ ${path_entry:-.} == "$compat_dir" ]] && continue
+  filtered_path+="${filtered_path:+:}${path_entry}"
+done
+[[ -n $filtered_path ]] || filtered_path=/usr/bin:/bin
+
+PATH="$filtered_path" exec "$real_codex" "${arguments[@]}"

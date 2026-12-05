@@ -377,16 +377,15 @@ ShellRoot {
     const panelProvider = provider ? Object.assign({}, provider, { backend: "fixture" }) : null
     agentsService.providerOverrides = panelProvider ? [panelProvider] : []
     agentsService.providerRevision++
-    const hidden = provider && provider.limitsStale === true
+    const retained = provider && provider.limitsStale === true
       && provider.limitsFetchedAt === fetchedAt
       && provider.retryAdvised === true
       && agentsService.providerStatusText(provider) === "partial"
-      && agentsService.usagePercent(provider) === -1
-      && agentsService.limitWindows(provider).length === 0
-      && emptyAgentsPanel.staleLimitsVisible
-      && emptyAgentsPanel.limitWindows.length === 0
-      && emptyAgentsPanel.staleLimitsText().indexOf("app-server did not answer") >= 0
-      && agentsService.tooltipText().indexOf("Quota limits are stale") >= 0
+      && agentsService.usagePercent(provider) === 0
+      && agentsService.limitWindows(provider).length === 1
+      && emptyAgentsPanel.providerHasUsage
+      && emptyAgentsPanel.limitWindows.length === 1
+      && agentsService.tooltipText().indexOf("5h window: 0%") >= 0
     const freshRecord = JSON.parse(codexStatusRecord(true, true))
     freshRecord.limits = [{ label: "5h window", percent: 0, resetsAt: "" }]
     agentsService.providerOverrides = []
@@ -401,7 +400,7 @@ ShellRoot {
     agentsService.providerRevision++
     agentsService.agentRecords.codex = previousRecord
     agentsService.providerRevision++
-    return !!hidden && !!freshZeroRemainsVisible
+    return !!retained && !!freshZeroRemainsVisible
   }
 
   function advanceCodexStatusProbe() {
