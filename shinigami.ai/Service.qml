@@ -283,6 +283,8 @@ Item {
         cacheReadLabel: String(entry.cacheReadLabel || "0").slice(0, 64),
         cacheWriteLabel: String(entry.cacheWriteLabel || "0").slice(0, 64),
         todayLabel: String(entry.todayLabel || "0").slice(0, 64),
+        costLabel: typeof entry.costLabel === "string"
+          ? entry.costLabel.slice(0, 64) : "",
         pct: Math.max(0, Math.min(100, Number(entry.pct) || 0))
       })
     }
@@ -298,6 +300,8 @@ Item {
         const value = AgentUsageModel.nonNegativeNumber(data[fields[key]])
         total += value; row[key + "Label"] = formatTokens(value)
       }
+      if (typeof data.costLabel === "string")
+        row.costLabel = data.costLabel.slice(0, 64)
       return Object.assign(row, { total: total, totalLabel: formatTokens(total) })
     }).filter(row => row.total > 0).sort((a, b) => b.total - a.total).slice(0, 16)
     return rows.map(row => Object.assign(row, { pct: row.total / rows[0].total * 100 }))
@@ -355,6 +359,36 @@ Item {
       todaySessions: Math.max(0, Number(provider.todaySessions) || 0),
       windowTokens: Math.max(0, Number(provider.windowTokens) || 0),
       hourlyTokens: Math.max(0, Number(provider.hourlyTokens) || 0),
+      costToday: typeof provider.costToday === "number"
+        && isFinite(provider.costToday) && provider.costToday >= 0
+          ? provider.costToday : -1,
+      cost5h: typeof provider.cost5h === "number"
+        && isFinite(provider.cost5h) && provider.cost5h >= 0
+          ? provider.cost5h : -1,
+      cost7d: typeof provider.cost7d === "number"
+        && isFinite(provider.cost7d) && provider.cost7d >= 0
+          ? provider.cost7d : -1,
+      costCurrency: /^[A-Z]{3}$/.test(String(provider.costCurrency || ""))
+        ? String(provider.costCurrency) : "USD",
+      balance: provider.balance && typeof provider.balance === "object"
+        && !Array.isArray(provider.balance)
+        && typeof provider.balance.remaining === "number"
+        && isFinite(provider.balance.remaining)
+        && provider.balance.remaining >= 0
+          ? {
+              remaining: provider.balance.remaining,
+              funded: typeof provider.balance.funded === "number"
+                  && isFinite(provider.balance.funded)
+                  && provider.balance.funded >= 0
+                ? provider.balance.funded : -1,
+              spent: typeof provider.balance.spent === "number"
+                  && isFinite(provider.balance.spent)
+                  && provider.balance.spent >= 0
+                ? provider.balance.spent : -1,
+              currency: /^[A-Z]{3}$/.test(String(provider.balance.currency || ""))
+                ? String(provider.balance.currency) : "USD",
+              estimated: provider.balance.estimated === true
+            } : null,
       limits: provider.limits,
       recentDays: provider.recentDays || [],
       models: cloneModels(provider.backend === "omarchy.agents" ? agentModels(provider.modelUsage) : provider.models),

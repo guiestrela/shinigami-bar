@@ -335,6 +335,32 @@ ShellRoot {
     })
   }
 
+  function codexSpendDataContract() {
+    const previousRecord = agentsService.agentRecords.codex
+    const previousOverrides = agentsService.providerOverrides
+    const record = JSON.parse(codexStatusRecord(true, true))
+    record.balance = { remaining: 12.5, funded: 20, spent: 7.5, currency: "USD" }
+    record.modelUsage["gpt-test"].costLabel = "$7.50"
+    agentsService.applyAgentRecord("codex", JSON.stringify(record))
+    const provider = agentsService.providerFor("codex")
+    const panelProvider = provider ? Object.assign({}, provider, { backend: "fixture" }) : null
+    agentsService.providerOverrides = panelProvider ? [panelProvider] : []
+    agentsService.providerRevision++
+    const visible = provider && provider.balance
+      && provider.balance.remaining === 12.5
+      && provider.balance.spent === 7.5
+      && provider.models.length === 1
+      && provider.models[0].costLabel === "$7.50"
+      && emptyAgentsPanel.balanceVisible
+      && emptyAgentsPanel.balanceDetail === "$7.50 spent of $20.00 funded"
+      && !emptyAgentsPanel.codexSpendUnavailable
+    agentsService.providerOverrides = previousOverrides
+    agentsService.providerRevision++
+    agentsService.agentRecords.codex = previousRecord
+    agentsService.providerRevision++
+    return !!visible
+  }
+
   function advanceCodexStatusProbe() {
     if (codexStatusProbeStage === 0) {
       codexStatusOriginalRecord = agentsService.agentRecords.codex
@@ -356,6 +382,7 @@ ShellRoot {
     if (codexStatusProbeStage === 1) {
       if (agentsService.providerStatusText(provider) !== "partial"
           || emptyAgentsPanel.providerStatusLabel !== "partial"
+          || !emptyAgentsPanel.codexSpendUnavailable
           || !emptyAgentsPanel.limitsUnavailableVisible
           || agentsService.tooltipText() !== "Codex · partial\nCodex limits unavailable") {
         fail("Codex partial status did not propagate")
@@ -369,6 +396,7 @@ ShellRoot {
     if (codexStatusProbeStage === 2) {
       if (agentsService.providerStatusText(provider) !== "live"
           || emptyAgentsPanel.providerStatusLabel !== "live"
+          || !emptyAgentsPanel.codexSpendUnavailable
           || agentsService.tooltipText().indexOf("Codex · partial") >= 0) {
         fail("Codex live status did not replace partial")
         return false
@@ -632,24 +660,35 @@ ShellRoot {
       "7d-utilization": "0.10",
       _day: currentDay,
       _today_tokens: 150,
+      _cost_today: 1.25,
+      _cost_5h: 0.40,
+      _cost_7d: 2.75,
       _today_prompts: 2, _today_sessions: 3,
       _recent_days: [{ date: currentDay, messageCount: 150 }],
       _tokens_used: 200,
       _rate_per_hour: 50,
       _model: "current-model",
-      _models: [{ name: "current-model", total: 150, pct: 100 }],
+      _models: [{ name: "current-model", total: 150, totalLabel: "150",
+        costLabel: "$1.25", pct: 100 }],
       _plan: "local messages",
       status: "allowed"
     })
     openCodeParserProbe.parseScannerOutput(success)
     const loaded = openCodeParserProbe.ready
       && openCodeParserProbe.todayTotalTokens === 150
+      && openCodeParserProbe.costToday === 1.25
+      && openCodeParserProbe.cost5h === 0.4
+      && openCodeParserProbe.cost7d === 2.75
+      && agentsService.providerSnapshot(openCodeParserProbe).costToday === 1.25
+      && agentsService.providerSnapshot(openCodeParserProbe).cost5h === 0.4
+      && agentsService.providerSnapshot(openCodeParserProbe).cost7d === 2.75
       && openCodeParserProbe.todayPrompts === 2 && openCodeParserProbe.todaySessions === 3
       && JSON.stringify(openCodeParserProbe.recentDays) === JSON.stringify(JSON.parse(success)._recent_days)
       && openCodeParserProbe.windowTokens === 200
       && openCodeParserProbe.hourlyTokens === 50
       && openCodeParserProbe.latestModel === "current-model"
       && openCodeParserProbe.models.length === 1
+      && openCodeParserProbe.models[0].costLabel === "$1.25"
       && openCodeParserProbe.dataDay === currentDay
 
     openCodeParserProbe.handleLocalMidnight()
@@ -670,6 +709,9 @@ ShellRoot {
       && openCodeParserProbe.secondaryRateLimitPercent === -1
       && openCodeParserProbe.todayTotalTokens === 0
       && openCodeParserProbe.windowTokens === 0
+      && openCodeParserProbe.costToday === -1
+      && openCodeParserProbe.cost5h === -1
+      && openCodeParserProbe.cost7d === -1
       && openCodeParserProbe.hourlyTokens === 0
       && openCodeParserProbe.latestModel === ""
       && openCodeParserProbe.models.length === 0
@@ -1225,7 +1267,8 @@ ShellRoot {
               || emptyAgentsPanel.renderedModelCount !== 1
               || first.childPanelWidget("omarchy.agents") !== first
               || first.tooltipText !== "Claude Code · live\nSession: 3%"
-              || !root.openCodeParserContract()))
+              || !root.openCodeParserContract()
+              || !root.codexSpendDataContract()))
           return root.fail("Claude/agents provider metadata")
         if (root.phase === 0) {
           agentsState.g7Enabled = false
@@ -1274,7 +1317,14 @@ ShellRoot {
             || openCodeProvider.refreshCount !== 1
             || !first.panelLoaded || !second.panelLoaded
             || first.panelItem === second.panelItem)
-          return root.fail("refresh forwarding or screen-local panels")
+          return root.fail("refresh forwarding or screen-local panels " + JSON.stringify({
+            claude: claudeProvider.refreshCount,
+            codex: codexProvider.refreshCount,
+            opencode: openCodeProvider.refreshCount,
+            firstLoaded: first.panelLoaded,
+            secondLoaded: second.panelLoaded,
+            samePanel: first.panelItem === second.panelItem
+          }))
         first.close()
         secondLoader.active = false
         root.phase++

@@ -50,6 +50,7 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
         reasoning_tokens: int = 0,
         cache_read: int = 0,
         cache_write: int = 0,
+        cost: float = 0.0,
     ) -> None:
         data = {
             "role": "assistant",
@@ -61,6 +62,7 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
                 "reasoning": reasoning_tokens,
                 "cache": {"read": cache_read, "write": cache_write},
             },
+            "cost": cost,
         }
         with sqlite3.connect(self.database) as con:
             con.execute(
@@ -105,6 +107,7 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
             input_tokens=100,
             output_tokens=50,
             cache_read=1054540000,
+            cost=0.15,
         )
         self.add_message(
             session="current-b",
@@ -114,6 +117,7 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
             output_tokens=30,
             reasoning_tokens=10,
             cache_write=5,
+            cost=0.2,
         )
         # A later assistant row with no scoped usage must neither create a
         # model row nor replace latestModel.
@@ -150,9 +154,13 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
         self.assertEqual(current_a["cacheReadLabel"], "1.1B")
         self.assertEqual(current_a["todayLabel"], "0")
         self.assertEqual(current_a["pct"], 100)
+        self.assertEqual(current_a["costLabel"], "$0.15")
         self.assertEqual(current_b["total"], 65)
         self.assertEqual(current_b["pct"], 43)
         self.assertEqual(output["_today_tokens"], 215)
+        self.assertAlmostEqual(output["_cost_today"], 0.35)
+        self.assertAlmostEqual(output["_cost_5h"], 0.35)
+        self.assertAlmostEqual(output["_cost_7d"], 0.35)
         self.assertEqual(output["_day"], today.date().isoformat())
 
     def test_v2_assistant_overrides_migrated_legacy_message(self) -> None:

@@ -25,6 +25,10 @@ Item {
   property string secondaryRateLimitResetAt: ""
 
   property real todayTotalTokens: 0
+  property real costToday: -1
+  property real cost5h: -1
+  property real cost7d: -1
+  property string costCurrency: "USD"
   property int todayPrompts: 0
   property int todaySessions: 0
   property var recentDays: []
@@ -60,6 +64,7 @@ Item {
 
   function clearCurrentDayData() {
     todayTotalTokens = 0
+    costToday = -1
     todayPrompts = 0
     todaySessions = 0
     latestModel = ""
@@ -73,6 +78,8 @@ Item {
     secondaryRateLimitPercent = -1
     windowTokens = 0
     hourlyTokens = 0
+    cost5h = -1
+    cost7d = -1
     recentDays = []
     clearCurrentDayData()
   }
@@ -133,10 +140,16 @@ Item {
       secondaryRateLimitPercent = clampPercent(data["7d-utilization"])
       windowTokens = Math.max(0, Number(data._tokens_used) || 0)
       hourlyTokens = Math.max(0, Number(data._rate_per_hour) || 0)
+      cost5h = isFinite(Number(data._cost_5h)) && Number(data._cost_5h) >= 0
+        ? Number(data._cost_5h) : -1
+      cost7d = isFinite(Number(data._cost_7d)) && Number(data._cost_7d) >= 0
+        ? Number(data._cost_7d) : -1
       recentDays = Array.isArray(data._recent_days) ? data._recent_days : []
       const scanDay = String(data._day || "")
       if (scanDay === localDay()) {
         todayTotalTokens = Math.max(0, Number(data._today_tokens) || 0)
+        costToday = isFinite(Number(data._cost_today))
+          && Number(data._cost_today) >= 0 ? Number(data._cost_today) : -1
         todayPrompts = Math.max(0, Number(data._today_prompts) || 0)
         todaySessions = Math.max(0, Number(data._today_sessions) || 0)
         latestModel = String(data._model || "")

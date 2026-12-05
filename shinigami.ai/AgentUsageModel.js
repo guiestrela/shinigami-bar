@@ -24,6 +24,25 @@ function isNonNegativeRecordNumber(value) {
     && Math.floor(value) === value && value <= 9007199254740991
 }
 
+function balanceSnapshot(value) {
+  if (!isPlainObject(value)
+      || typeof value.remaining !== "number"
+      || !isFinite(value.remaining) || value.remaining < 0) return null
+  function optionalAmount(key) {
+    return typeof value[key] === "number"
+      && isFinite(value[key]) && value[key] >= 0 ? value[key] : -1
+  }
+  var currency = typeof value.currency === "string"
+    && /^[A-Z]{3}$/.test(value.currency) ? value.currency : "USD"
+  return {
+    remaining: value.remaining,
+    funded: optionalAmount("funded"),
+    spent: optionalAmount("spent"),
+    currency: currency,
+    estimated: value.estimated === true
+  }
+}
+
 function validOptionalString(record, key) {
   return record[key] === undefined || typeof record[key] === "string"
 }
@@ -81,7 +100,7 @@ function hasDisplayData(record, limits) {
     || nonNegativeNumber(record.totalSessions) > 0
     || nonNegativeNumber(record.activeDays) > 0
     || (Array.isArray(record.accounts) && record.accounts.length > 0)
-    || isPlainObject(record.balance)
+    || balanceSnapshot(record.balance) !== null
     || (record.ready === true && boundedString(record.tierLabel, "") !== "")
 }
 
@@ -144,6 +163,7 @@ function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
     return null
   }
   if (!record.ready) limits = []
+  var balance = balanceSnapshot(record.balance)
 
   var primary = limits.length > 0 ? limits[0] : null
   var secondary = limits.length > 1 ? limits[1] : null
@@ -172,6 +192,7 @@ function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
     activeDays: nonNegativeNumber(record.activeDays),
     windowTokens: 0,
     hourlyTokens: 0,
+    balance: balance,
     // The service formats modelUsage separately as all-time aggregates.
     models: [],
     tierLabel: boundedString(record.tierLabel, ""),

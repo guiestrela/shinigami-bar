@@ -21,6 +21,18 @@ ShinigamiPanel {
   readonly property var balance: provider && provider.balance
     && typeof provider.balance.remaining === "number" && isFinite(provider.balance.remaining)
     && provider.balance.remaining >= 0 ? provider.balance : null
+  readonly property bool spendTodayAvailable: provider
+    && typeof provider.costToday === "number"
+    && isFinite(provider.costToday) && provider.costToday >= 0
+  readonly property bool spend5hAvailable: provider
+    && typeof provider.cost5h === "number"
+    && isFinite(provider.cost5h) && provider.cost5h >= 0
+  readonly property bool spend7dAvailable: provider
+    && typeof provider.cost7d === "number"
+    && isFinite(provider.cost7d) && provider.cost7d >= 0
+  readonly property bool codexSpendUnavailable: provider
+    && String(provider.providerId || "") === "codex"
+    && !spendTodayAvailable && !balance
   readonly property real balanceRatio: balance && typeof balance.funded === "number"
     && isFinite(balance.funded) && balance.funded > 0 ? Math.min(1, balance.remaining / balance.funded) : -1
   readonly property string balanceDetail: balanceRatio >= 0 && typeof balance.spent === "number"
@@ -115,7 +127,8 @@ ShinigamiPanel {
   }
 
   function money(value) {
-    const currency = String(balance ? balance.currency || "USD" : "USD")
+    const currency = String(balance ? balance.currency || "USD"
+      : provider ? provider.costCurrency || "USD" : "USD")
     return ({USD: "$", EUR: "€", GBP: "£"}[currency] || currency + " ") + Number(value).toFixed(2)
   }
 
@@ -373,6 +386,27 @@ ShinigamiPanel {
           }
         }
         DetailRow { visible: panel.balanceDetail !== ""; label: ""; value: panel.balanceDetail; wrapValue: true }
+        DetailRow {
+          visible: panel.spendTodayAvailable
+          label: "Spend today"
+          value: panel.provider ? panel.money(panel.provider.costToday) : ""
+        }
+        DetailRow {
+          visible: panel.spend5hAvailable
+          label: "Spend · 5h"
+          value: panel.provider ? panel.money(panel.provider.cost5h) : ""
+        }
+        DetailRow {
+          visible: panel.spend7dAvailable
+          label: "Spend · 7d"
+          value: panel.provider ? panel.money(panel.provider.cost7d) : ""
+        }
+        DetailRow {
+          visible: panel.codexSpendUnavailable
+          label: "Spend"
+          value: "Not provided by Codex usage data"
+          wrapValue: true
+        }
         DetailRow { visible: panel.limitWindows.length > 0; label: "LIMITS"; value: ""; textSize: Commons.Style.font.caption }
         Repeater {
           model: panel.limitWindows
@@ -607,7 +641,10 @@ ShinigamiPanel {
       anchors.right: parent.right
       anchors.rightMargin: modelRow.daily ? 0 : Commons.Style.space(8)
       anchors.verticalCenter: parent.verticalCenter
-      text: String(modelRow.entry && modelRow.entry.totalLabel || "")
+      text: modelRow.entry && modelRow.entry.costLabel
+        ? String(modelRow.entry.costLabel) + " · "
+          + String(modelRow.entry.totalLabel || "")
+        : String(modelRow.entry && modelRow.entry.totalLabel || "")
       color: panel.controlAccent
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.bodySmall
@@ -639,7 +676,9 @@ ShinigamiPanel {
       panel: panel
       visible: !modelRow.daily && modelHover.containsMouse && text !== ""
       text: modelRow.entry && modelRow.entry.detail !== undefined ? modelRow.entry.detail
-        : "I " + String(modelRow.entry && modelRow.entry.inputLabel || "0")
+        : (modelRow.entry && modelRow.entry.costLabel
+          ? "Cost " + String(modelRow.entry.costLabel) + "  ·  " : "")
+        + "I " + String(modelRow.entry && modelRow.entry.inputLabel || "0")
         + "  O " + String(modelRow.entry && modelRow.entry.outputLabel || "0")
         + (String(modelRow.entry && modelRow.entry.reasoningLabel || "0") !== "0"
           ? "  R " + String(modelRow.entry.reasoningLabel) : "")
