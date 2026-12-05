@@ -16,6 +16,8 @@ Item {
   property int padding: 0
   property real contentWidth: 0
   property real contentHeight: 0
+  readonly property real availableCardHeight: 480
+  readonly property real verticalContentInset: padding * 2
   readonly property string shellStyle: "shinigami"
   readonly property string popoutScreenName: ""
   readonly property color renderedSurfaceColor: "#181818"

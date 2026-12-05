@@ -64,7 +64,7 @@ expected = {
     "shinigami.network/NetworkPanel.qml": "c678e7f266f8a3570e78f7ee268fd0f77ddec4594d829035449dda05dfcb059c",
     "shinigami.power-profile/PowerProfilePanel.qml": "d5eb22facbb2d5628ab70519e3c85abc800485795f83c1ac0e6e65862e8e6f77",
     "shinigami.status/NotificationPanel.qml": "7cf613c857a6d693627f04818cab0e531db0cf7d0b297dd164a5ed91328e5028",
-    "shinigami.status/TrayAppMenuPanel.qml": "a598a319bb1f0026dc04818eb4d38efb4c707118e3cb57b4521b3a37547e0ca2",
+    "shinigami.status/TrayAppMenuPanel.qml": "b2e4e53edfd411f2c449f14738c2d2b18baf4a9f17ba4f0e40e8ac536e6b681a",
     "shinigami.status/TrayDrawerPanel.qml": "cacc5af5542ffa68b1e7c4badb6c6eaa6bf107b5e712f7f70d5d478e5b515005",
     "shinigami.storage/StoragePanel.qml": "d2be53979ea4b18ccaeb4793d003dd5283912520e773abea3ac3fa4d320806ea",
     "shinigami.temperature/TemperaturePanel.qml": "ee26d2599a5f16fcbed31782866debc516aaae62e6f98b97383e037c8d4ef867",

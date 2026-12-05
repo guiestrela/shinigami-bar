@@ -228,11 +228,27 @@ rg -q 'radius: panel\.controlRadius' "$tray_menu" \
 for submenu_contract in 'id: rootMenuOpener' \
   'menu: panel.open ? panel.rootMenu : null' \
   'id: submenuOpener' 'entry.updateLayout()' \
-  'Math.max(menuColumn.implicitHeight, rootMenuImplicitHeight)' \
+  'contentHeight: fittedContentHeight(menuColumn.implicitHeight)' \
   'panel.pushSubmenu(menuEntry.modelData)' 'panel.popSubmenu()'; do
   rg -Fq "$submenu_contract" "$tray_menu" \
     || fail "tray app menu lost current Quickshell submenu lifecycle: $submenu_contract"
 done
+for scroll_contract in 'height: panel.menuViewportHeight' \
+  'contentHeight: menuEntries.implicitHeight' \
+  'clip: true' 'boundsBehavior: Flickable.StopAtBounds' \
+  'flickableDirection: Flickable.VerticalFlick' \
+  'component TrayScrollBar: Item {' 'flickable: menuFlick' \
+  'flickable.contentHeight > flickable.height + 0.5' \
+  'flickable.contentY = ratio * contentRange' \
+  'function scrollMenu(direction)' \
+  'onMoveRequested: function(dx, dy)'; do
+  rg -Fq "$scroll_contract" "$tray_menu" \
+    || fail "tray app menu lost its long-list scroll contract: $scroll_contract"
+done
+flick_line=$(rg -n '^        Flickable \{' "$tray_menu" | cut -d: -f1)
+repeater_line=$(rg -n '^            Repeater \{' "$tray_menu" | cut -d: -f1)
+[[ -n $flick_line && -n $repeater_line && $repeater_line -gt $flick_line ]] \
+  || fail "tray app menu rows are not contained by the scroll viewport"
 if rg -q 'entry\.sendOpened\(\)|current\.sendClosed\(\)' "$tray_menu"; then
   fail "tray app menu duplicates QsMenuOpener lifecycle events"
 fi

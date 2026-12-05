@@ -19,10 +19,22 @@ ShinigamiPanel {
     ? menuStack[menuStack.length - 1] : null
   readonly property var currentMenuChildren: menuStack.length > 1
     ? submenuOpener.children : rootMenuOpener.children
-  property real rootMenuImplicitHeight: 0
   readonly property string appName: ownerWidget
     && typeof ownerWidget.trayItemName === "function"
       ? ownerWidget.trayItemName(trayItem) : "App Menu"
+  readonly property real menuChromeHeight: {
+    const submenuOpen = menuStack.length > 1
+    return menuHeader.height + menuDivider.height + backRow.height
+      + backDivider.height + menuColumn.spacing * (submenuOpen ? 4 : 2)
+  }
+  readonly property real menuViewportHeight: {
+    const desired = Math.max(0, Number(menuEntries.implicitHeight) || 0)
+    if (panel.availableCardHeight <= 0) return desired
+    const available = Math.max(0,
+      panel.availableCardHeight - panel.verticalContentInset
+        - menuChromeHeight)
+    return Math.min(desired, available)
+  }
 
   // Share the drawer's popout owner. A separate owner makes the coordinator
   // close the status group while this menu is still opening.
@@ -31,11 +43,9 @@ ShinigamiPanel {
   focusTarget: keyCatcher
   padding: Commons.Style.space(8)
   contentWidth: fittedContentWidth(Commons.Style.space(220))
-  contentHeight: fittedContentHeight(
-    Math.max(menuColumn.implicitHeight, rootMenuImplicitHeight))
+  contentHeight: fittedContentHeight(menuColumn.implicitHeight)
 
   function resetMenuStack() {
-    rootMenuImplicitHeight = 0
     menuStack = open && rootMenu ? [rootMenu] : []
   }
 
@@ -62,6 +72,14 @@ ShinigamiPanel {
 
   function closeSubmenus() {
     menuStack = []
+  }
+
+  function scrollMenu(direction) {
+    const maxContentY = Math.max(0,
+      menuFlick.contentHeight - menuFlick.height)
+    const rowStep = Commons.Style.space(26) * 3
+    menuFlick.contentY = Math.max(0, Math.min(maxContentY,
+      menuFlick.contentY + direction * rowStep))
   }
 
   function stripMnemonic(value) {
@@ -94,17 +112,17 @@ ShinigamiPanel {
     id: keyCatcher
     anchors.fill: parent
     onCloseRequested: panel.closeMenu()
+    onMoveRequested: function(dx, dy) {
+      if (dx === 0) panel.scrollMenu(dy)
+    }
 
     Column {
       id: menuColumn
       width: parent.width
       spacing: Commons.Style.space(1)
-      onImplicitHeightChanged: {
-        if (panel.menuStack.length <= 1)
-          panel.rootMenuImplicitHeight = implicitHeight
-      }
 
       Item {
+        id: menuHeader
         width: parent.width
         height: Commons.Style.space(28)
 
@@ -175,12 +193,14 @@ ShinigamiPanel {
       }
 
       Rectangle {
+        id: menuDivider
         width: parent.width
         height: 1
         color: panel.dividerColor
       }
 
       Rectangle {
+        id: backRow
         visible: panel.menuStack.length > 1
         width: parent.width
         height: visible ? Commons.Style.space(24) : 0
@@ -210,116 +230,236 @@ ShinigamiPanel {
       }
 
       Rectangle {
+        id: backDivider
         visible: panel.menuStack.length > 1
         width: parent.width
         height: visible ? 1 : 0
         color: panel.dividerColor
       }
 
-      Repeater {
-        model: panel.currentMenuChildren
+      Item {
+        id: menuViewport
+        width: parent.width
+        height: panel.menuViewportHeight
 
-        delegate: Item {
-          id: menuEntry
-          required property var modelData
+        Flickable {
+          id: menuFlick
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.rightMargin: menuScroll.visible ? Commons.Style.space(9) : 0
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          contentWidth: width
+          contentHeight: menuEntries.implicitHeight
+          clip: true
+          boundsBehavior: Flickable.StopAtBounds
+          flickableDirection: Flickable.VerticalFlick
 
-          width: menuColumn.width
-          height: modelData.isSeparator
-            ? Commons.Style.space(7) : Commons.Style.space(26)
+          Column {
+            id: menuEntries
+            width: menuFlick.width
+            spacing: Commons.Style.space(1)
 
-          Rectangle {
-            visible: menuEntry.modelData.isSeparator
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            height: 1
-            color: panel.dividerColor
-          }
+            Repeater {
+              model: panel.currentMenuChildren
 
-          Rectangle {
-            visible: !menuEntry.modelData.isSeparator
-            anchors.fill: parent
-            radius: panel.controlRadius
-            color: entryMouse.containsMouse && menuEntry.modelData.enabled
-              ? panel.controlActiveFillColor : "transparent"
-            Behavior on color { ColorAnimation { duration: 100 } }
+              delegate: Item {
+                id: menuEntry
+                required property var modelData
 
-            Text {
-              id: checkMark
-              anchors.left: parent.left
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.verticalCenter: parent.verticalCenter
-              width: Commons.Style.space(12)
-              text: menuEntry.modelData.checkState === Qt.Checked ? "\u2713" : ""
-              color: panel.controlAccent
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.bodySmall
-              renderType: Text.NativeRendering
-            }
+                width: menuEntries.width
+                height: modelData.isSeparator
+                  ? Commons.Style.space(7) : Commons.Style.space(26)
 
-            Image {
-              id: entryIcon
-              anchors.left: checkMark.right
-              anchors.leftMargin: Commons.Style.space(2)
-              anchors.verticalCenter: parent.verticalCenter
-              visible: String(menuEntry.modelData.icon || "") !== ""
-              source: String(menuEntry.modelData.icon || "")
-              sourceSize.width: Commons.Style.space(14)
-              sourceSize.height: Commons.Style.space(14)
-              width: visible ? Commons.Style.space(14) : 0
-              height: Commons.Style.space(14)
-              fillMode: Image.PreserveAspectFit
-              smooth: true
-            }
+                Rectangle {
+                  visible: menuEntry.modelData.isSeparator
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: parent.width
+                  height: 1
+                  color: panel.dividerColor
+                }
 
-            Text {
-              anchors.left: entryIcon.right
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.right: submenuArrow.left
-              anchors.rightMargin: Commons.Style.space(4)
-              anchors.verticalCenter: parent.verticalCenter
-              text: panel.stripMnemonic(menuEntry.modelData.text)
-              color: menuEntry.modelData.enabled
-                ? panel.controlForeground
-                : Commons.Util.alpha(panel.controlForeground, 0.35)
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.bodySmall
-              elide: Text.ElideRight
-              renderType: Text.NativeRendering
-            }
+                Rectangle {
+                  visible: !menuEntry.modelData.isSeparator
+                  anchors.fill: parent
+                  radius: panel.controlRadius
+                  color: entryMouse.containsMouse && menuEntry.modelData.enabled
+                    ? panel.controlActiveFillColor : "transparent"
+                  Behavior on color { ColorAnimation { duration: 100 } }
 
-            Text {
-              id: submenuArrow
-              anchors.right: parent.right
-              anchors.rightMargin: Commons.Style.space(8)
-              anchors.verticalCenter: parent.verticalCenter
-              visible: menuEntry.modelData.hasChildren
-              text: "\u203a"
-              color: panel.controlMutedHigh
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.heading
-              renderType: Text.NativeRendering
-            }
+                  Text {
+                    id: checkMark
+                    anchors.left: parent.left
+                    anchors.leftMargin: Commons.Style.space(6)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Commons.Style.space(12)
+                    text: menuEntry.modelData.checkState === Qt.Checked ? "\u2713" : ""
+                    color: panel.controlAccent
+                    font.family: panel.bar ? panel.bar.fontFamily
+                      : Commons.Style.font.family
+                    font.pixelSize: Commons.Style.font.bodySmall
+                    renderType: Text.NativeRendering
+                  }
 
-            MouseArea {
-              id: entryMouse
-              anchors.fill: parent
-              enabled: menuEntry.modelData.enabled
-              hoverEnabled: true
-              cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-              onClicked: {
-                if (menuEntry.modelData.hasChildren) {
-                  panel.pushSubmenu(menuEntry.modelData)
-                } else {
-                  menuEntry.modelData.triggered()
-                  panel.closeMenu()
+                  Image {
+                    id: entryIcon
+                    anchors.left: checkMark.right
+                    anchors.leftMargin: Commons.Style.space(2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: String(menuEntry.modelData.icon || "") !== ""
+                    source: String(menuEntry.modelData.icon || "")
+                    sourceSize.width: Commons.Style.space(14)
+                    sourceSize.height: Commons.Style.space(14)
+                    width: visible ? Commons.Style.space(14) : 0
+                    height: Commons.Style.space(14)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                  }
+
+                  Text {
+                    anchors.left: entryIcon.right
+                    anchors.leftMargin: Commons.Style.space(6)
+                    anchors.right: submenuArrow.left
+                    anchors.rightMargin: Commons.Style.space(4)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: panel.stripMnemonic(menuEntry.modelData.text)
+                    color: menuEntry.modelData.enabled
+                      ? panel.controlForeground
+                      : Commons.Util.alpha(panel.controlForeground, 0.35)
+                    font.family: panel.bar ? panel.bar.fontFamily
+                      : Commons.Style.font.family
+                    font.pixelSize: Commons.Style.font.bodySmall
+                    elide: Text.ElideRight
+                    renderType: Text.NativeRendering
+                  }
+
+                  Text {
+                    id: submenuArrow
+                    anchors.right: parent.right
+                    anchors.rightMargin: Commons.Style.space(8)
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: menuEntry.modelData.hasChildren
+                    text: "\u203a"
+                    color: panel.controlMutedHigh
+                    font.family: panel.bar ? panel.bar.fontFamily
+                      : Commons.Style.font.family
+                    font.pixelSize: Commons.Style.font.heading
+                    renderType: Text.NativeRendering
+                  }
+
+                  MouseArea {
+                    id: entryMouse
+                    anchors.fill: parent
+                    enabled: menuEntry.modelData.enabled
+                    hoverEnabled: true
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                      if (menuEntry.modelData.hasChildren) {
+                        panel.pushSubmenu(menuEntry.modelData)
+                      } else {
+                        menuEntry.modelData.triggered()
+                        panel.closeMenu()
+                      }
+                    }
+                  }
                 }
               }
             }
           }
         }
+
+        TrayScrollBar {
+          id: menuScroll
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          anchors.topMargin: Commons.Style.space(2)
+          anchors.bottomMargin: Commons.Style.space(2)
+          flickable: menuFlick
+          foreground: panel.controlMutedHigh
+          accent: panel.controlAccent
+        }
+      }
+    }
+  }
+
+  component TrayScrollBar: Item {
+    id: scrollBar
+
+    required property var flickable
+    property color foreground: panel.controlMutedHigh
+    property color accent: panel.controlAccent
+    property real minimumThumbHeight: Commons.Style.space(18)
+    readonly property bool scrollable: !!flickable
+      && flickable.contentHeight > flickable.height + 0.5
+    readonly property bool engaged: pointer.containsMouse || pointer.pressed
+      || (flickable && flickable.movingVertically)
+
+    function setThumbTop(localTop) {
+      if (!scrollable) return
+      const trackRange = Math.max(1, height - thumb.height)
+      const contentRange = Math.max(
+        0, flickable.contentHeight - flickable.height)
+      const ratio = Math.max(0, Math.min(
+        1, Number(localTop) / trackRange))
+      flickable.contentY = ratio * contentRange
+    }
+
+    function seek(localY) {
+      setThumbTop(Number(localY) - thumb.height / 2)
+    }
+
+    implicitWidth: Commons.Style.space(7)
+    visible: !!flickable && flickable.visible && scrollable
+
+    Rectangle {
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: 1
+      height: parent.height
+      radius: width / 2
+      color: Commons.Util.alpha(scrollBar.foreground, 0.10)
+    }
+
+    Rectangle {
+      id: thumb
+      anchors.horizontalCenter: parent.horizontalCenter
+      width: scrollBar.engaged ? 3 : 2
+      height: Math.min(scrollBar.height, Math.max(scrollBar.minimumThumbHeight,
+        scrollBar.height * Math.min(1, scrollBar.flickable.visibleArea.heightRatio)))
+      y: Math.max(0, Math.min(scrollBar.height - height,
+        scrollBar.flickable.visibleArea.yPosition * scrollBar.height))
+      radius: width / 2
+      color: scrollBar.engaged
+        ? Commons.Util.alpha(scrollBar.accent, 0.82)
+        : Commons.Util.alpha(scrollBar.foreground, 0.38)
+
+      Behavior on width {
+        NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+      }
+      Behavior on color { ColorAnimation { duration: 100 } }
+    }
+
+    MouseArea {
+      id: pointer
+      property real dragOffset: 0
+
+      anchors.fill: parent
+      acceptedButtons: Qt.LeftButton
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onPressed: function(mouse) {
+        const onThumb = mouse.y >= thumb.y
+          && mouse.y <= thumb.y + thumb.height
+        if (onThumb) {
+          dragOffset = mouse.y - thumb.y
+        } else {
+          scrollBar.seek(mouse.y)
+          dragOffset = thumb.height / 2
+        }
+        mouse.accepted = true
+      }
+      onPositionChanged: function(mouse) {
+        if (pressed) scrollBar.setThumbTop(mouse.y - dragOffset)
       }
     }
   }
