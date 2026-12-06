@@ -1169,6 +1169,14 @@ class LifecycleAdmissionTests(unittest.TestCase):
             suite_version="1.0.1",
         )
 
+    def test_exact_362f41e_source_predecessor_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-1.0.1-362f41e",
+            "362f41e66815409aa9f01714212faf2779dc5044",
+            "5f3a5f791af86a4c4c22de7722906fa5db2762c8f94d67656092fc7c91e25a5c",
+            suite_version="1.0.1",
+        )
+
     def test_exact_3ff6d0d_source_predecessor_is_admitted(self) -> None:
         self.assert_source_predecessor_admitted(
             "source-0.0.1-3ff6d0d",
