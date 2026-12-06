@@ -1709,8 +1709,11 @@ Item {
   // Anything that changes which images belong in which pool. Debounced into
   // one rebuild: editing a folder field emits a change per keystroke, and a
   // single panel action can write several keys in a row.
+  // `displayConfig` is replaced by the host whenever any plugin writes
+  // shell.json. React only to its serialized contents above; reacting to the
+  // object reference here would rescan wallpaper folders after unrelated
+  // plugin settings changes.
   onDisplayConfigKeyChanged: { pinnedPoolFresh = false; configReload.restart() }
-  onPerDisplayConfigChanged: { pinnedPoolFresh = false; configReload.restart() }
   onFolderChanged: { pinnedPoolFresh = false; configReload.restart() }
   onPerDisplayChanged: if (hasFolder()) shuffle(false)
 

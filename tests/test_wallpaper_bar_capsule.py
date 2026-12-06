@@ -6,6 +6,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_unrelated_plugin_config_replacement_does_not_rescan_wallpapers(self):
+        background = (ROOT / "shinigami.wallpaper-manager/Background.qml").read_text()
+
+        # The host replaces shell.barConfig and nested objects on every write.
+        # Rescans must follow the serialized wallpaper config, not object
+        # identity, or edits in other plugins restart the folder scan.
+        self.assertIn(
+            "readonly property string displayConfigKey: JSON.stringify(displayConfig)",
+            background,
+        )
+        self.assertIn(
+            "onDisplayConfigKeyChanged: { pinnedPoolFresh = false; configReload.restart() }",
+            background,
+        )
+        self.assertNotIn("onPerDisplayConfigChanged:", background)
+
     def test_wallpaper_bar_owns_one_v1_pill_like_its_neighbor_widgets(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
         quick_access = (ROOT / "shinigami.quick-access/BarWidget.qml").read_text()
