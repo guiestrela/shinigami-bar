@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import stat
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -43,6 +44,29 @@ class UpdateStatusFileTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.environment.stop()
         self.temp.cleanup()
+
+    def test_suite_command_returns_bounded_preflight_diagnostic(self) -> None:
+        result = subprocess.CompletedProcess(
+            args=[], returncode=1, stdout="fallback output", stderr="Rejected: host inventory drift\n"
+        )
+        with patch.object(UPDATER.subprocess, "run", return_value=result):
+            succeeded, diagnostic = UPDATER.suite_command(
+                REPOSITORY, "update", "--dry-run", timeout=180
+            )
+        self.assertFalse(succeeded)
+        self.assertEqual(diagnostic, "Rejected: host inventory drift")
+
+    def test_suite_command_diagnostic_is_bounded_and_printable(self) -> None:
+        result = subprocess.CompletedProcess(
+            args=[], returncode=1, stdout="", stderr="x" * 190 + "\x1b[31msecret"
+        )
+        with patch.object(UPDATER.subprocess, "run", return_value=result):
+            succeeded, diagnostic = UPDATER.suite_command(
+                REPOSITORY, "update", "--dry-run", timeout=180
+            )
+        self.assertFalse(succeeded)
+        self.assertEqual(len(diagnostic), 180)
+        self.assertTrue(diagnostic.isprintable())
 
     def test_status_path_is_bound_to_the_user_runtime_directory(self) -> None:
         self.assertEqual(UPDATER.update_status_path(), self.status)

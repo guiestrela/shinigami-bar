@@ -178,7 +178,7 @@ def git(root: Path, arguments: list[str], timeout: float = 30) -> str:
     return result.stdout.strip()
 
 
-def suite_command(root: Path, *arguments: str, timeout: float) -> bool:
+def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, str]:
     command = root / "scripts/shinigami-suite"
     if not command.is_file() or command.is_symlink():
         raise UpdateError("The Shinigami suite updater is missing from this checkout.")
@@ -196,7 +196,14 @@ def suite_command(root: Path, *arguments: str, timeout: float) -> bool:
         raise UpdateError("The Shinigami suite updater timed out.") from error
     except OSError as error:
         raise UpdateError("The Shinigami suite updater could not be started.") from error
-    return result.returncode == 0
+    diagnostic = " ".join((result.stderr or result.stdout or "").split())
+    # The status is rendered in the control-center UI; keep it bounded and free
+    # of terminal control characters while preserving the useful preflight cause.
+    diagnostic = "".join(
+        character for character in diagnostic
+        if character.isprintable() and character not in "\x1b"
+    )[:180]
+    return result.returncode == 0, diagnostic
 
 
 def installed_identity_matches(state: dict[str, Any], contract: dict[str, Any]) -> bool:
@@ -303,9 +310,17 @@ def run() -> tuple[str, str]:
         if git(root, ["rev-parse", "HEAD"]) == original:
             raise UpdateError("The Git checkout did not advance; no plugin update was applied.")
 
-    if not suite_command(root, "update", "--dry-run", timeout=180):
-        raise UpdateError("Git is current, but the suite rejected this update. The installed plugins were left unchanged.")
-    if not suite_command(root, "update", "--yes", timeout=900):
+    dry_run_ok, dry_run_diagnostic = suite_command(
+        root, "update", "--dry-run", timeout=180
+    )
+    if not dry_run_ok:
+        detail = f" Details: {dry_run_diagnostic}" if dry_run_diagnostic else ""
+        raise UpdateError(
+            "Git is current, but the suite rejected this update. "
+            f"The installed plugins were left unchanged.{detail}"
+        )
+    update_ok, _ = suite_command(root, "update", "--yes", timeout=900)
+    if not update_ok:
         raise UpdateError("The source checkout advanced, but the suite update did not finish. Retry Update bar; the suite updater protects installed plugins transactionally.")
     return "updated", "Shinigami bar and managed plugins were updated successfully."
 
