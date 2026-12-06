@@ -114,140 +114,147 @@ Item {
     }
   }
 
-  Shape {
+  // Only the current style and edge should instantiate their animated paths.
+  Loader {
+    id: topCompactFill
     anchors.fill: parent
-    visible: (root.shellStyle === "full" || root.shellStyle === "fit")
+    active: (root.shellStyle === "full" || root.shellStyle === "fit")
       && root.atTop
-    antialiasing: true
-    preferredRendererType: Shape.CurveRenderer
+    sourceComponent: Shape {
+      antialiasing: true
+      preferredRendererType: Shape.CurveRenderer
 
-    ShapePath {
-      id: topCompactPath
-      readonly property real r: root.shellStyle === "fit"
-        ? root.cornerRadius : 0
-      strokeColor: "transparent"
-      strokeWidth: 0
-      fillColor: root.bar.background
-      capStyle: ShapePath.FlatCap
-      joinStyle: ShapePath.RoundJoin
-      startX: topCompactPath.r
-      startY: 0
-      PathLine { x: root.width - topCompactPath.r; y: 0 }
-      PathQuad {
-        x: root.width
-        y: topCompactPath.r
-        controlX: root.width
-        controlY: 0
-      }
-      PathLine { x: root.width; y: root.height - topCompactPath.r }
-      PathQuad {
-        x: root.width - topCompactPath.r
-        y: root.height
-        controlX: root.width
-        controlY: root.height
-      }
-      PathLine {
-        x: root.connectedCenterX + root.connectedCurveHalfWidth
-        y: root.height
-      }
-      PathCubic {
-        x: root.connectedCenterX
-        y: root.connectedInnerY
-        control1X: root.connectedCenterX + root.connectedTangentControl
-        control1Y: root.height
-        control2X: root.connectedCenterX + root.connectedTipControl
-        control2Y: root.connectedInnerY
-      }
-      PathCubic {
-        x: root.connectedCenterX - root.connectedCurveHalfWidth
-        y: root.height
-        control1X: root.connectedCenterX - root.connectedTipControl
-        control1Y: root.connectedInnerY
-        control2X: root.connectedCenterX - root.connectedTangentControl
-        control2Y: root.height
-      }
-      PathLine { x: topCompactPath.r; y: root.height }
-      PathQuad {
-        x: 0
-        y: root.height - topCompactPath.r
-        controlX: 0
-        controlY: root.height
-      }
-      PathLine { x: 0; y: topCompactPath.r }
-      PathQuad {
-        x: topCompactPath.r
-        y: 0
-        controlX: 0
-        controlY: 0
+      ShapePath {
+        id: topCompactPath
+        readonly property real r: root.shellStyle === "fit"
+          ? root.cornerRadius : 0
+        strokeColor: "transparent"
+        strokeWidth: 0
+        fillColor: root.bar.background
+        capStyle: ShapePath.FlatCap
+        joinStyle: ShapePath.RoundJoin
+        startX: topCompactPath.r
+        startY: 0
+        PathLine { x: root.width - topCompactPath.r; y: 0 }
+        PathQuad {
+          x: root.width
+          y: topCompactPath.r
+          controlX: root.width
+          controlY: 0
+        }
+        PathLine { x: root.width; y: root.height - topCompactPath.r }
+        PathQuad {
+          x: root.width - topCompactPath.r
+          y: root.height
+          controlX: root.width
+          controlY: root.height
+        }
+        PathLine {
+          x: root.connectedCenterX + root.connectedCurveHalfWidth
+          y: root.height
+        }
+        PathCubic {
+          x: root.connectedCenterX
+          y: root.connectedInnerY
+          control1X: root.connectedCenterX + root.connectedTangentControl
+          control1Y: root.height
+          control2X: root.connectedCenterX + root.connectedTipControl
+          control2Y: root.connectedInnerY
+        }
+        PathCubic {
+          x: root.connectedCenterX - root.connectedCurveHalfWidth
+          y: root.height
+          control1X: root.connectedCenterX - root.connectedTipControl
+          control1Y: root.connectedInnerY
+          control2X: root.connectedCenterX - root.connectedTangentControl
+          control2Y: root.height
+        }
+        PathLine { x: topCompactPath.r; y: root.height }
+        PathQuad {
+          x: 0
+          y: root.height - topCompactPath.r
+          controlX: 0
+          controlY: root.height
+        }
+        PathLine { x: 0; y: topCompactPath.r }
+        PathQuad {
+          x: topCompactPath.r
+          y: 0
+          controlX: 0
+          controlY: 0
+        }
       }
     }
   }
 
-  Shape {
+  Loader {
+    id: bottomCompactFill
     anchors.fill: parent
-    visible: (root.shellStyle === "full" || root.shellStyle === "fit")
+    active: (root.shellStyle === "full" || root.shellStyle === "fit")
       && !root.atTop
-    antialiasing: true
-    preferredRendererType: Shape.CurveRenderer
+    sourceComponent: Shape {
+      antialiasing: true
+      preferredRendererType: Shape.CurveRenderer
 
-    ShapePath {
-      id: bottomCompactPath
-      readonly property real r: root.shellStyle === "fit"
-        ? root.cornerRadius : 0
-      strokeColor: "transparent"
-      strokeWidth: 0
-      fillColor: root.bar.background
-      capStyle: ShapePath.FlatCap
-      joinStyle: ShapePath.RoundJoin
-      startX: bottomCompactPath.r
-      startY: 0
-      PathLine {
-        x: root.connectedCenterX - root.connectedCurveHalfWidth
-        y: 0
-      }
-      PathCubic {
-        x: root.connectedCenterX
-        y: root.connectedInnerY
-        control1X: root.connectedCenterX - root.connectedTangentControl
-        control1Y: 0
-        control2X: root.connectedCenterX - root.connectedTipControl
-        control2Y: root.connectedInnerY
-      }
-      PathCubic {
-        x: root.connectedCenterX + root.connectedCurveHalfWidth
-        y: 0
-        control1X: root.connectedCenterX + root.connectedTipControl
-        control1Y: root.connectedInnerY
-        control2X: root.connectedCenterX + root.connectedTangentControl
-        control2Y: 0
-      }
-      PathLine { x: root.width - bottomCompactPath.r; y: 0 }
-      PathQuad {
-        x: root.width
-        y: bottomCompactPath.r
-        controlX: root.width
-        controlY: 0
-      }
-      PathLine { x: root.width; y: root.height - bottomCompactPath.r }
-      PathQuad {
-        x: root.width - bottomCompactPath.r
-        y: root.height
-        controlX: root.width
-        controlY: root.height
-      }
-      PathLine { x: bottomCompactPath.r; y: root.height }
-      PathQuad {
-        x: 0
-        y: root.height - bottomCompactPath.r
-        controlX: 0
-        controlY: root.height
-      }
-      PathLine { x: 0; y: bottomCompactPath.r }
-      PathQuad {
-        x: bottomCompactPath.r
-        y: 0
-        controlX: 0
-        controlY: 0
+      ShapePath {
+        id: bottomCompactPath
+        readonly property real r: root.shellStyle === "fit"
+          ? root.cornerRadius : 0
+        strokeColor: "transparent"
+        strokeWidth: 0
+        fillColor: root.bar.background
+        capStyle: ShapePath.FlatCap
+        joinStyle: ShapePath.RoundJoin
+        startX: bottomCompactPath.r
+        startY: 0
+        PathLine {
+          x: root.connectedCenterX - root.connectedCurveHalfWidth
+          y: 0
+        }
+        PathCubic {
+          x: root.connectedCenterX
+          y: root.connectedInnerY
+          control1X: root.connectedCenterX - root.connectedTangentControl
+          control1Y: 0
+          control2X: root.connectedCenterX - root.connectedTipControl
+          control2Y: root.connectedInnerY
+        }
+        PathCubic {
+          x: root.connectedCenterX + root.connectedCurveHalfWidth
+          y: 0
+          control1X: root.connectedCenterX + root.connectedTipControl
+          control1Y: root.connectedInnerY
+          control2X: root.connectedCenterX + root.connectedTangentControl
+          control2Y: 0
+        }
+        PathLine { x: root.width - bottomCompactPath.r; y: 0 }
+        PathQuad {
+          x: root.width
+          y: bottomCompactPath.r
+          controlX: root.width
+          controlY: 0
+        }
+        PathLine { x: root.width; y: root.height - bottomCompactPath.r }
+        PathQuad {
+          x: root.width - bottomCompactPath.r
+          y: root.height
+          controlX: root.width
+          controlY: root.height
+        }
+        PathLine { x: bottomCompactPath.r; y: root.height }
+        PathQuad {
+          x: 0
+          y: root.height - bottomCompactPath.r
+          controlX: 0
+          controlY: root.height
+        }
+        PathLine { x: 0; y: bottomCompactPath.r }
+        PathQuad {
+          x: bottomCompactPath.r
+          y: 0
+          controlX: 0
+          controlY: 0
+        }
       }
     }
   }
@@ -315,104 +322,110 @@ Item {
     }
   }
 
-  Shape {
+  Loader {
+    id: topDockFill
     anchors.fill: parent
-    visible: root.shellStyle === "dock" && root.atTop
-    antialiasing: true
-    preferredRendererType: Shape.CurveRenderer
+    active: root.shellStyle === "dock" && root.atTop
+    sourceComponent: Shape {
+      antialiasing: true
+      preferredRendererType: Shape.CurveRenderer
 
-    ShapePath {
-      strokeColor: "transparent"
-      strokeWidth: 0
-      fillColor: root.bar.background
-      startX: 0
-      startY: 0
-      PathLine { x: root.width; y: 0 }
-      PathLine { x: root.width; y: root.height - root.cornerRadius }
-      PathQuad {
-        x: root.width - root.cornerRadius
-        y: root.height
-        controlX: root.width
-        controlY: root.height
+      ShapePath {
+        strokeColor: "transparent"
+        strokeWidth: 0
+        fillColor: root.bar.background
+        startX: 0
+        startY: 0
+        PathLine { x: root.width; y: 0 }
+        PathLine { x: root.width; y: root.height - root.cornerRadius }
+        PathQuad {
+          x: root.width - root.cornerRadius
+          y: root.height
+          controlX: root.width
+          controlY: root.height
+        }
+        PathLine {
+          x: root.connectedCenterX + root.connectedCurveHalfWidth
+          y: root.height
+        }
+        PathCubic {
+          x: root.connectedCenterX
+          y: root.connectedInnerY
+          control1X: root.connectedCenterX + root.connectedTangentControl
+          control1Y: root.height
+          control2X: root.connectedCenterX + root.connectedTipControl
+          control2Y: root.connectedInnerY
+        }
+        PathCubic {
+          x: root.connectedCenterX - root.connectedCurveHalfWidth
+          y: root.height
+          control1X: root.connectedCenterX - root.connectedTipControl
+          control1Y: root.connectedInnerY
+          control2X: root.connectedCenterX - root.connectedTangentControl
+          control2Y: root.height
+        }
+        PathLine { x: root.cornerRadius; y: root.height }
+        PathQuad {
+          x: 0
+          y: root.height - root.cornerRadius
+          controlX: 0
+          controlY: root.height
+        }
+        PathLine { x: 0; y: 0 }
       }
-      PathLine {
-        x: root.connectedCenterX + root.connectedCurveHalfWidth
-        y: root.height
-      }
-      PathCubic {
-        x: root.connectedCenterX
-        y: root.connectedInnerY
-        control1X: root.connectedCenterX + root.connectedTangentControl
-        control1Y: root.height
-        control2X: root.connectedCenterX + root.connectedTipControl
-        control2Y: root.connectedInnerY
-      }
-      PathCubic {
-        x: root.connectedCenterX - root.connectedCurveHalfWidth
-        y: root.height
-        control1X: root.connectedCenterX - root.connectedTipControl
-        control1Y: root.connectedInnerY
-        control2X: root.connectedCenterX - root.connectedTangentControl
-        control2Y: root.height
-      }
-      PathLine { x: root.cornerRadius; y: root.height }
-      PathQuad {
-        x: 0
-        y: root.height - root.cornerRadius
-        controlX: 0
-        controlY: root.height
-      }
-      PathLine { x: 0; y: 0 }
     }
   }
 
-  Shape {
+  Loader {
+    id: bottomDockFill
     anchors.fill: parent
-    visible: root.shellStyle === "dock" && !root.atTop
-    antialiasing: true
-    preferredRendererType: Shape.CurveRenderer
+    active: root.shellStyle === "dock" && !root.atTop
+    sourceComponent: Shape {
+      antialiasing: true
+      preferredRendererType: Shape.CurveRenderer
 
-    ShapePath {
-      strokeColor: "transparent"
-      strokeWidth: 0
-      fillColor: root.bar.background
-      startX: root.cornerRadius
-      startY: 0
-      PathLine {
-        x: root.connectedCenterX - root.connectedCurveHalfWidth
-        y: 0
-      }
-      PathCubic {
-        x: root.connectedCenterX
-        y: root.connectedInnerY
-        control1X: root.connectedCenterX - root.connectedTangentControl
-        control1Y: 0
-        control2X: root.connectedCenterX - root.connectedTipControl
-        control2Y: root.connectedInnerY
-      }
-      PathCubic {
-        x: root.connectedCenterX + root.connectedCurveHalfWidth
-        y: 0
-        control1X: root.connectedCenterX + root.connectedTipControl
-        control1Y: root.connectedInnerY
-        control2X: root.connectedCenterX + root.connectedTangentControl
-        control2Y: 0
-      }
-      PathLine { x: root.width - root.cornerRadius; y: 0 }
-      PathQuad {
-        x: root.width
-        y: root.cornerRadius
-        controlX: root.width
-        controlY: 0
-      }
-      PathLine { x: root.width; y: root.height }
-      PathLine { x: 0; y: root.height }
-      PathLine { x: 0; y: root.cornerRadius }
-      PathQuad {
-        x: root.cornerRadius
-        y: 0
-        controlX: 0
-        controlY: 0
+      ShapePath {
+        strokeColor: "transparent"
+        strokeWidth: 0
+        fillColor: root.bar.background
+        startX: root.cornerRadius
+        startY: 0
+        PathLine {
+          x: root.connectedCenterX - root.connectedCurveHalfWidth
+          y: 0
+        }
+        PathCubic {
+          x: root.connectedCenterX
+          y: root.connectedInnerY
+          control1X: root.connectedCenterX - root.connectedTangentControl
+          control1Y: 0
+          control2X: root.connectedCenterX - root.connectedTipControl
+          control2Y: root.connectedInnerY
+        }
+        PathCubic {
+          x: root.connectedCenterX + root.connectedCurveHalfWidth
+          y: 0
+          control1X: root.connectedCenterX + root.connectedTipControl
+          control1Y: root.connectedInnerY
+          control2X: root.connectedCenterX + root.connectedTangentControl
+          control2Y: 0
+        }
+        PathLine { x: root.width - root.cornerRadius; y: 0 }
+        PathQuad {
+          x: root.width
+          y: root.cornerRadius
+          controlX: root.width
+          controlY: 0
+        }
+        PathLine { x: root.width; y: root.height }
+        PathLine { x: 0; y: root.height }
+        PathLine { x: 0; y: root.cornerRadius }
+        PathQuad {
+          x: root.cornerRadius
+          y: 0
+          controlX: 0
+          controlY: 0
+        }
       }
     }
   }

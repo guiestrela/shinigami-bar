@@ -212,7 +212,7 @@ for v2_shadow_contract in \
     || fail "original V2 shell shadow drifted: $v2_shadow_contract"
 done
 for v2_edge_contract in \
-  'visible: (root.shellStyle === "full" || root.shellStyle === "fit")' \
+  'active: (root.shellStyle === "full" || root.shellStyle === "fit")' \
   'id: fitOuterBorder' \
   'visible: root.shellStyle === "fit"' \
   'strokeWidth: root.bar.visualTokens.pillBorderWidth' \
