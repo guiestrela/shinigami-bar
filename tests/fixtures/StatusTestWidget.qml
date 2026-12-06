@@ -36,6 +36,7 @@ Item {
     activate: function() { root.activationCount++ },
     scroll: function(_delta, _horizontal) {}
   }] : []
+  property var pinnedIds: isTray ? ["fixture-pinned"] : []
   property var drawerItems: isTray ? [{
     id: "fixture-drawer",
     icon: "",
@@ -43,6 +44,8 @@ Item {
     activate: function() { root.activationCount++ },
     scroll: function(_delta, _horizontal) {}
   }] : []
+  property var hiddenIds: []
+  property var allItems: pinnedItems.concat(drawerItems)
   property int drawerCount: drawerItems.length
   property int pendingCount: isNotifications ? 3 : 0
   property var notificationService: isNotifications ? ({

@@ -44,31 +44,36 @@ install -m 0644 "$repo_root/tests/fixtures/StatusTestWidget.qml" \
   "$tmpdir/fixtures/"
 
 printf '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><path d="M0 0h8v8H0z"/></svg>\n' >"$tmpdir/fixtures/app.svg"
+
+run_quickshell_smoke() {
+  timeout 8 env -i \
+    HOME="$tmpdir/home" \
+    XDG_CONFIG_HOME="$tmpdir/config" \
+    XDG_CACHE_HOME="$tmpdir/cache" \
+    XDG_DATA_HOME="$tmpdir/data" \
+    XDG_DATA_DIRS="$tmpdir/data" \
+    XDG_STATE_HOME="$tmpdir/state" \
+    XDG_RUNTIME_DIR="$tmpdir/runtime" \
+    TMPDIR="$tmpdir/tmp" \
+    PIPEWIRE_RUNTIME_DIR="$tmpdir/pipewire" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=$tmpdir/runtime/no-session-bus" \
+    DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmpdir/runtime/no-system-bus" \
+    HYPRLAND_INSTANCE_SIGNATURE= \
+    WAYLAND_DISPLAY= \
+    DISPLAY= \
+    PATH=/usr/bin:/bin \
+    LANG=C.UTF-8 \
+    QT_QPA_PLATFORM=offscreen \
+    QT_QPA_PLATFORMTHEME= \
+    QT_QUICK_BACKEND=software \
+    QML_DISABLE_DISK_CACHE=1 \
+    QML_IMPORT_PATH="$omarchy_path/shell" \
+    QML2_IMPORT_PATH="$omarchy_path/shell" \
+    "$quickshell_bin" -p "$tmpdir"
+}
+
 set +e
-output=$(timeout 8 env -i \
-  HOME="$tmpdir/home" \
-  XDG_CONFIG_HOME="$tmpdir/config" \
-  XDG_CACHE_HOME="$tmpdir/cache" \
-  XDG_DATA_HOME="$tmpdir/data" \
-  XDG_DATA_DIRS="$tmpdir/data" \
-  XDG_STATE_HOME="$tmpdir/state" \
-  XDG_RUNTIME_DIR="$tmpdir/runtime" \
-  TMPDIR="$tmpdir/tmp" \
-  PIPEWIRE_RUNTIME_DIR="$tmpdir/pipewire" \
-  DBUS_SESSION_BUS_ADDRESS="unix:path=$tmpdir/runtime/no-session-bus" \
-  DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmpdir/runtime/no-system-bus" \
-  HYPRLAND_INSTANCE_SIGNATURE= \
-  WAYLAND_DISPLAY= \
-  DISPLAY= \
-  PATH=/usr/bin:/bin \
-  LANG=C.UTF-8 \
-  QT_QPA_PLATFORM=offscreen \
-  QT_QPA_PLATFORMTHEME= \
-  QT_QUICK_BACKEND=software \
-  QML_DISABLE_DISK_CACHE=1 \
-  QML_IMPORT_PATH="$omarchy_path/shell" \
-  QML2_IMPORT_PATH="$omarchy_path/shell" \
-  "$quickshell_bin" -p "$tmpdir" 2>&1)
+output=$(run_quickshell_smoke 2>&1)
 rc=$?
 set -e
 
@@ -83,6 +88,24 @@ unexpected_diagnostics=$(grep -E \
   || true)
 [[ -z $unexpected_diagnostics ]] \
   || fail "component smoke emitted an unexpected runtime diagnostic"
+
+install -m 0644 "$repo_root/tests/tray-management-smoke.qml" \
+  "$tmpdir/shell.qml"
+set +e
+output=$(run_quickshell_smoke 2>&1)
+rc=$?
+set -e
+printf '%s\n' "$output"
+[[ $rc -eq 0 ]] || fail "tray management smoke exited $rc"
+grep -F 'tray management smoke passed' <<<"$output" >/dev/null \
+  || fail "tray management smoke success marker missing"
+unexpected_diagnostics=$(grep -E \
+  'WARN|ERROR|CRITICAL|TypeError|ReferenceError|Binding loop|Unable to assign|Cannot assign|Internal error' \
+  <<<"$output" | host_filter_startup_diagnostics \
+  -e 'Module path contains invalid characters for a module name:  "/shinigami.bar/services"' \
+  || true)
+[[ -z $unexpected_diagnostics ]] \
+  || fail "tray management smoke emitted an unexpected runtime diagnostic"
 
 status_widget="$repo_root/shinigami.status/BarWidget.qml"
 status_service="$repo_root/shinigami.status/Service.qml"
@@ -178,6 +201,10 @@ rg -q 'pinnedCount \* Commons\.Style\.space\(18\)' "$tray_view" \
   || fail "pinned tray icons do not match the V1 14px geometry"
 rg -q 'readonly property string drawerTooltipText: totalCount' "$tray_view" \
   || fail "tray drawer tooltip does not retain the current V1 count contract"
+rg -Fq 'readonly property int allItemCount: allItems.length' "$tray_view" \
+  || fail "tray management list does not include pinned and hidden items"
+rg -Fq 'visible: root.allItemCount > 0' "$tray_view" \
+  || fail "tray management drawer disappears when every app is pinned"
 rg -q 'drawerCount > 0 \? " \\u00b7 " \+ drawerCount \+ " hidden" : ""' \
   "$tray_view" \
   || fail "tray drawer tooltip does not retain the current V1 hidden-count suffix"
@@ -207,9 +234,12 @@ done
 rg -U -q 'Connections \{[^}]*target: root\.bar[^}]*onLayoutConfigChanged\(\)[^}]*root\.injectChildren\(\)' \
   "$status_widget" \
   || fail "embedded official widgets do not react to host layout settings"
-for tray_contract in 'text: "Tray Apps"' 'text: "Pin"' \
-  'text: appRow.hasMenu ? "AppMenu" : "No Menu"' \
-  'trayBackend.togglePin' 'trayBackend.openTrayMenu'; do
+for tray_contract in 'text: "Tray Apps"' \
+  'text: appRow.pinned ? "Unpin" : "Pin"' \
+  'text: appRow.hidden ? "Show" : "Hide"' \
+  'model: panel.managedItems' 'trayBackend.allItems' \
+  'trayBackend.togglePin' \
+  'trayBackend.toggleHide' 'trayBackend.openTrayMenu'; do
   rg -Fq "$tray_contract" "$tray_panel" \
     || fail "tray drawer lost V1 presentation/action contract: $tray_contract"
 done

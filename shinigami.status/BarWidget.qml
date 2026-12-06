@@ -369,7 +369,7 @@ Item {
   }
 
   function toggleTrayDrawer() {
-    if (!trayWidget || Number(trayWidget.drawerCount || 0) <= 0) return false
+    if (!trayWidget || trayView.allItemCount <= 0) return false
     if (trayDrawerOpen) {
       closeTrayDrawer()
       return true
@@ -378,7 +378,7 @@ Item {
   }
 
   function openTrayDrawer() {
-    if (!trayWidget || Number(trayWidget.drawerCount || 0) <= 0) return false
+    if (!trayWidget || trayView.allItemCount <= 0) return false
     closeChild(updateWidget)
     closeNotificationPanel()
     closeChild(trayWidget)

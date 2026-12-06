@@ -728,6 +728,11 @@ ShellRoot {
             || statusService.voxtypeHint !== ""
             || statusService.voxtypeActive)
           return root.fail("Voxtype malformed snapshot fallback")
+        status.trayWidget.drawerItems = []
+        if (status.trayView.drawerCount !== 0
+            || status.trayView.allItemCount !== status.trayWidget.pinnedItems.length
+            || status.trayView.allItemCount === 0)
+          return root.fail("pinned-only tray management was not presented")
         status.updateWidget.open()
         if (!status.openTrayDrawer() || !status.trayDrawerOpen
             || status.updateWidget.popupOpen)

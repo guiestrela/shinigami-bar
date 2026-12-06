@@ -11,12 +11,12 @@ ShinigamiPanel {
 
   required property var ownerWidget
   required property var trayBackend
-  readonly property var drawerItems: trayBackend
-    && Array.isArray(trayBackend.drawerItems) ? trayBackend.drawerItems : []
+  readonly property var managedItems: trayBackend
+    && Array.isArray(trayBackend.allItems) ? trayBackend.allItems : []
   readonly property int attentionCount: {
     let count = 0
-    for (let index = 0; index < drawerItems.length; index++) {
-      if (itemNeedsAttention(drawerItems[index])) count++
+    for (let index = 0; index < managedItems.length; index++) {
+      if (itemNeedsAttention(managedItems[index])) count++
     }
     return count
   }
@@ -62,15 +62,33 @@ ShinigamiPanel {
     return !!item && item.status === Status.NeedsAttention
   }
 
-  function itemHasMenu(item) {
-    return !!item && (item.hasMenu === true || item.menu)
-  }
-
   function togglePin(item) {
     const id = item ? String(item.id || "") : ""
     if (!id || !trayBackend || typeof trayBackend.togglePin !== "function")
       return false
     trayBackend.togglePin(id)
+    return true
+  }
+
+  function itemIsPinned(item) {
+    const id = item ? String(item.id || "") : ""
+    return id !== "" && trayBackend
+      && Array.isArray(trayBackend.pinnedIds)
+      && trayBackend.pinnedIds.indexOf(id) !== -1
+  }
+
+  function itemIsHidden(item) {
+    const id = item ? String(item.id || "") : ""
+    return id !== "" && trayBackend
+      && Array.isArray(trayBackend.hiddenIds)
+      && trayBackend.hiddenIds.indexOf(id) !== -1
+  }
+
+  function toggleHide(item) {
+    const id = item ? String(item.id || "") : ""
+    if (!id || !trayBackend || typeof trayBackend.toggleHide !== "function")
+      return false
+    trayBackend.toggleHide(id)
     return true
   }
 
@@ -91,7 +109,7 @@ ShinigamiPanel {
     return true
   }
 
-  onDrawerItemsChanged: if (open && drawerItems.length === 0) closePanel()
+  onManagedItemsChanged: if (open && managedItems.length === 0) closePanel()
 
   Ui.PanelKeyCatcher {
     id: keyCatcher
@@ -125,8 +143,8 @@ ShinigamiPanel {
             ? closeText.left : closeAction.left
           anchors.rightMargin: 12
           anchors.verticalCenter: parent.verticalCenter
-          text: panel.drawerItems.length
-            + (panel.drawerItems.length === 1 ? " APP" : " APPS")
+          text: panel.managedItems.length
+            + (panel.managedItems.length === 1 ? " APP" : " APPS")
             + (panel.attentionCount > 0
               ? "  \u00b7  " + panel.attentionCount + " ATTENTION" : "")
           color: panel.attentionCount > 0
@@ -195,7 +213,7 @@ ShinigamiPanel {
             spacing: 6
 
             Repeater {
-              model: panel.drawerItems
+              model: panel.managedItems
 
               delegate: Item {
                 id: appRow
@@ -206,7 +224,8 @@ ShinigamiPanel {
                   panel.itemDescription(modelData, appName)
                 readonly property bool needsAttention:
                   panel.itemNeedsAttention(modelData)
-                readonly property bool hasMenu: panel.itemHasMenu(modelData)
+                readonly property bool pinned: panel.itemIsPinned(modelData)
+                readonly property bool hidden: panel.itemIsHidden(modelData)
                 readonly property string statusDescription: needsAttention
                   ? "\u26a0 "
                     + (appDescription !== "" ? appDescription : "Needs attention")
@@ -271,10 +290,12 @@ ShinigamiPanel {
                   MouseArea {
                     id: activateMouse
                     anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: function(mouse) {
-                      if (appRow.modelData.onlyMenu === true)
+                      if (mouse.button === Qt.RightButton
+                          || appRow.modelData.onlyMenu === true)
                         panel.openAppMenu(appRow.modelData, appButton, mouse)
                       else
                         panel.activateApp(appRow.modelData)
@@ -298,7 +319,7 @@ ShinigamiPanel {
 
                   Text {
                     anchors.centerIn: parent
-                    text: "Pin"
+                    text: appRow.pinned ? "Unpin" : "Pin"
                     color: pinMouse.containsMouse
                       ? panel.controlAccent : panel.controlForeground
                     font.family: panel.bar ? panel.bar.fontFamily
@@ -317,27 +338,23 @@ ShinigamiPanel {
                 }
 
                 Rectangle {
-                  id: menuButton
+                  id: hideButton
                   anchors.left: pinButton.right
                   anchors.leftMargin: 8
                   anchors.verticalCenter: parent.verticalCenter
                   width: appRow.cellWidth
                   height: parent.height
                   radius: panel.controlRadius
-                  color: !appRow.hasMenu ? "transparent"
-                    : menuMouse.containsMouse
+                  color: hideMouse.containsMouse
                       ? panel.controlHoverFillColor : panel.controlFillColor
-                  border.color: !appRow.hasMenu
-                    ? Commons.Util.alpha(panel.controlForeground, 0.10)
-                    : menuMouse.containsMouse
-                      ? panel.controlHoverBorderColor : panel.controlBorderColor
+                  border.color: hideMouse.containsMouse
+                    ? panel.controlHoverBorderColor : panel.controlBorderColor
                   border.width: panel.controlBorderWidth
-                  opacity: appRow.hasMenu ? 1 : 0.42
 
                   Text {
                     anchors.centerIn: parent
-                    text: appRow.hasMenu ? "AppMenu" : "No Menu"
-                    color: menuMouse.containsMouse && appRow.hasMenu
+                    text: appRow.hidden ? "Show" : "Hide"
+                    color: hideMouse.containsMouse
                       ? panel.controlAccent : panel.controlForeground
                     font.family: panel.bar ? panel.bar.fontFamily
                       : Commons.Style.font.family
@@ -346,14 +363,11 @@ ShinigamiPanel {
                   }
 
                   MouseArea {
-                    id: menuMouse
+                    id: hideMouse
                     anchors.fill: parent
-                    enabled: appRow.hasMenu
-                    hoverEnabled: enabled
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: function(mouse) {
-                      panel.openAppMenu(appRow.modelData, menuButton, mouse)
-                    }
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: panel.toggleHide(appRow.modelData)
                   }
                 }
               }
