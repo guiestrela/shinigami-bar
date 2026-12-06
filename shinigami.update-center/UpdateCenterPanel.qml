@@ -30,7 +30,7 @@ ShinigamiPanel {
     const config = stateService && stateService.config
       ? stateService.config : ({})
     const widgets = config.widgets || ({})
-    const group = widgets.G3 || ({})
+    const group = widgets.G19 || widgets.G3 || ({})
     return group[ownerWidget.moduleName] || ({})
   }
   readonly property bool packageBadgeEnabled:
@@ -49,7 +49,7 @@ ShinigamiPanel {
   function setBadgePreference(key, value) {
     return stateService && typeof stateService.setWidgetSetting === "function"
       ? stateService.setWidgetSetting(
-          "G3", ownerWidget.moduleName, key, value) : false
+          "G19", ownerWidget.moduleName, key, value) : false
   }
 
   Component.onCompleted: activeTab = updateService.preferredTab()

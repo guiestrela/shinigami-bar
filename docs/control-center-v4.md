@@ -381,10 +381,12 @@ such as display mode, surface, color, content tone, shape, spacing, opacity,
 and outline width are edited here. Generation-specific layout controls remain
 under Bars and are never offered through a second cross-style editor.
 
-Rise-style G20 (Wallpapers), G22 (OneDrive), and G23 (Indicators) appear in the
-Icons catalog as appearance aliases. Their settings are persisted under
-`G:<plugin-id>`, activation still belongs to `setPluginBarWidgetEnabled()`, and
-native layout groups remain G1-G18. In V2 the Icons editor offers the same mode
+The numbered settings groups continue after G18: G19 (Update Center),
+G20 (OneDrive), G21 (Wallpapers), and G22 (Indicators). Existing settings
+are read from their legacy keys when the numbered key is absent. Update Center
+keeps its existing placement inside Status; its badge preferences use G19.
+The other three appear in the Icons catalog. Activation still belongs to
+`setPluginBarWidgetEnabled()` and native layout groups remain G1-G18. In V2 the Icons editor offers the same mode
 choices as Rise: wallpaper and indicator tiles expose only Icon + text, while
 OneDrive also allows Icon. These are persisted appearance settings; the
 standalone widgets keep their established rendering.

@@ -95,7 +95,7 @@ Item {
 
     const current = storage.draft()
     const next = JSON.parse(JSON.stringify(current))
-    if (mutator(next) === false || !StorageModel.finiteNumbers(next)) return false
+    if (mutator(next, current) === false || !StorageModel.finiteNumbers(next)) return false
     const normalized = ShinigamiConfig.normalize(next)
     // Enabling a displaced fixed group requires an atomic placement as well.
     if ((normalized.order.parked || []).some(group =>
@@ -108,7 +108,7 @@ Item {
   }
 
   function groupSettingsFrom(sourceConfigValue, groupId) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     if (!ShinigamiConfig.isGroupId(group)) return ({})
     return sourceConfigValue && sourceConfigValue.widgets
         && ShinigamiConfig.isPlainObject(sourceConfigValue.widgets[group])
@@ -142,9 +142,7 @@ Item {
     "G:shinigami.storage"
   ]
   readonly property var catalogAliasAppearanceGroupIds: [
-    "G:shinigami.wallpaper-manager",
-    "G:shinigami.onedrive",
-    "G:shinigami.indicators"
+    "G19", "G20", "G21", "G22"
   ]
 
   function normalizedVariant(value) {
@@ -166,7 +164,7 @@ Item {
   }
 
   function appearanceGroupSupportedForVariant(groupId, variantValue) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     const variant = normalizedVariant(variantValue)
     return ShinigamiConfig.GroupIds.indexOf(group) >= 0
       || catalogAliasAppearanceGroupIds.indexOf(group) >= 0
@@ -272,7 +270,7 @@ Item {
   }
 
   function setGroupEnabledForVariant(groupId, variantValue, enabled) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     const variant = String(variantValue || "").toLowerCase()
     if (!ShinigamiConfig.isGroupId(group)
         || ["v1", "v2"].indexOf(variant) < 0
@@ -315,7 +313,7 @@ Item {
   }
 
   function setGroupSetting(groupId, key, value) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     const name = String(key || "")
     if (!ShinigamiConfig.isGroupId(group)
         || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) return false
@@ -330,7 +328,7 @@ Item {
   }
 
   function setGroupAppearanceSettingForVariant(groupId, variantValue, key, value) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     const variant = normalizedVariant(variantValue)
     const name = String(key || "")
     if (!ShinigamiConfig.isGroupId(group)
@@ -367,7 +365,7 @@ Item {
   }
 
   function resetGroupAppearance(groupId) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     if (!ShinigamiConfig.isGroupId(group)) return false
     const appearanceKeys = [
       "displayMode", "compact", "mediaStyle", "color", "colorMode", "tone",
@@ -386,7 +384,7 @@ Item {
   }
 
   function resetGroupAppearanceForVariant(groupId, variantValue) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     const variant = normalizedVariant(variantValue)
     if (!ShinigamiConfig.isGroupId(group)) return false
     const defaults = defaultAppearanceProfileForVariant(variant)
@@ -447,7 +445,7 @@ Item {
   }
 
   function toggleGroupSeparator(groupId) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     if (!ShinigamiConfig.isGroupId(group)) return false
     return commit(function(next) {
       if (!ShinigamiConfig.isPlainObject(next.widgets)) next.widgets = {}
@@ -485,14 +483,14 @@ Item {
   }
 
   function setWidgetSetting(groupId, moduleId, key, value) {
-    const group = String(groupId || "")
+    const group = ShinigamiConfig.widgetSettingsGroupId(groupId)
     const module = String(moduleId || "")
     const name = String(key || "")
     if (!ShinigamiConfig.isGroupId(group)
         || !/^[a-z0-9.-]+$/.test(module)
         || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) return false
 
-    return commit(function(next) {
+    return commit(function(next, before) {
       if (!ShinigamiConfig.isPlainObject(next.widgets)) next.widgets = {}
       const groupSettings = ShinigamiConfig.isPlainObject(next.widgets[group])
         ? next.widgets[group] : {}
@@ -501,6 +499,13 @@ Item {
       moduleSettings[name] = value
       groupSettings[module] = moduleSettings
       next.widgets[group] = groupSettings
+      // A widget setter must not be able to move a sibling module, a group's
+      // other settings or any presentation/theme field through normalization.
+      // Refuse the whole write instead of publishing a partial-scope change.
+      if (!StorageModel.scopedChange(before, next, group, module)) {
+        console.warn("shinigami.state: refused widget setting outside", group, module)
+        return false
+      }
     })
   }
 
@@ -736,7 +741,7 @@ Item {
       else {
         result[key] = {}
         for (const group of Object.keys(patch[key])) {
-          const settings = source.widgets && source.widgets[group] || {}
+          const settings = groupSettingsFrom(source, group)
           const field = name => Object.prototype.hasOwnProperty.call(settings, name) ? settings[name] : null
           result[key][group] = key === "separators" ? field("separator")
             : {v1: field("enabledV1"), v2: field("enabledV2")}
@@ -765,7 +770,8 @@ Item {
       else {
         for (const group of Object.keys(value)) {
           const item = value[group]
-          const settings = ShinigamiConfig.isPlainObject(next.widgets[group]) ? next.widgets[group] : {}
+          const settingsGroup = ShinigamiConfig.widgetSettingsGroupId(group)
+          const settings = ShinigamiConfig.isPlainObject(next.widgets[settingsGroup]) ? next.widgets[settingsGroup] : {}
           const assign = function(name, flag) {
             if (flag === null) delete settings[name]
             else settings[name] = flag
@@ -773,8 +779,8 @@ Item {
           if (key === "separators") assign("separator", item)
           else { assign("enabledV1", item.v1); assign("enabledV2", item.v2) }
           // Removing an absent flag does not need to create an empty group.
-          if (Object.keys(settings).length || Object.prototype.hasOwnProperty.call(next.widgets, group))
-            next.widgets[group] = settings
+          if (Object.keys(settings).length || Object.prototype.hasOwnProperty.call(next.widgets, settingsGroup))
+            next.widgets[settingsGroup] = settings
         }
       }
     }

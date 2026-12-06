@@ -752,7 +752,8 @@ Item {
   function widgetSettings(groupId, moduleId) {
     const state = pluginService("shinigami.state")
     const config = state && state.config ? state.config : ({})
-    const group = config.widgets
+    const group = state && typeof state.groupSettings === "function"
+      ? state.groupSettings(groupId) : config.widgets
       ? config.widgets[String(groupId || "")] || ({}) : ({})
     return GroupRegistry.childSettingsFor(group, layoutConfig,
       String(moduleId || ""))

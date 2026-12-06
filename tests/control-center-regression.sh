@@ -1686,14 +1686,13 @@ for parity_contract in \
     || fail "V1/V2 plugin management parity drifted: $parity_contract"
 done
 for rise_alias_contract in \
-    'WidgetCatalog.js:{ group: "G20", label: "Wallpapers"' \
-    'WidgetCatalog.js:{ group: "G22", label: "OneDrive"' \
-    'WidgetCatalog.js:{ group: "G23", label: "Indicators"' \
+    'WidgetCatalog.js:{ group: "G20", label: "OneDrive"' \
+    'WidgetCatalog.js:{ group: "G21", label: "Wallpapers"' \
+    'WidgetCatalog.js:{ group: "G22", label: "Indicators"' \
     'WidgetAppearanceWorkbench.qml:readonly property var catalogOnlyGroupPluginIds' \
     'WidgetAppearanceWorkbench.qml:function catalogAliasForPluginId(pluginId)' \
-    'WidgetAppearanceWorkbench.qml:return "G:" + String(catalogOnlyGroupPluginIds[group] || "")' \
-    'WidgetAppearanceWorkbench.qml:if (catalogGroup === "G20" || catalogGroup === "G23")' \
-    'WidgetAppearanceWorkbench.qml:if (catalogGroup === "G22") return riseCompactModeOptions' \
+    'WidgetAppearanceWorkbench.qml:if (catalogGroup === "G21" || catalogGroup === "G22")' \
+    'WidgetAppearanceWorkbench.qml:if (catalogGroup === "G20") return riseCompactModeOptions' \
     'Service.qml:readonly property var catalogAliasAppearanceGroupIds'; do
   file=${rise_alias_contract%%:*}
   label=${rise_alias_contract#*:}
@@ -1705,13 +1704,13 @@ done
 appearance_groups=$(sed -n \
   '/readonly property var activeGroupIds:/,/readonly property var overviewOptions:/p' \
   "$control_dir/WidgetAppearanceWorkbench.qml")
-if grep -Eq 'G20|G22|G23' <<<"$appearance_groups"; then
+if grep -Eq 'G19|G20|G21|G22' <<<"$appearance_groups"; then
   fail "native appearance groups were widened with Rise catalog aliases"
 fi
 widget_group_scope=$(sed -n \
   '/function shinigamiWidgetGroup(/,/function widgetInstalled(/p' \
   "$control_dir/ControlCenterPanel.qml")
-if grep -Eq 'G20|G22|G23' <<<"$widget_group_scope"; then
+if grep -Eq 'G19|G20|G21|G22' <<<"$widget_group_scope"; then
   fail "plugin activation was rerouted through Rise catalog aliases"
 fi
 rg -Fq 'controller.pluginActionError' \

@@ -47,12 +47,11 @@ Column {
     { value: "icon", label: "Icon" },
     { value: "full", label: "Icon + text" }
   ]
-  // Rise-style catalog aliases. They are appearance/config surfaces only;
-  // native layout groups stay G1-G18 and settings stay under G:<plugin-id>.
+  // These numbered settings groups do not reserve fixed layout slots.
   readonly property var catalogOnlyGroupPluginIds: ({
-    G20: "shinigami.wallpaper-manager",
-    G22: "shinigami.onedrive",
-    G23: "shinigami.indicators"
+    G20: "shinigami.onedrive",
+    G21: "shinigami.wallpaper-manager",
+    G22: "shinigami.indicators"
   })
   readonly property var colorOptions: [
     { value: "inherit", label: "Auto" },
@@ -266,7 +265,7 @@ Column {
     const group = String(groupValue || "")
     if (Object.prototype.hasOwnProperty.call(
         catalogOnlyGroupPluginIds, group))
-      return "G:" + String(catalogOnlyGroupPluginIds[group] || "")
+      return group
     if (controller.v2LayoutActive === true
         || activeGroupIds.indexOf(group) >= 0)
       return group
@@ -296,7 +295,7 @@ Column {
       "G12", "G13", "G15",
       "G4", "G8", "G14",
       "G16", "G17", "G18",
-      "G20", "G22", "G23"
+      "G20", "G21", "G22"
     ]
     const rank = order.indexOf(String(groupValue || ""))
     return rank >= 0 ? rank : order.length
@@ -437,7 +436,9 @@ Column {
                   settingsGroup, "enabled", true) === false))
           continue
         seen[catalogGroup] = true
-        result.push(optionModel(source, settingsGroup,
+        const numbered = Object.prototype.hasOwnProperty.call(
+          catalogOnlyGroupPluginIds, catalogGroup)
+        result.push(optionModel(source, numbered ? catalogGroup : settingsGroup,
           catalogGroup, region, true))
       }
     }
@@ -502,9 +503,9 @@ Column {
     if (controller.v2LayoutActive === true) {
       if (catalogGroup === "G1") return []
       if (catalogGroup === "G9") return mediaStyleOptions
-      if (catalogGroup === "G20" || catalogGroup === "G23")
+      if (catalogGroup === "G21" || catalogGroup === "G22")
         return riseFullModeOptions
-      if (catalogGroup === "G22") return riseCompactModeOptions
+      if (catalogGroup === "G20") return riseCompactModeOptions
       return displayModeOptions
     }
     const options = catalogGroup === "G9" ? mediaStyleOptions.slice() : [

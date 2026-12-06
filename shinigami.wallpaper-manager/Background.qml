@@ -1790,6 +1790,15 @@ Item {
       readonly property string slotBPath: root.slotBMap[screenKey] || ""
       readonly property string scaling: root.configFor(screenKey).scaling
 
+      // The whole window in which this screen's incoming image is being
+      // revealed. It is deliberately independent of `frame.ready` and
+      // `root.revealArmed`: loadMedia must not depend on either, because
+      // dropping it for even one frame destroys the MediaPlayer and restarts
+      // the clip from zero, and the reveal can miss its arming window (the
+      // 1500 ms timeout then leaves the old wallpaper up while the new one
+      // re-decodes). See the loadMedia bindings below.
+      readonly property bool incomingInFlight: incPath !== "" && root.revealProgress < 1
+
       screen: modelData
       visible: !root.suspended
       anchors { top: true; bottom: true; left: true; right: true }
@@ -1866,7 +1875,11 @@ Item {
           sourceGeneration: root.slotAGeneration
           onSourcePathChanged: root.updateRendererSource(panel.screenKey, "slotA", sourcePath)
           fillModeName: panel.scaling
-          loadMedia: !root.suspended && (frameALayer.visible || preparing)
+          // The incoming slot stays loaded for the entire reveal, not just
+          // until it decodes: `preparing` goes false at the same moment the
+          // image is ready, while `visible` still waits for the reveal to arm,
+          // so the old expression tore the decoder down and reloaded the clip.
+          loadMedia: !root.suspended && (frameALayer.visible || (root.frontSlot !== 0 && incomingInFlight))
           preparing: !root.suspended && root.frontSlot !== 0 && panel.incPath !== "" && !frameA.ready
           playing: !root.suspended && frameALayer.visible
           onWallpaperReady: panel.reportIncomingReady()
@@ -1899,7 +1912,7 @@ Item {
           sourceGeneration: root.slotBGeneration
           onSourcePathChanged: root.updateRendererSource(panel.screenKey, "slotB", sourcePath)
           fillModeName: panel.scaling
-          loadMedia: !root.suspended && (frameBLayer.visible || preparing)
+          loadMedia: !root.suspended && (frameBLayer.visible || (root.frontSlot !== 1 && incomingInFlight))
           preparing: !root.suspended && root.frontSlot !== 1 && panel.incPath !== "" && !frameB.ready
           playing: !root.suspended && frameBLayer.visible
           onWallpaperReady: panel.reportIncomingReady()

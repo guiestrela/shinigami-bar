@@ -81,6 +81,51 @@ function parse(raw) {
   return copy(found)
 }
 
+// Return every path whose value differs between two plain JSON values.
+// Missing nodes are represented by undefined so additions, removals and
+// replacements are all visible to callers that need an exact write scope.
+function diffPaths(left, right, prefix, out) {
+  if (JSON.stringify(left) === JSON.stringify(right)) return out
+  if (left && right && typeof left === "object" && !Array.isArray(left)
+      && right && typeof right === "object" && !Array.isArray(right)) {
+    const keys = new Set([...Object.keys(left), ...Object.keys(right)])
+    for (const key of keys) diffPaths(left[key], right[key], prefix + "/" + key, out)
+    return out
+  }
+  if (Array.isArray(left) && Array.isArray(right)) {
+    const count = Math.max(left.length, right.length)
+    for (let index = 0; index < count; index++)
+      diffPaths(left[index], right[index], prefix + "[" + index + "]", out)
+    return out
+  }
+  out.push(prefix || "/")
+  return out
+}
+
+// True when every added, removed or replaced path is inside the named module.
+// Creating the group/module is allowed only for exactly this module, so a
+// caller cannot use a widget write to add a sibling module or touch a group
+// that already has other plugins in it.
+function scopedChange(before, after, group, module) {
+  const changed = diffPaths(before, after, "", [])
+  const groupPath = "/widgets/" + group
+  const modulePath = groupPath + "/" + module
+  const beforeGroup = before && before.widgets && before.widgets[group]
+  const afterGroup = after && after.widgets && after.widgets[group]
+  for (const path of changed) {
+    if (path === modulePath || path.indexOf(modulePath + "/") === 0) continue
+    if (path === groupPath) {
+      if (beforeGroup) return false
+      if (!plain(afterGroup)) return false
+      const keys = Object.keys(afterGroup)
+      if (keys.length !== 1 || keys[0] !== module) return false
+      continue
+    }
+    return false
+  }
+  return true
+}
+
 // Merge the validated projection into file truth instead of replacing it.
 // Keep unknown settings, also inside known objects. Known defaults/identity
 // metadata still materialize together (e.g. an explicit "omarchy" launcher must

@@ -959,7 +959,7 @@ ShellRoot {
         const v1AppearanceGroups = [
           "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9",
           "G10", "G11", "G12", "G13", "G14", "G15", "G16", "G17", "G18",
-          "G20", "G22", "G23"
+          "G20", "G21", "G22"
         ]
         for (let index = 0; index < v1AppearanceGroups.length; index++) {
           if (!appearance.openWidgetDetails(v1AppearanceGroups[index], "")
@@ -1226,13 +1226,13 @@ ShellRoot {
           return root.fail("V2 Icons did not restore Storage through coalesced presentation requests")
         panel.rejectNonPresentationWhilePending = false
         const riseAppearanceAliases = [
-          ["G20", "shinigami.wallpaper-manager", ["full"]],
-          ["G22", "shinigami.onedrive", ["icon", "full"]],
-          ["G23", "shinigami.indicators", ["full"]]
+          ["G20", "shinigami.onedrive", ["icon", "full"]],
+          ["G21", "shinigami.wallpaper-manager", ["full"]],
+          ["G22", "shinigami.indicators", ["full"]]
         ]
         for (let index = 0; index < riseAppearanceAliases.length; index++) {
           const alias = riseAppearanceAliases[index]
-          const settingsGroup = "G:" + alias[1]
+          const settingsGroup = alias[0]
           if (!appearance.openWidgetDetails(alias[0], alias[1])
               || appearance.selectedWidgetGroup !== settingsGroup
               || appearance.selectedWidgetId !== alias[1]

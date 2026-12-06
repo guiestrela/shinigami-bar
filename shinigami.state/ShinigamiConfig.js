@@ -21,6 +21,13 @@ var GroupIds = [
 ]
 var V1GroupIds = GroupIds.slice(0, 15)
 var V1DynamicGroupPrefix = "G:"
+// Settings IDs do not reserve slots in either layout model.
+var NumberedWidgetSettings = {
+  "G:shinigami.update-center": "G19",
+  "G:shinigami.onedrive": "G20",
+  "G:shinigami.wallpaper-manager": "G21",
+  "G:shinigami.indicators": "G22"
+}
 var TemperatureSourceIds = ["cpu", "core", "gpu", "nvme", "memory"]
 var TemperatureUnitIds = ["metric", "imperial"]
 
@@ -169,7 +176,14 @@ function isDynamicGroupId(value) {
 
 function isGroupId(value) {
   var groupId = String(value || "")
-  return GroupIds.indexOf(groupId) >= 0 || isDynamicGroupId(groupId)
+  return GroupIds.indexOf(groupId) >= 0 || /^G(19|20|21|22)$/.test(groupId)
+    || isDynamicGroupId(groupId)
+}
+
+function widgetSettingsGroupId(value) {
+  var group = String(value || "")
+  return Object.prototype.hasOwnProperty.call(NumberedWidgetSettings, group)
+    ? NumberedWidgetSettings[group] : group
 }
 
 function boolArray(value, length) {
@@ -336,6 +350,20 @@ function normalizedWidgets(value) {
 function mergeWidgetConfig(value) {
   var result = defaultWidgetConfig()
   var overrides = normalizedWidgets(value)
+  for (var alias in NumberedWidgetSettings) {
+    var canonical = NumberedWidgetSettings[alias]
+    if (!isPlainObject(overrides[canonical]) && isPlainObject(overrides[alias]))
+      overrides[canonical] = overrides[alias]
+    delete overrides[alias]
+  }
+  var updateId = "shinigami.update-center"
+  if (isPlainObject(overrides.G3) && isPlainObject(overrides.G3[updateId])) {
+    if (!isPlainObject(overrides.G19)) {
+      overrides.G19 = {}
+      overrides.G19[updateId] = overrides.G3[updateId]
+    }
+    delete overrides.G3[updateId]
+  }
   for (var key in overrides) {
     var base = isPlainObject(result[key]) ? result[key] : {}
     var next = overrides[key]

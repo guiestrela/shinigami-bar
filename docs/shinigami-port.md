@@ -18,10 +18,9 @@ bar entry in V1 and V2.
 | `shinigami.indicators` | Shows recording, Do Not Disturb, Stay Awake, and Voxtype status next to the clock | `shinigami.status` |
 | `shinigami.onedrive` | Shows sync status and opens the account panel | `shinigami.onedrive` |
 
-The Icons page maps the Rise catalog aliases G20 to `shinigami.wallpaper-manager`,
-G22 to `shinigami.onedrive`, and G23 to `shinigami.indicators`. These aliases are
-appearance-only; they are not native bar groups and do not change plugin
-activation.
+The original port used Rise-style appearance aliases. Shinigami now numbers
+the settings groups G19 (Update Center), G20 (OneDrive), G21 (Wallpapers), and
+G22 (Indicators). These settings IDs do not change layout or activation.
 
 Quick Access exposes themes and the screenshots and videos pickers. Center owns
 the clock, calendar, weather, and update presentation.

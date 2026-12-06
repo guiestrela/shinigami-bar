@@ -26,7 +26,7 @@ Ui.Panel {
     const config = stateService && stateService.config
       ? stateService.config : ({})
     const widgets = config.widgets || ({})
-    const group = widgets.G3 || ({})
+    const group = widgets.G19 || widgets.G3 || ({})
     return group[moduleName] || ({})
   }
   readonly property bool packageBadgeEnabled:
