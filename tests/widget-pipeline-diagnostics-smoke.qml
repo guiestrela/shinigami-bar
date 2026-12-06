@@ -135,13 +135,26 @@ ShellRoot {
     return true
   }
 
+  function fixtureRuntimeReady() {
+    const published = Shared.Runtime.publishedBarConfig
+    return Shared.Runtime.ready
+        && stateProvider.registered
+        && Shared.Runtime.serviceFor("shinigami.state") === stateOwner
+        && Shared.Runtime.isActiveBar(diagnosticBar)
+        && published !== null
+        && published.id === "shinigami.bar"
+        && diagnosticBar.mutationAdmissionReady
+  }
+
   function populateBoundedCensus() {
-    if (fixtureReady) return
+    if (fixtureReady || !fixtureRuntimeReady()) return
+    console.log("WIDGET_PIPELINE_FIXTURE_RUNTIME_READY activeBar=true publishedConfig=true stateService=true")
     if (!verifyOutputLifecycleDiagnostics()) {
       console.error("WIDGET_PIPELINE_OUTPUT_LIFECYCLE_ASSERTION_FAILED")
       Qt.exit(1)
       return
     }
+    console.log("WIDGET_PIPELINE_OUTPUT_LIFECYCLE_ASSERTIONS_PASS")
     const retained = []
     for (let index = 0; index < 140; index++) {
       const slot = fakeSlotFactory.createObject(root, {
@@ -237,11 +250,11 @@ ShellRoot {
   Shared.Provider {
     id: stateProvider
     pluginId: "shinigami.state"
-    implementationVersion: "1.0.0"
+    implementationVersion: Shared.Runtime.suiteVersion
     owner: stateOwner
     host: stateHost
     manifest: ({ id: "shinigami.state",
-      version: "1.0.0", kinds: ["service"] })
+      version: Shared.Runtime.suiteVersion, kinds: ["service"] })
   }
 
   QtObject {
@@ -290,7 +303,7 @@ ShellRoot {
     barWidgetRegistry: scopedWidgetRegistry
     manifest: ({
       id: "shinigami.bar",
-      version: "1.0.0",
+      version: Shared.Runtime.suiteVersion,
       kinds: ["bar"]
     })
     barConfig: ({

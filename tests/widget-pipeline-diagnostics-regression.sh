@@ -73,6 +73,8 @@ setsid env \
   XDG_RUNTIME_DIR="$tmpdir/runtime" \
   WAYLAND_DISPLAY= \
   DBUS_SESSION_BUS_ADDRESS=unix:path="$tmpdir/runtime/no-session-bus" \
+  LANG=C.UTF-8 \
+  LC_ALL=C.UTF-8 \
   QT_QPA_PLATFORM=offscreen \
   QT_QPA_PLATFORMTHEME= \
   "$quickshell_bin" -p "$tmpdir" --no-color \
@@ -97,7 +99,8 @@ grep -q 'WIDGET_PIPELINE_DIAGNOSTICS_READY' "$tmpdir/quickshell.log" || {
 report=""
 for _ in {1..80}; do
   set +e
-  report=$(env XDG_RUNTIME_DIR="$tmpdir/runtime" WAYLAND_DISPLAY= \
+  report=$(env XDG_RUNTIME_DIR="$tmpdir/runtime" WAYLAND_DISPLAY= DISPLAY= \
+    LANG=C.UTF-8 LC_ALL=C.UTF-8 \
     "$quickshell_bin" ipc --pid "$qs_pid" call \
       shinigami-suite debugWidgetPipeline 2>/dev/null)
   ipc_rc=$?
