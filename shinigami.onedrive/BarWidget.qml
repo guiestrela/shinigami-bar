@@ -47,6 +47,7 @@ Item {
     && coordinator.oneDriveVisible === true
     && coordinator.activeScreenName === (targetScreen
       ? String(targetScreen.name || "") : "")
+  readonly property bool opened: oneDriveVisible
   readonly property string oneDriveOpenTarget: coordinator
     ? String(coordinator.oneDriveOpenTarget || "") : ""
 
@@ -84,7 +85,8 @@ Item {
 
   function closeForPopoutSwitch() { return closeOneDrive() }
 
-  // ShinigamiPanel dismisses through its owner rather than closing itself.
+  // Omarchy and Shinigami both use this interface for bar widget panels.
+  function open() { return openOneDrive("") }
   function close() { return closeOneDrive() }
 
   function syncOneDriveOverlay() {

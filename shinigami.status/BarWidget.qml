@@ -300,7 +300,7 @@ Item {
     if (!item) return
     if (typeof item.close === "function") item.close()
     else {
-      if ("opened" in item) item.opened = false
+      // On hosted widgets, opened can be derived from their popup state.
       if ("popupOpen" in item) item.popupOpen = false
       if ("managePopupOpen" in item) item.managePopupOpen = false
       if ("trayMenuOpen" in item) item.trayMenuOpen = false

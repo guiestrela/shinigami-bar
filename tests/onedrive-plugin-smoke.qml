@@ -97,6 +97,11 @@ ShellRoot {
         "BarWidget did not borrow the process-wide OneDrive adapter")
       check(!otherWidget.item.oneDriveVisible,
         "OneDrive panel started visible without an IPC target")
+      check(otherWidget.item.open() && otherWidget.item.opened
+        && standaloneService.activeScreenName === "other-output",
+        "bar widget open did not use the widget's output")
+      check(otherWidget.item.close() && !otherWidget.item.opened,
+        "bar widget close did not release the panel")
       check(standaloneService.openPanel("account-fixture", root.targetScreen),
         "service could not open the OneDrive panel on the target output")
       phase = 1

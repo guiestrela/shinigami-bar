@@ -17,6 +17,7 @@ Item {
   property bool popupOpen: false
   property bool managePopupOpen: false
   property bool trayMenuOpen: false
+  readonly property bool opened: popupOpen || managePopupOpen || trayMenuOpen
   readonly property bool isUpdate: moduleName === "omarchy.system-update"
     || moduleName === "shinigami.update-center"
   readonly property bool isTray: moduleName === "omarchy.tray"
