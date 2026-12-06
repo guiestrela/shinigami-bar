@@ -34,6 +34,7 @@ The facade includes:
 - top/bottom position, orientation, bar size and output resolution;
 - visual tokens, font and semantic foreground/background/urgent colors;
 - tooltip and one-popout-at-a-time routing;
+- live bar visibility and session lock state for widget interactions;
 - screen-local sibling-panel navigation;
 - registered Omarchy widget resolution and summon/hide routing;
 - click-target registration required by transparent input masks; and
@@ -53,7 +54,10 @@ official Omarchy contract.
 
 The bar continues to expose the standard Omarchy color, font, position,
 tooltip, shell and bar-widget-registry properties consumed by official
-components. `requestedTransparent` and `transparent` remain on the facade with
+components. Hover belongs to each widget. The 4.5 center hover fields remain
+available to legacy consumers, while the 4.6 `sessionLocked` property follows
+the host session. Hiding the bar or locking the session clears tooltips and
+closes the open panels. `requestedTransparent` and `transparent` remain on the facade with
 fixed value `false`, and `setRequestedTransparency()` is a compatibility no-op.
 This does not alter the host-owned preference: V1 and V2 always render opaque,
 while switching back to `omarchy.bar` reactivates its saved value.

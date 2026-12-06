@@ -574,6 +574,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "cefaa3b9b9c93e080f4f285ec08e5b08e102d1ad6d082e192914dab0088aa5d4",
             },
+            "source-1.0.1-b61a1b0": {
+                "suiteVersion": "1.0.1",
+                "sourceRevisions": ["b61a1b019556ffa176b92dc5bd6cb7e846e32e73"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "42f679d68d437601a54d5d1ecfae47d2b6beb5ed9b6cb023575f6266f9a400f9",
+            },
             "public-1.0.0": {
                 "suiteVersion": "1.0.0",
                 "sourceRevisions": [
@@ -667,6 +673,7 @@ class PackageReleaseTests(unittest.TestCase):
                         "source-1.0.1-a554358",
                         "source-1.0.1-bd7f6b5",
                         "source-1.0.1-a94eb3b",
+                        "source-1.0.1-b61a1b0",
                         "source-1.0.1-75dec63",
                         "source-1.0.1-fac588a",
                         "source-1.0.0-6215b14", "source-1.0.0-8f70f57",

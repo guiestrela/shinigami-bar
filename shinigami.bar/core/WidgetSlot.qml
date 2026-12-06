@@ -686,6 +686,7 @@ Item {
     id: fallbackTooltipHover
 
     enabled: root.hostedModule && root.fallbackTooltipText !== ""
+      && root.bar && !root.bar.barHidden && !root.bar.sessionLocked
     onHoveredChanged: {
       if (hovered) fallbackTooltipProbe.restart()
       else {

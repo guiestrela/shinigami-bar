@@ -573,6 +573,7 @@ ShellRoot {
 
   QtObject {
     id: fakeShell
+    property bool sessionLocked: false
 
     property var bar: null
     property var shellConfig: ({
@@ -1691,6 +1692,21 @@ ShellRoot {
           || stateService.separatorToggleCount !== 2
           || stateService.config.widgets.G1.separator !== true)
         return root.fail("protected V2 separator edit override")
+
+      hostBar.tooltipTarget = outputAFirst
+      hostBar.tooltipText = "First tooltip"
+      hostBar.tooltipShown = true
+      hostBar.showTooltip(outputBFirst, "Second tooltip")
+      hostBar.hideTooltip(outputAFirst)
+      if (hostBar.tooltipShown || hostBar.tooltipTarget !== null
+          || hostBar.pendingTooltipTarget !== outputBFirst)
+        return root.fail("leaving one widget canceled the next widget's tooltip")
+      fakeShell.sessionLocked = true
+      hostBar.showTooltip(outputAFirst, "Locked tooltip")
+      if (!hostBar.sessionLocked || hostBar.tooltipShown
+          || hostBar.pendingTooltipTarget !== null)
+        return root.fail("locking the session retained or admitted a tooltip")
+      fakeShell.sessionLocked = false
 
       hostBar.requestPopout(outputAFirst, "DP-1")
       hostBar.requestPopout(outputBFirst, "HDMI-A-1")

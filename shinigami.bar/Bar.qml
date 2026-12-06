@@ -130,7 +130,10 @@ Item {
   readonly property bool screensaverPreHidden: !!(idleService
     && idleService.screensaverStartedThisCycle)
   readonly property bool barHidden: barToggledOff || screensaverPreHidden
+  readonly property bool sessionLocked: !!(shell && "sessionLocked" in shell
+    && shell.sessionLocked)
   property bool foregroundAnimationEnabled: true
+  // Legacy facade fields for 4.5 widgets. Hover is tracked by each widget.
   property bool centerSectionRevealHeld: false
   property bool centerHoverRevealSuppressed: false
   property string requestedStyleId: "shinigami"
@@ -2296,7 +2299,15 @@ Item {
   }
 
   onBarHiddenChanged: {
-    if (barHidden) dismissActivePopout()
+    if (!barHidden) return
+    hideTooltip()
+    dismissActivePopout()
+  }
+
+  onSessionLockedChanged: {
+    if (!sessionLocked) return
+    hideTooltip()
+    dismissActivePopout()
   }
 
   function emptyConnectedPanel() {
@@ -2394,24 +2405,36 @@ Item {
   }
 
   function showTooltip(target, text) {
+    if (barHidden || sessionLocked || shutdownPrepared) return
     const nextText = String(text || "")
     if (!target || !nextText) {
       hideTooltip(target)
       return
     }
+    if (target === tooltipTarget) {
+      if (pendingTooltipTarget) hideTooltip(pendingTooltipTarget)
+      // Keep a visible tooltip current when the same widget updates its text.
+      tooltipText = nextText
+      return
+    }
+    if (target === pendingTooltipTarget && nextText === pendingTooltipText)
+      return
     pendingTooltipTarget = target
     pendingTooltipText = nextText
     tooltipDelay.restart()
   }
 
   function hideTooltip(target) {
-    if (target && target !== tooltipTarget && target !== pendingTooltipTarget) return
-    tooltipDelay.stop()
-    pendingTooltipTarget = null
-    pendingTooltipText = ""
-    tooltipTarget = null
-    tooltipText = ""
-    tooltipShown = false
+    if (!target || target === pendingTooltipTarget) {
+      tooltipDelay.stop()
+      pendingTooltipTarget = null
+      pendingTooltipText = ""
+    }
+    if (!target || target === tooltipTarget) {
+      tooltipTarget = null
+      tooltipText = ""
+      tooltipShown = false
+    }
   }
 
   function targetWindow(target) {
@@ -2542,6 +2565,7 @@ Item {
   }
 
   function summonBarWidget(pluginId, screenName) {
+    if (sessionLocked) return false
     const item = findPanelWidget(pluginId, screenName)
     if (!item) return false
     item.open()
@@ -3734,9 +3758,15 @@ Item {
     id: tooltipDelay
     interval: 350
     onTriggered: {
+      if (root.barHidden || root.sessionLocked || root.shutdownPrepared) {
+        root.hideTooltip()
+        return
+      }
       root.tooltipTarget = root.pendingTooltipTarget
       root.tooltipText = root.pendingTooltipText
       root.tooltipShown = root.tooltipTarget !== null && root.tooltipText !== ""
+      root.pendingTooltipTarget = null
+      root.pendingTooltipText = ""
     }
   }
 

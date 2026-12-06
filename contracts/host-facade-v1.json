@@ -27,6 +27,7 @@
     "fontFamily",
     "foregroundAnimationEnabled",
     "barHidden",
+    "sessionLocked",
     "requestedTransparent",
     "transparent",
     "visualTokens",
