@@ -1836,6 +1836,7 @@ Item {
         sourcePath: root.renderPathFor(panel.oldPath)
         onSourcePathChanged: root.updateRendererSource(panel.screenKey, "old", sourcePath)
         fillModeName: panel.scaling
+        loadMedia: !root.suspended && visible
         playing: !root.suspended && visible
         visible: panel.oldPath !== "" && root.revealProgress < 1
       }
@@ -1865,6 +1866,7 @@ Item {
           sourceGeneration: root.slotAGeneration
           onSourcePathChanged: root.updateRendererSource(panel.screenKey, "slotA", sourcePath)
           fillModeName: panel.scaling
+          loadMedia: !root.suspended && (frameALayer.visible || preparing)
           preparing: !root.suspended && root.frontSlot !== 0 && panel.incPath !== "" && !frameA.ready
           playing: !root.suspended && frameALayer.visible
           onWallpaperReady: panel.reportIncomingReady()
@@ -1897,6 +1899,7 @@ Item {
           sourceGeneration: root.slotBGeneration
           onSourcePathChanged: root.updateRendererSource(panel.screenKey, "slotB", sourcePath)
           fillModeName: panel.scaling
+          loadMedia: !root.suspended && (frameBLayer.visible || preparing)
           preparing: !root.suspended && root.frontSlot !== 1 && panel.incPath !== "" && !frameB.ready
           playing: !root.suspended && frameBLayer.visible
           onWallpaperReady: panel.reportIncomingReady()
@@ -1908,7 +1911,11 @@ Item {
         id: revealMask
         anchors.fill: parent
         visible: false
-        layer.enabled: true
+        // The full-screen mask is only needed during a wallpaper reveal.
+        // Keeping its texture allocated between changes adds compositor work
+        // while the video wallpaper is playing and the user is interacting
+        // with the bar.
+        layer.enabled: panel.incPath !== "" && root.revealProgress < 1
 
         readonly property real slant: -0.18
         readonly property real centerTop: width / 2 - slant * height / 2

@@ -1020,7 +1020,10 @@ Panel {
     id: previewDelay
     interval: 400
     repeat: false
-    onTriggered: root.previewShown = button.tooltipHovered && !root.opened
+    onTriggered: {
+      root.previewShown = button.tooltipHovered && !root.opened
+      if (root.previewShown) root.refreshStatus(true)
+    }
   }
 
   Timer {
@@ -1039,9 +1042,9 @@ Panel {
         return
       }
       previewHideDelay.stop()
-      // The images go stale as soon as anything shuffles; the reply lands well
-      // inside the delay below.
-      root.refreshStatus(true)
+      // Wait for the preview delay before querying status. A pointer that only
+      // crosses the icon while heading to another bar button should not start
+      // a shell process.
       previewDelay.restart()
     }
   }
