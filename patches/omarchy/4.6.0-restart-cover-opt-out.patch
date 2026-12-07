@@ -1,0 +1,5 @@
+--- a/bin/omarchy-restart-shell
++++ b/bin/omarchy-restart-shell
+@@ -87,1 +87,1 @@
+-if (( relock == 0 )); then
++if (( relock == 0 )) && [[ ${OMARCHY_RESTART_COVER:-1} != 0 ]]; then

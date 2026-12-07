@@ -12,7 +12,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - Do not change established colors, geometry, typography, icons, or animations unless the task explicitly requests a visual redesign.
 - Keep Audio and Network IPC ownership unique. Hidden official backend components must never expose a duplicate visible bar or panel surface.
 - Keep panel, popout, and connected-surface ownership output-local; do not replace physical multi-output evidence with fixture claims.
-- Never modify `/usr/share/omarchy` while developing Shinigami. Compatibility claims must remain revision-bound to the pinned host baselines.
+- Do not modify `/usr/share/omarchy` during routine Shinigami development. For an explicitly user-authorized host-integration fix, make the corresponding source-level change in Omarchy when its source checkout is available and keep any installed-system patch reproducible in this repository. Installed host edits require explicit user authorization and do not count as compatibility evidence. Compatibility claims must remain revision-bound to the pinned host baselines.
 
 ## Source changes
 

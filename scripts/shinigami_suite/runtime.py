@@ -218,7 +218,11 @@ class OmarchyRuntime:
         *,
         timeout: float = 20,
         check: bool = True,
+        environment: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
+        process_environment = self.environment.copy()
+        if environment:
+            process_environment.update(environment)
         try:
             result = subprocess.run(
                 command,
@@ -226,7 +230,7 @@ class OmarchyRuntime:
                 capture_output=True,
                 text=True,
                 timeout=timeout,
-                env=self.environment,
+                env=process_environment,
             )
         except (OSError, subprocess.SubprocessError) as error:
             raise RuntimeFailure(f"cannot run {' '.join(command)}: {error}") from error
@@ -320,7 +324,12 @@ class OmarchyRuntime:
             time.sleep(0.1)
         raise RuntimeFailure(f"reloadConfig did not settle: {detail}")
 
-    def restart_shell(self, *, timeout: float | None = None) -> None:
+    def restart_shell(
+        self,
+        *,
+        timeout: float | None = None,
+        cover_screen: bool = True,
+    ) -> None:
         """Allow the host's per-instance stop, dying-instance and ready phases."""
         if timeout is None:
             # v4.0.5: 30 s per kill, including the terminating failed attempt,
@@ -330,7 +339,11 @@ class OmarchyRuntime:
             registry_timeout = 60
         else:
             registry_timeout = min(60, timeout)
-        self.run([self.command("omarchy-restart-shell")], timeout=timeout)
+        self.run(
+            [self.command("omarchy-restart-shell")],
+            timeout=timeout,
+            environment={"OMARCHY_RESTART_COVER": "1" if cover_screen else "0"},
+        )
         self.wait_for_single_shell_instance(timeout=registry_timeout)
 
     @property

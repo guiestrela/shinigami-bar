@@ -1095,7 +1095,11 @@ def command_update(
         transaction.expose()
         transaction.stage_removal_ids(retired_live_ids)
         transaction.write_config(encode_config(desired))
-        runtime.restart_shell()
+        # The host's full-screen restart cover freezes every captured screen,
+        # including video playback in another window. Keep the desktop live
+        # during updates; the patched host restart command preserves its
+        # original cover behavior for all other callers.
+        runtime.restart_shell(cover_screen=False)
         transaction.mark_shell_started()
         if profile_installs_picker(suite, plugin_ids):
             desired_state["menuExtension"] = install_picker_menu_extension(
