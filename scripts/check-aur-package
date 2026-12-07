@@ -61,7 +61,7 @@ jq -e '.schemaVersion == 1
     "source-1.0.1-3b14594", "source-1.0.1-3189e13",
     "source-1.0.1-1056fd3", "source-1.0.1-c5fa32b",
     "source-1.0.1-a554358", "source-1.0.1-bd7f6b5",
-    "source-1.0.1-a94eb3b", "source-1.0.1-fac588a", "source-1.0.1-75dec63", "source-1.0.1-b61a1b0", "source-1.0.1-ff72db6", "source-1.0.1-f32c495", "source-1.0.1-89ee432", "source-1.0.1-362f41e", "source-1.0.1-2c59d26", "source-1.0.1-0770e95", "source-1.0.1-be07e8e", "public-1.0.0",
+    "source-1.0.1-a94eb3b", "source-1.0.1-fac588a", "source-1.0.1-75dec63", "source-1.0.1-b61a1b0", "source-1.0.1-ff72db6", "source-1.0.1-f32c495", "source-1.0.1-89ee432", "source-1.0.1-362f41e", "source-1.0.1-2c59d26", "source-1.0.1-0770e95", "source-1.0.1-be07e8e", "source-1.0.1-891f1f9", "public-1.0.0",
     "source-1.0.0-e1fa990", "source-1.0.0-17cb0fb",
     "source-1.0.0-dcb8639", "source-1.0.0-e49711a",
     "source-1.0.0-c777856", "source-1.0.0-5a02876", "source-1.0.0-74c2563"

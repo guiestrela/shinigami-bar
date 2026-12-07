@@ -317,6 +317,7 @@ class FakeOmarchyRuntime(OmarchyRuntime):
         self.rescans = 0
         self.reloads = 0
         self.restarts = 0
+        self.restart_cover_screen_values: list[bool] = []
         self.fail_restart_count = 0
         self.stops = 0
         self.payload_reloads = 0
@@ -365,9 +366,15 @@ class FakeOmarchyRuntime(OmarchyRuntime):
         self.events.append("reload-config")
         self.reloads += 1
 
-    def restart_shell(self) -> None:
+    def restart_shell(
+        self,
+        *,
+        timeout: float | None = None,
+        cover_screen: bool = True,
+    ) -> None:
         self.events.append("restart")
         self.restarts += 1
+        self.restart_cover_screen_values.append(cover_screen)
         if self.fail_restart_count:
             self.fail_restart_count -= 1
             if self.restart_failure_stops_shell:
@@ -4642,6 +4649,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             original_expose(transaction)
 
         self.runtime.events.clear()
+        self.runtime.restart_cover_screen_values.clear()
         with patch.object(PluginTransaction, "expose", recording_expose):
             self.assertEqual(
                 command_update(self.args(), self.suite, self.paths, self.runtime),
@@ -4652,6 +4660,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertNotIn("rescan", self.runtime.events)
         self.assertNotIn("reload-config", self.runtime.events)
         self.assertNotIn("reload-payload", self.runtime.events)
+        self.assertEqual(self.runtime.restart_cover_screen_values, [False])
         self.assertEqual(command_status(self.suite, self.paths), 0)
 
     def test_managed_update_transforms_post_stop_state(self) -> None:
@@ -6003,7 +6012,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         original_restore = transaction_module._restore_records
         restart_calls = 0
 
-        def start_then_report() -> None:
+        def start_then_report(
+            *, timeout: float | None = None, cover_screen: bool = True
+        ) -> None:
             nonlocal restart_calls
             restart_calls += 1
             self.runtime.events.append("restart")

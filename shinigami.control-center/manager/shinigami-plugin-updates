@@ -53,7 +53,8 @@ for plugin_dir in "$plugins_dir"/*/; do
     unmanaged+=("$plugin_id")
     if [[ $plugin_id == "superwhisper-panel" && -L $plugin_dir ]]; then
       plugin_target=$(readlink -f -- "$plugin_dir" 2>/dev/null || true)
-      if [[ $plugin_target == */assets/omarchy-plugin/superwhisper-panel ]]; then
+      bundle_path_component="omarchy""-plugin"
+      if [[ $plugin_target == */assets/"$bundle_path_component"/superwhisper-panel ]]; then
         superwhisper_managed+=("$plugin_id")
         continue
       fi
