@@ -910,6 +910,7 @@ Item {
 
             Loader {
               id: pageLoader
+              asynchronous: true
               width: parent.width
               height: item ? item.implicitHeight : 1
               visible: root.settingsQuery.trim() === ""

@@ -122,6 +122,7 @@ Ui.Panel {
   property var registeredBar: null
   property string pendingPage: ""
   property url loadedPanelSource: ""
+  property bool panelWarmRequested: false
 
   HealthService { id: healthState }
   SwitchService { id: switchState }
@@ -144,7 +145,8 @@ Ui.Panel {
 
   function syncPanelLoader() {
     const source = String(panelSource || "")
-    if (!opened || !stateService || !stateService.ready || source === "") {
+    if ((!opened && !panelWarmRequested)
+        || !stateService || !stateService.ready || source === "") {
       loadedPanelSource = ""
       panelLoader.source = ""
       return
@@ -168,6 +170,7 @@ Ui.Panel {
 
   onOpenedChanged: {
     if (opened) healthState.ensureFresh(300)
+    else panelWarmRequested = false
     syncPanelLoader()
   }
   onStateServiceChanged: syncPanelLoader()
@@ -460,8 +463,18 @@ Ui.Panel {
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton
     cursorShape: Qt.PointingHandCursor
-    onEntered: if (root.bar) root.bar.showTooltip(root, "Shinigami settings")
-    onExited: if (root.bar) root.bar.hideTooltip(root)
+    onEntered: {
+      if (root.bar) root.bar.showTooltip(root, "Shinigami settings")
+      root.panelWarmRequested = true
+      root.syncPanelLoader()
+    }
+    onExited: {
+      if (root.bar) root.bar.hideTooltip(root)
+      if (!root.opened) {
+        root.panelWarmRequested = false
+        root.syncPanelLoader()
+      }
+    }
     onClicked: function(mouse) { root.triggerPress(mouse.button) }
   }
 }
