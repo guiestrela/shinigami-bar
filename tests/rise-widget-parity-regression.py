@@ -71,7 +71,7 @@ def check_wallpaper() -> None:
         "wallpaper click path lost left-toggle or middle-click next",
     )
     require(
-        'text: "Wallpapers"' in host
+        'text: root.folderBrowserOpen ? "Choose wallpaper folder" : "Wallpapers"' in host
         and 'readonly property string previewTitle: "Wallpapers"'
         ' + (version === "" ? "" : " v" + version)' in host,
         "wallpaper panel labels are not Wallpapers",
