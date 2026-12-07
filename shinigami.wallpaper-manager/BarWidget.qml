@@ -115,7 +115,11 @@ Panel {
   function persistDisplay(key, value) {
     var dc = copyDisplayConfig()
     if (!dc[editingKey]) dc[editingKey] = configFor(editingKey)
-    dc[editingKey][key] = value
+    if (key && typeof key === "object") {
+      for (var update in key) dc[editingKey][update] = key[update]
+    } else {
+      dc[editingKey][key] = value
+    }
     return persist("displayConfig", dc)
   }
 
@@ -185,6 +189,7 @@ Panel {
 
   // Which group of settings is on show.
   property string tab: "displays"
+  onTabChanged: if (tab === "displays") refreshPickerIfNeeded()
 
   function tabLabel() {
     if (tab === "shuffling") return "Shuffling"
@@ -297,7 +302,19 @@ Panel {
         || !root.pickerResultContext
         || root.pickerResultContext.generation !== request.generation
         || root.pickerImages.indexOf(path) === -1) return false
-    return root.persistDisplay("pinned", path)
+    return root.persistDisplay({ mode: "single", pinned: path })
+  }
+
+  function pickerMatchesCurrent() {
+    var request = root.pickerResultContext || root.activePickerRequest || root.queuedPickerRequest
+    return !!request && request.display === root.editingKey
+      && request.folder === root.safePath(root.current.folder)
+      && request.recursive === (root.current.recursive === true)
+  }
+
+  function refreshPickerIfNeeded() {
+    if (root.opened && root.tab === "displays" && !root.pickerMatchesCurrent())
+      root.loadPicker()
   }
 
   // Keep picker input consistent with the service. Control characters would
@@ -325,8 +342,8 @@ Panel {
   // has to reload when either changes -- not only when single mode is chosen.
   // Guarded: both fire while the component is still being built, before the
   // `current` binding has produced anything to read.
-  onEditingChanged: if (current && current.mode === "single") loadPicker()
-  onDisplayConfigChanged: if (current && current.mode === "single") loadPicker()
+  onEditingChanged: refreshPickerIfNeeded()
+  onDisplayConfigChanged: refreshPickerIfNeeded()
 
   // Read the outputs directly from Quickshell. The service also reports them
   // in its status payload, but waiting for that IPC response made the panel
@@ -994,6 +1011,7 @@ Panel {
     folderEdited = false
     folderField.text = root.current.folder
     refreshStatus()
+    refreshPickerIfNeeded()
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
 
@@ -1557,14 +1575,13 @@ Panel {
             onChanged: function(v) {
               var mode = String(v).toLowerCase()
               root.persistDisplay("mode", mode)
-              if (mode === "single") root.loadPicker()
             }
           }
 
           Text {
-            visible: root.current.mode !== "single"
+            visible: root.current.mode !== "single" && root.pickerImages.length > 0
             width: parent.width
-            text: "Choose Single to preview and pin a wallpaper."
+            text: "Select a thumbnail to switch to Single and pin that wallpaper."
             color: root.panelMuted
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
@@ -1575,7 +1592,7 @@ Panel {
           // instantiates the delegates in view, so a folder of hundreds costs
           // a screenful of decodes rather than hundreds.
           Rectangle {
-            visible: root.current.mode === "single"
+            visible: root.current.folder !== ""
             width: parent.width
             height: Style.space(220)
             color: "transparent"
@@ -1587,6 +1604,7 @@ Panel {
               anchors.fill: parent
               anchors.margins: Style.space(4)
               clip: true
+              visible: root.pickerImages.length > 0
               cellWidth: Math.floor((width - 1) / 3)
               cellHeight: Math.round(cellWidth * 9 / 16)
               model: root.pickerImages
@@ -1604,7 +1622,7 @@ Panel {
                   sourcePath: modelData
                   fillModeName: "zoom"
                   previewOnly: true
-                  loadMedia: root.opened && root.tab === "displays" && root.current.mode === "single"
+                  loadMedia: root.opened && root.tab === "displays"
                   playing: false
                   clip: true
 
@@ -1623,6 +1641,20 @@ Panel {
                   onClicked: root.selectPickerImage(String(modelData), pickerItem.requestContext)
                 }
               }
+            }
+
+            Text {
+              anchors.centerIn: parent
+              width: parent.width - Style.space(16)
+              horizontalAlignment: Text.AlignHCenter
+              visible: root.pickerImages.length === 0
+              text: root.activePickerRequest || root.queuedPickerRequest
+                ? "Loading wallpaper thumbnails…"
+                : "No previewable wallpapers found in this folder."
+              color: root.panelMuted
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
             }
           }
 
