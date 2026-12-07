@@ -1362,6 +1362,134 @@ class Probe:
         recorded = self.state.get("sourceRoot")
         return Path(override or recorded or self.home / "Projects/shinigami")
 
+    def check_source_installation(self, root: Path) -> None:
+        """Report a clean local suite candidate newer than the installed payload."""
+        if self.install_origin() != "checkout":
+            return
+        installed_plugins = self.state.get("plugins")
+        installed_digests = self.state.get("pluginDigests")
+        if (
+            not isinstance(installed_plugins, list)
+            or not installed_plugins
+            or any(not isinstance(plugin_id, str) for plugin_id in installed_plugins)
+            or not isinstance(installed_digests, dict)
+            or set(installed_digests) != set(installed_plugins)
+        ):
+            return
+        try:
+            canonical_root = root.resolve(strict=True)
+            if str(canonical_root) != str(root):
+                return
+            top = Path(self.git(canonical_root, ["rev-parse", "--show-toplevel"]))
+            if top.resolve(strict=True) != canonical_root:
+                return
+
+            version = (canonical_root / "VERSION").read_text(
+                encoding="utf-8"
+            ).strip()
+            contract = read_json(
+                canonical_root / "contracts/plugin-suite-v1.json"
+            )
+            entries = contract.get("plugins")
+            if (
+                contract.get("suiteId") != SUITE_ID
+                or contract.get("suiteVersion") != version
+                or type(contract.get("settingsStorageVersion")) is not int
+                or not isinstance(entries, list)
+                or len(entries) > 64
+            ):
+                return
+            candidate_plugins = [
+                entry.get("id") for entry in entries
+                if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+            ]
+            if (
+                len(candidate_plugins) != len(entries)
+                or len(set(candidate_plugins)) != len(entries)
+                or any(
+                    not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}", plugin_id)
+                    for plugin_id in candidate_plugins
+                )
+            ):
+                return
+
+            candidate_digests: dict[str, str] = {}
+            for plugin_id in candidate_plugins:
+                plugin_root = canonical_root / plugin_id
+                if plugin_root.is_symlink() or not plugin_root.is_dir():
+                    return
+                candidate_digests[plugin_id] = payload_digest(plugin_root)
+
+            changed_plugins = sorted(
+                plugin_id
+                for plugin_id in set(installed_plugins) | set(candidate_plugins)
+                if installed_digests.get(plugin_id) != candidate_digests.get(plugin_id)
+            )
+            version_changed = version != str(self.state.get("suiteVersion") or "")
+            storage_changed = contract["settingsStorageVersion"] != self.state.get(
+                "settingsStorageVersion", 0
+            )
+            roster_changed = set(candidate_plugins) != set(installed_plugins)
+            if not (
+                changed_plugins
+                or version_changed
+                or storage_changed
+                or roster_changed
+            ):
+                return
+
+            dirty = bool(
+                self.git(
+                    canonical_root,
+                    ["status", "--porcelain=v1", "--untracked-files=normal"],
+                ).splitlines()
+            )
+            commit = self.git(canonical_root, ["rev-parse", "--short=10", "HEAD"])
+            if dirty:
+                status = "warning"
+                value = "Checkout has uncommitted changes"
+                action = "Commit or discard source changes before running Update bar."
+            else:
+                status = "warning"
+                value = "Update available · local checkout"
+                action = "Use Update bar to review and apply the installed-suite update."
+            details = []
+            if changed_plugins:
+                details.append("changed plugins: " + ", ".join(changed_plugins[:8]))
+            if len(changed_plugins) > 8:
+                details.append(f"and {len(changed_plugins) - 8} more")
+            if version_changed:
+                details.append(
+                    f"suite {self.state.get('suiteVersion')} → {version}"
+                )
+            if storage_changed:
+                details.append("settings-storage version changed")
+            if roster_changed:
+                details.append("default plugin roster changed")
+            details.append(
+                f"clean checkout at {commit}"
+                if not dirty else f"checkout at {commit} is dirty"
+            )
+            self.add(
+                "source-install",
+                "Source",
+                "Installed suite update",
+                status,
+                value,
+                "; ".join(details),
+                canonical_root,
+                action,
+                owner=OWNER_SHINIGAMI,
+            )
+        except (
+            OSError,
+            RuntimeError,
+            ValueError,
+            json.JSONDecodeError,
+            subprocess.TimeoutExpired,
+        ):
+            return
+
     def install_origin(self) -> str:
         if not self.state:
             return "unknown"
@@ -1447,6 +1575,7 @@ class Probe:
 
     def check_source(self) -> None:
         root = self.source_root()
+        self.check_source_installation(root)
         if not (root / ".git").exists():
             self.add(
                 "source-status",

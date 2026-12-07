@@ -141,8 +141,10 @@ visible warning band and marks the relevant update action.
 Source checkouts also show **Update bar**. This action requires a clean checkout
 with a configured upstream and refuses divergent history or an upstream
 lifecycle contract that does not admit the exact installed suite identity. A
-clean checkout ahead of its upstream can update from its current commit. It
-fast-forwards behind checkouts only after those checks, then invokes
+clean checkout ahead of its upstream can update from its current commit. Health
+also compares the installed suite payload with the local checkout, so a current
+Git branch still shows an update when the installed plugins differ from that
+checkout. It fast-forwards behind checkouts only after those checks, then invokes
 the existing suite updater's dry run and transactional update. The updater runs
 detached from Quickshell because the suite transaction must stop and restart
 that shell while publishing plugin changes. It writes a private result record

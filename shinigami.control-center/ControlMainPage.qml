@@ -51,8 +51,14 @@ Column {
     ? "ARCH PACKAGE" : report.installOrigin === "checkout"
       ? "SOURCE CHECKOUT" : "CHECKING …"
   readonly property bool sourceUpdatePending: {
-    if (report.fetchRequested !== true) return false
     const checks = Array.isArray(report.checks) ? report.checks : []
+    const localSuiteUpdate = checks.some(function(check) {
+      return String(check.id || "") === "source-install"
+        && check.status === "warning"
+        && String(check.value || "").indexOf("Update available ·") === 0
+    })
+    if (localSuiteUpdate) return true
+    if (report.fetchRequested !== true) return false
     const releaseUpdate = checks.some(function(check) {
       return String(check.id || "") === "source-update"
         && check.status === "warning"
