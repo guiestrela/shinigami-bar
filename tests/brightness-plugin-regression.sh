@@ -181,7 +181,7 @@ rg -Fq 'required property var service' "$content" \
   || fail "Rise content lost the single-owner service facade"
 rg -Fq 'readonly property var controller: service.controllerApi' "$content" \
   || fail "Rise content bypasses the controller facade"
-rg -Fq 'controller.stageBrightness(controller.selectedMonitor, value)' "$content" \
+rg -Fq 'controller.setBrightness(value, true, controller.selectedMonitor)' "$content" \
   || fail "Rise brightness control bypasses the shared owner"
 rg -Fq 'controller.setTextSize(index)' "$content" \
   || fail "Rise Text Size control bypasses the shared owner"
@@ -209,8 +209,6 @@ for object_name in display-canvas display-resolution \
 done
 rg -Fq 'objectName: "display-monitor-" + modelData.name' "$content" \
   || fail "Rise monitor selection controls are missing"
-rg -Fq 'objectName: "display-workspace-" + (index + 1)' "$content" \
-  || fail "Rise workspace assignment controls are missing"
 if rg -q 'width: parent\.width - x - Commons\.Style\.space\(82\)' "$content"; then
   fail "display rotation field can collapse and elide its label"
 fi

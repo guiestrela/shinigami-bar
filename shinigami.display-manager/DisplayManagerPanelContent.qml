@@ -486,56 +486,6 @@ Item {
     }
 
     Row {
-      objectName: "display-monitor-workspaces"
-      visible: !service.omarchyPerMonitorWorkspaces
-      enabled: !controller.busy && !controller.loading && !controller.rollbackPending
-        && !controller.workspaceLoading && !controller.workspaceCommitPending
-        && controller.extraQueue.length === 0 && controller.workspaceStateReady
-        && content.selectedDisplay && !content.selectedDisplay.disabled
-        && (!content.selectedDisplay.mirrorOf
-          || content.selectedDisplay.mirrorOf === "none")
-      width: parent.width
-      spacing: Commons.Style.space(8)
-      height: Math.max(30, workspaceButtons.implicitHeight)
-
-      FieldLabel { width: Commons.Style.space(74); text: "Workspaces" }
-      Flow {
-        id: workspaceButtons
-        width: parent.width - x
-        spacing: Commons.Style.space(3)
-        Repeater {
-          model: 10
-          delegate: ActionButton {
-            id: workspaceButton
-            required property int index
-            objectName: "display-workspace-" + (index + 1)
-            width: Commons.Style.space(27)
-            label: String(index + 1)
-            selected: controller.workspaceOwner(index + 1) === controller.selectedMonitor
-            onClicked: controller.stageWorkspace(index + 1, controller.selectedMonitor)
-          }
-        }
-      }
-    }
-
-    Row {
-      objectName: "display-monitor-workspaces-native"
-      visible: service.omarchyPerMonitorWorkspaces
-      width: parent.width
-      height: Commons.Style.space(30)
-      Text {
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        wrapMode: Text.Wrap
-        text: "Workspaces 1–10 are managed separately on each monitor by Omarchy."
-        color: panel.controlMutedHigh
-        font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-        renderType: Text.NativeRendering
-      }
-    }
-
-    Row {
       width: parent.width
       spacing: Commons.Style.space(8)
       enabled: !controller.busy && !controller.rollbackPending
@@ -579,44 +529,98 @@ Item {
 
     Ui.PanelSeparator { width: parent.width }
 
-    Row {
+    Rectangle {
+      objectName: "display-brightness-control"
       width: parent.width
-      spacing: Commons.Style.space(8)
-      enabled: !controller.busy && !controller.loading && !controller.rollbackPending
+      implicitHeight: brightnessContent.implicitHeight + Commons.Style.space(20)
+      radius: panel.controlRadius
+      color: panel.controlFillColor
+      border.width: panel.controlBorderWidth
+      border.color: panel.controlBorderColor
+      enabled: !controller.loading && !controller.rollbackPending
         && controller.selectedMonitor !== ""
 
-      FieldLabel { width: Commons.Style.space(74); text: "Brightness" }
-      Ui.PanelSlider {
-        id: displayBrightnessSlider
-        objectName: "display-brightness"
-        // The row has two gaps: one after the label and one before the
-        // readout. Subtract both, plus a small inset so the final glyph is
-        // not eaten by the panel border or rounded edge.
-        width: parent.width - brightnessReadout.width - parent.spacing * 2
-          - Commons.Style.space(74) - Commons.Style.space(4)
-        anchors.verticalCenter: parent.verticalCenter
-        bar: panel.bar
-        minimum: 1
-        maximum: 100
-        step: 1
-        integer: true
-        trackColor: panel.controlActiveFillColor
-        fillColor: panel.controlAccent
-        knobColor: panel.controlAccent
-        value: controller.brightnessPercent
-        enabled: controller.brightnessAvailable && !controller.busy
-        onMoved: function(value) { controller.stageBrightness(controller.selectedMonitor, value) }
-        onReleased: function(value) { controller.setBrightness(value) }
-      }
-      Text {
-        id: brightnessReadout
-        objectName: "display-brightness-readout"
-        anchors.verticalCenter: parent.verticalCenter
-        text: controller.brightnessAvailable ? controller.brightnessPercent + "%" : "Unavailable"
-        color: panel.controlForeground
-        font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-        renderType: Text.NativeRendering
+      Column {
+        id: brightnessContent
+        anchors.fill: parent
+        anchors.margins: Commons.Style.space(10)
+        spacing: Commons.Style.space(4)
+
+        Row {
+          width: parent.width
+          height: Commons.Style.space(24)
+          spacing: Commons.Style.space(8)
+
+          Text {
+            id: brightnessIcon
+            text: "brightness_6"
+            color: panel.controlAccent
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: Commons.Style.space(20)
+            anchors.verticalCenter: parent.verticalCenter
+            renderType: Text.QtRendering
+          }
+          Column {
+            width: Math.max(0, parent.width - brightnessIcon.width
+              - brightnessReadout.width - parent.spacing * 2)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+            Text {
+              width: parent.width
+              text: "Brightness"
+              color: panel.controlForeground
+              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+              font.pixelSize: Commons.Style.font.caption
+              font.weight: Font.DemiBold
+              renderType: Text.NativeRendering
+            }
+            Text {
+              width: parent.width
+              text: controller.selectedMonitor || "No monitor selected"
+              color: panel.controlMutedHigh
+              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+              font.pixelSize: Commons.Style.font.tiny
+              elide: Text.ElideRight
+              renderType: Text.NativeRendering
+            }
+          }
+          Text {
+            id: brightnessReadout
+            objectName: "display-brightness-readout"
+            text: controller.brightnessAvailable
+              ? controller.brightnessPercent + "%" : "Unavailable"
+            color: panel.controlAccent
+            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+            font.pixelSize: Commons.Style.font.body
+            font.weight: Font.DemiBold
+            anchors.verticalCenter: parent.verticalCenter
+            renderType: Text.NativeRendering
+          }
+        }
+
+        Ui.PanelSlider {
+          id: displayBrightnessSlider
+          objectName: "display-brightness"
+          width: parent.width
+          bar: panel.bar
+          minimum: 1
+          maximum: 100
+          step: 1
+          integer: true
+          trackHeight: Commons.Style.space(6)
+          knobSize: Commons.Style.space(20)
+          trackColor: panel.controlActiveFillColor
+          fillColor: panel.controlAccent
+          knobColor: panel.controlAccent
+          value: controller.brightnessPercent
+          enabled: controller.brightnessAvailable
+          onMoved: function(value) {
+            controller.setBrightness(value, true, controller.selectedMonitor)
+          }
+          onReleased: function(value) {
+            controller.setBrightness(value, false, controller.selectedMonitor)
+          }
+        }
       }
     }
 

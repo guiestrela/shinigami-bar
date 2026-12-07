@@ -258,7 +258,7 @@ ShellRoot {
           "display-v1-title", "display-refresh", "display-v1-close",
           "display-canvas", "display-monitor-eDP-1", "display-monitor-DP-1",
           "display-resolution", "display-position-x", "display-position-y",
-          "display-scale", "display-rotation", "display-workspace-1",
+          "display-scale", "display-rotation",
           "display-mirror", "display-enable", "display-disable",
           "display-brightness", "display-brightness-readout",
           "display-text-size", "display-workspaces",

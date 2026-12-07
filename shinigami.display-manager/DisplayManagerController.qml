@@ -159,6 +159,9 @@ Item {
     property bool queryTimedOut: false
     property bool refreshPending: false
     property int pendingTextSizeIndex: -1
+    property int queuedBrightnessPercent: -1
+    property string queuedBrightnessMonitor: ""
+    property bool brightnessActionPending: false
     Timer {
         interval: Math.max(100, controller.queryTimeoutMs)
         running: controller.loading
@@ -181,6 +184,7 @@ Item {
             controller.pendingTextSizeIndex = -1
             actionProc.running = false
             controller.error = "Display operation timed out; runtime state must be checked."
+            controller.brightnessActionPending = false
             controller.busy = false
             controller.refresh(true)
         }
@@ -266,7 +270,6 @@ Item {
             } catch (e) { controller.workspaceStateReady = false; controller.workspaceError = String(e) }
         }
     }
-    property var draftBrightness: ({})
     property int draftTextSizeIndex: -1
     property var extraQueue: []
     readonly property var previewMonitors: monitors.map(function(m) { return controller.previewMonitor(m.name) })
@@ -275,7 +278,7 @@ Item {
         for (var m of previewMonitors) result[m.name] = { x: m.x, y: m.y }
         return result
     }
-    readonly property bool hasDrafts: Object.keys(drafts).length > 0 || Object.keys(draftWorkspaceAssignments).length > 0 || Object.keys(draftBrightness).length > 0 || draftTextSizeIndex >= 0
+    readonly property bool hasDrafts: Object.keys(drafts).length > 0 || Object.keys(draftWorkspaceAssignments).length > 0 || draftTextSizeIndex >= 0
     function previewMonitor(name) {
         var m = monitor(name)
         return m ? Object.assign({}, m, drafts[name] || {}) : null
@@ -306,12 +309,6 @@ Item {
         }
         return stageMonitor(name, { disabled: true })
     }
-    function stageBrightness(name, value) {
-        if (busy || loading || rollbackPending || !safeMonitor(name) || !monitor(name)) return false
-        var percent = Math.round(Number(value))
-        if (!isFinite(percent) || percent < 1 || percent > 100) return false
-        var copy = Object.assign({}, draftBrightness); copy[name] = percent; draftBrightness = copy; return true
-    }
     function stageTextSize(index) {
         if (busy || loading || rollbackPending || !Number.isInteger(index) || index < 0 || index >= textSizeStops.length) return false
         draftTextSizeIndex = index; return true
@@ -341,7 +338,6 @@ Item {
             assigned.push({ workspace: Number(key), monitor: workspaceDrafts[key] })
         }
         if (assigned.length) queue.push(["--action", "workspaces", "--payload", JSON.stringify(assigned)])
-        for (var output of Object.keys(draftBrightness)) queue.push(["--action", "brightness", "--monitor", output, "--percent", String(draftBrightness[output])])
         if (draftTextSizeIndex >= 0) queue.push(["--action", "text-size", "--size", String(textSizeStops[draftTextSizeIndex])])
         if (remember) return saveDisplayStates(saved, function() {
             controller.finishApplyingDrafts(changed, entries, queue)
@@ -350,7 +346,7 @@ Item {
     }
     function finishApplyingDrafts(changed, entries, queue) {
         if (changed.length && !command(["--action", "preview", "--payload", JSON.stringify({ monitors: entries, changed: changed })])) return false
-        extraQueue = queue; draftBrightness = ({}); draftTextSizeIndex = -1
+        extraQueue = queue; draftTextSizeIndex = -1
 
         if (!changed.length) queueNextSetting()
         return true
@@ -367,6 +363,14 @@ Item {
         running: controller.extraQueue.length > 0 && !controller.rollbackPending && !controller.busy && !controller.loading
         onTriggered: controller.queueNextSetting()
     }
+    Timer {
+        id: brightnessDebounce
+        interval: 90
+        repeat: false
+        running: controller.queuedBrightnessPercent >= 1 && !controller.busy
+            && !controller.loading && !controller.rollbackPending
+        onTriggered: controller.flushBrightness()
+    }
     property var savedDisplayStates: ({})
     property bool displayStateReady: false
     property bool displayStateSaved: false
@@ -377,9 +381,18 @@ Item {
             error = ""
     }
     onDisplayStateReadyChanged: clearDisableWaitError()
-    onBusyChanged: clearDisableWaitError()
-    onLoadingChanged: clearDisableWaitError()
-    onRollbackPendingChanged: clearDisableWaitError()
+    onBusyChanged: {
+        clearDisableWaitError()
+        if (!busy && queuedBrightnessPercent >= 1) brightnessDebounce.restart()
+    }
+    onLoadingChanged: {
+        clearDisableWaitError()
+        if (!loading && queuedBrightnessPercent >= 1) brightnessDebounce.restart()
+    }
+    onRollbackPendingChanged: {
+        clearDisableWaitError()
+        if (!rollbackPending && queuedBrightnessPercent >= 1) brightnessDebounce.restart()
+    }
     onDisplayStateSavingChanged: clearDisableWaitError()
     property var pendingDisplayStateWrite: null
     function saveDisplayStates(saved, callback, failureMessage) {
@@ -509,6 +522,10 @@ Item {
         monitorProc.running = true
     }
     onSelectedMonitorChanged: {
+        if (queuedBrightnessMonitor !== selectedMonitor) {
+            queuedBrightnessMonitor = ""
+            queuedBrightnessPercent = -1
+        }
         brightnessAvailable = false
         if (!loading && !busy) refreshBrightness()
     }
@@ -717,10 +734,39 @@ Item {
             manageWorkspaces: !theme.omarchyPerMonitorWorkspaces && (theme.displayManagerAutoWorkspaces || workspaces.length > 0),
             workspaces: workspaces })])
     }
-    function setBrightness(value) {
+    function setBrightness(value, defer, monitorName) {
         var percent = Math.max(1, Math.min(100, Math.round(Number(value))))
-        if (!brightnessAvailable || !safeMonitor(selectedMonitor)) { error = "Display brightness is unavailable."; return false }
-        return command(["--action", "brightness", "--monitor", selectedMonitor, "--percent", String(percent)])
+        var target = monitorName === undefined ? selectedMonitor : String(monitorName)
+        if (!brightnessAvailable || !safeMonitor(target) || !monitor(target)) { error = "Display brightness is unavailable."; return false }
+        if (target === selectedMonitor) brightnessPercent = percent
+        if (defer === true) {
+            queuedBrightnessMonitor = target
+            queuedBrightnessPercent = percent
+            brightnessDebounce.restart()
+            return true
+        }
+        if (queuedBrightnessMonitor === target) {
+            queuedBrightnessMonitor = ""
+            queuedBrightnessPercent = -1
+        }
+        if (busy || loading || rollbackPending) {
+            queuedBrightnessMonitor = target
+            queuedBrightnessPercent = percent
+            return true
+        }
+        var started = command(["--action", "brightness", "--monitor", target, "--percent", String(percent)])
+        if (started) brightnessActionPending = true
+        return started
+    }
+    function flushBrightness() {
+        if (queuedBrightnessPercent < 1 || busy || loading || rollbackPending) return
+        var target = queuedBrightnessMonitor
+        var percent = queuedBrightnessPercent
+        queuedBrightnessMonitor = ""
+        queuedBrightnessPercent = -1
+        if (target !== selectedMonitor || !brightnessAvailable || !safeMonitor(target) || !monitor(target)) return
+        var started = command(["--action", "brightness", "--monitor", target, "--percent", String(percent)])
+        if (started) brightnessActionPending = true
     }
     function setTextSize(index) {
         var n = Math.max(0, Math.min(textSizeStops.length - 1, Math.round(Number(index))))
@@ -800,7 +846,9 @@ Item {
         stderr: StdioCollector { id: actionErrorOutput; waitForEnd: true }
         onExited: (code) => {
             if (controller.actionTimedOut) return
+            var brightnessAction = actionProc.command[2] === "brightness"
             controller.busy = false
+            if (brightnessAction) controller.brightnessActionPending = false
             if (code !== 0) {
                 controller.extraQueue = []
                 controller.pendingEnableMonitorName = ""
@@ -826,7 +874,14 @@ Item {
             }
             controller.guardedAction = false
             controller.pendingTextSizeIndex = -1
-            controller.refresh(true)
+            if (brightnessAction) {
+                if (code === 0 && actionProc.command[4] === controller.selectedMonitor) {
+                    controller.brightnessAvailable = true
+                } else if (code !== 0 || actionProc.command[4] !== controller.selectedMonitor) {
+                    controller.refreshBrightness()
+                }
+                if (controller.queuedBrightnessPercent >= 1) brightnessDebounce.restart()
+            } else controller.refresh(true)
         }
     }
 }

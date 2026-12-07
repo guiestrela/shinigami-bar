@@ -176,7 +176,7 @@ Item {
   }
 
   function previewBrightness(value) {
-    return controller.stageBrightness(controller.selectedMonitor, value)
+    return controller.setBrightness(value, true, controller.selectedMonitor)
   }
 
   function showBrightnessOsd(value) {
