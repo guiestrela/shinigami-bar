@@ -99,12 +99,8 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
         self.assertIn("if (root.ready) player.pause()", renderer)
         self.assertIn("else player.play()", renderer)
         self.assertIn("previewOnly: true", widget)
-        self.assertIn('visible: root.current.folder !== ""', widget)
-        self.assertIn("loadMedia: root.opened && root.tab === \"displays\"", widget)
-        self.assertIn('text: "Select a thumbnail to switch to Single and pin that wallpaper."', widget)
-        self.assertIn('root.persistDisplay({ mode: "single", pinned: path })', widget)
-        self.assertIn("function refreshPickerIfNeeded()", widget)
-        self.assertIn("refreshPickerIfNeeded()\n    Qt.callLater", widget)
+        self.assertIn('visible: root.current.mode === "single"', widget)
+        self.assertIn('text: "Choose Single to preview and pin a wallpaper."', widget)
 
     def test_video_global_link_uses_poster_when_owe_is_installed(self):
         sync = self.source[
