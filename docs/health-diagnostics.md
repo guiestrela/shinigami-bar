@@ -128,13 +128,15 @@ uses the existing page scroll when the additional evidence needs more room.
 A compact information band shows the installed Shinigami version and whether it
 was staged from an `ARCH PACKAGE` or a `SOURCE CHECKOUT`.
 
-**Check updates** is a separate explicit action. It performs only a
-timeout-bounded read-only query appropriate to the install origin. A checkout
-uses `git fetch` for its configured upstream and never pulls, checks out,
-merges, installs, or changes the working tree. A package install queries the
-official AUR RPC for the published `shinigami-shell` version and never treats
-`/usr/share/shinigami-shell` as Git. Before AUR publication, a successful empty
-result is shown as **Not published**, not as a failure.
+Opening the Control Center refreshes update availability when the previous
+read-only update check is missing or older than five minutes. **Check updates**
+forces a new timeout-bounded query. A checkout uses `git fetch` for its
+configured upstream and never pulls, checks out, merges, installs, or changes
+the working tree. A package install queries the official AUR RPC for the
+published `shinigami-shell` version and never treats `/usr/share/shinigami-shell`
+as Git. Before AUR publication, a successful empty result is shown as **Not
+published**, not as a failure. When an update is found, Health displays a
+visible warning band and marks the relevant update action.
 
 Source checkouts also show **Update bar**. This action requires a clean checkout
 with a configured upstream and refuses divergent history or an upstream

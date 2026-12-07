@@ -142,9 +142,11 @@ Item {
   function ensureFresh(maxAgeSeconds) {
     const ageLimit = Math.max(0, Number(maxAgeSeconds || 0))
     const now = Math.floor(Date.now() / 1000)
-    if (generatedEpoch > 0 && now - generatedEpoch <= ageLimit)
+    const updateCheckIsFresh = report.fetchRequested === true
+      && generatedEpoch > 0 && now - generatedEpoch <= ageLimit
+    if (updateCheckIsFresh)
       return false
-    return runChecks(false)
+    return runChecks(true)
   }
 
   function sanitizeDiagnosticText(value, limit) {

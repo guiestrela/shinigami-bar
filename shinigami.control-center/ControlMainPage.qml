@@ -53,6 +53,12 @@ Column {
   readonly property bool sourceUpdatePending: {
     if (report.fetchRequested !== true) return false
     const checks = Array.isArray(report.checks) ? report.checks : []
+    const releaseUpdate = checks.some(function(check) {
+      return String(check.id || "") === "source-update"
+        && check.status === "warning"
+        && String(check.value || "").indexOf("Update available ·") === 0
+    })
+    if (releaseUpdate) return true
     const fetchSucceeded = checks.some(function(check) {
       return String(check.id || "") === "source-update"
         && String(check.value || "") === "Completed"
@@ -410,6 +416,33 @@ Column {
         uiScale: root.uiScale
         onClicked: root.controller.updateBarFromGit()
       }
+    }
+  }
+
+  Rectangle {
+    width: parent.width
+    implicitHeight: updateNoticeText.implicitHeight + Commons.Style.space(14)
+    visible: root.sourceUpdatePending || root.packageUpdatePending
+    radius: root.controller.controlRadius
+    color: Commons.Util.alpha(root.statusColor("warning"), 0.08)
+    border.width: 1
+    border.color: Commons.Util.alpha(root.statusColor("warning"), 0.48)
+
+    Text {
+      id: updateNoticeText
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.leftMargin: Commons.Style.space(10)
+      anchors.rightMargin: Commons.Style.space(10)
+      text: "!  Update available · " + (root.report.installOrigin === "checkout"
+        ? "use Update bar to review it"
+        : "use Check updates to review package details")
+      color: root.statusColor("warning")
+      wrapMode: Text.WordWrap
+      font.family: root.controller.marketFont
+      font.pixelSize: Commons.Style.font.caption * root.uiScale
+      font.weight: Font.DemiBold
     }
   }
 
