@@ -10,6 +10,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_single_picker_bounds_image_decoding_and_serializes_video_posters(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+        start = wallpaper.index("GridView {\n              id: picker")
+        end = wallpaper.index(
+            '\n          Text {\n            visible: root.current.mode === "single"', start)
+        picker = wallpaper[start:end]
+
+        self.assertIn("cacheBuffer: 0", picker)
+        self.assertIn("asynchronous: true", picker)
+        self.assertIn("sourceSize: Qt.size(Math.max(1, Math.ceil(width * 2)), 0)", picker)
+        self.assertIn("WallpaperRenderer {", wallpaper)
+        self.assertNotIn("WallpaperRenderer {", picker)
+        self.assertIn('"nice", "-n", "15", "/usr/bin/python3"', wallpaper)
+        self.assertIn("pickerPosterProc.running || root.pickerPosterQueue.length === 0", wallpaper)
+        self.assertIn("root.startPickerPoster()", wallpaper)
+
     def test_picker_scan_unicode_filter_keeps_mp4_rows(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
         match = re.search(r'LC_ALL=C.UTF-8 grep -zavP "([^"]+)"', wallpaper)

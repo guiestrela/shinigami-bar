@@ -204,6 +204,17 @@ Panel {
   property var queuedPickerRequest: null
   property var pickerResultContext: null
   property string pickerOutput: ""
+  property var pickerPosterTargets: ({})
+  property var pickerPosterQueue: []
+  property var pickerPosterQueued: ({})
+  property string activePickerPosterPath: ""
+  readonly property string pickerPosterPreparerPath: decodeURIComponent(
+    String(Qt.resolvedUrl("prepare-video-poster.py")).replace(/^file:\/\//, ""))
+  readonly property string pickerPosterCacheRoot: {
+    var configured = String(Quickshell.env("XDG_CACHE_HOME") || "")
+    var base = configured.startsWith("/") ? configured.replace(/\/+$/, "") : Quickshell.env("HOME") + "/.cache"
+    return base + "/shinigami/wallpaper-manager/posters"
+  }
 
   // Listed by the widget rather than taken from the service's pool: the pool
   // holds only what the *service* is configured to use, and the picker has to
@@ -219,6 +230,9 @@ Panel {
     }
     root.pickerImages = []
     root.pickerResultContext = null
+    root.pickerPosterTargets = ({})
+    root.pickerPosterQueue = []
+    root.pickerPosterQueued = ({})
     if (folder === "") {
       root.queuedPickerRequest = null
       return
@@ -264,6 +278,56 @@ Panel {
     var queued = root.queuedPickerRequest
     if (queued && root.pickerRequestIsCurrent(queued)) root.startPickerRequest(queued)
     else root.queuedPickerRequest = null
+  }
+
+  // Keep a single low-priority poster extraction in flight. A MediaPlayer per
+  // visible video tile can start many full decoders at once and stall the
+  // shared shell process when Single mode opens a dense folder.
+  function requestPickerPoster(path) {
+    if (!root.opened || root.tab !== "displays" || root.current.mode !== "single" || !root.isVideoPath(path)
+        || root.pickerPosterTargets[path] || root.pickerPosterQueued[path]) return
+    var queued = ({})
+    var existing = root.pickerPosterQueued
+    for (var key in existing) queued[key] = existing[key]
+    queued[path] = true
+    root.pickerPosterQueued = queued
+    root.pickerPosterQueue = root.pickerPosterQueue.concat([path])
+    root.startPickerPoster()
+  }
+
+  function clearQueuedPickerPosters() {
+    root.pickerPosterQueue = []
+    root.pickerPosterQueued = ({})
+  }
+
+  function startPickerPoster() {
+    if (pickerPosterProc.running || root.pickerPosterQueue.length === 0) return
+    var queue = root.pickerPosterQueue.slice()
+    var path = queue.shift()
+    root.pickerPosterQueue = queue
+    root.activePickerPosterPath = path
+    pickerPosterProc.command = ["nice", "-n", "15", "/usr/bin/python3",
+      root.pickerPosterPreparerPath, path, root.pickerPosterCacheRoot]
+    pickerPosterProc.running = true
+  }
+
+  function finishPickerPoster(exitCode, output, source) {
+    var target = String(output || "").trim()
+    if (exitCode === 0 && target.startsWith("/") && root.opened
+        && root.current.mode === "single" && root.pickerImages.indexOf(source) !== -1) {
+      var targets = ({})
+      var existing = root.pickerPosterTargets
+      for (var key in existing) targets[key] = existing[key]
+      targets[source] = target
+      root.pickerPosterTargets = targets
+    }
+    var queued = ({})
+    var existingQueue = root.pickerPosterQueued
+    for (var key in existingQueue) queued[key] = existingQueue[key]
+    delete queued[source]
+    root.pickerPosterQueued = queued
+    root.activePickerPosterPath = ""
+    root.startPickerPoster()
   }
 
   function isVideoPath(path) {
@@ -318,6 +382,17 @@ Panel {
       var request = root.activePickerRequest
       var output = root.pickerOutput
       Qt.callLater(function() { root.finishPickerRequest(request, output) })
+    }
+  }
+
+  Process {
+    id: pickerPosterProc
+    stdout: StdioCollector { id: pickerPosterOutput; waitForEnd: true }
+    onExited: function(exitCode) {
+      var source = root.activePickerPosterPath
+      Qt.callLater(function() {
+        root.finishPickerPoster(exitCode, pickerPosterOutput.text, source)
+      })
     }
   }
 
@@ -988,9 +1063,18 @@ Panel {
   // is part-way through typing something else.
   // The folder can change from the file dialog, the CLI, or by switching to
   // another display's tab. Mirror it back unless the user is mid-edit.
-  onCurrentChanged: if (!folderEdited && folderField) folderField.text = current.folder
+  onCurrentChanged: {
+    if (!folderEdited && folderField) folderField.text = current.folder
+    if (!current || current.mode !== "single") clearQueuedPickerPosters()
+  }
 
-  onOpenedChanged: if (opened) {
+  onTabChanged: if (tab !== "displays") clearQueuedPickerPosters()
+
+  onOpenedChanged: {
+    if (!opened) {
+      clearQueuedPickerPosters()
+      return
+    }
     folderEdited = false
     folderField.text = root.current.folder
     refreshStatus()
@@ -1570,9 +1654,9 @@ Panel {
             wrapMode: Text.WordWrap
           }
 
-          // The picker. Thumbnails come straight off disk, and GridView only
-          // instantiates the delegates in view, so a folder of hundreds costs
-          // a screenful of decodes rather than hundreds.
+          // GridView bounds thumbnail work to visible items. Still images are
+          // loaded asynchronously at thumbnail size; videos use cached stills
+          // prepared one at a time instead of opening one MediaPlayer each.
           Rectangle {
             visible: root.current.mode === "single"
             width: parent.width
@@ -1586,6 +1670,7 @@ Panel {
               anchors.fill: parent
               anchors.margins: Style.space(4)
               clip: true
+              cacheBuffer: 0
               cellWidth: Math.floor((width - 1) / 3)
               cellHeight: Math.round(cellWidth * 9 / 16)
               model: root.pickerImages
@@ -1597,15 +1682,23 @@ Panel {
                 width: picker.cellWidth
                 height: picker.cellHeight
 
-                WallpaperRenderer {
+                Image {
                   anchors.fill: parent
                   anchors.margins: Style.space(3)
-                  sourcePath: modelData
-                  fillModeName: "zoom"
-                  previewOnly: true
-                  loadMedia: root.opened && root.tab === "displays" && root.current.mode === "single"
-                  playing: false
+                  source: {
+                    if (root.isVideoPath(modelData)) {
+                      var poster = String(root.pickerPosterTargets[modelData] || "")
+                      return poster === "" ? "" : Util.fileUrl(poster)
+                    }
+                    return Util.fileUrl(modelData)
+                  }
+                  sourceSize: Qt.size(Math.max(1, Math.ceil(width * 2)), 0)
+                  fillMode: Image.PreserveAspectCrop
+                  asynchronous: true
+                  cache: false
+                  smooth: true
                   clip: true
+                  Component.onCompleted: root.requestPickerPoster(String(modelData))
 
                   Rectangle {
                     anchors.fill: parent

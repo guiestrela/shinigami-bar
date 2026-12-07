@@ -91,14 +91,15 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
         self.assertIn("MediaPlayer {", renderer)
         self.assertIn("videoOutput: videoOutput", renderer)
 
-    def test_video_picker_preview_pauses_after_first_frame(self):
+    def test_video_picker_uses_cached_posters_without_media_players(self):
         renderer = (ROOT / "shinigami.wallpaper-manager/WallpaperRenderer.qml").read_text()
         widget = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
-        self.assertIn("property bool previewOnly: false", renderer)
-        self.assertIn("autoPlay: root.previewOnly || root.playing || root.preparing", renderer)
-        self.assertIn("if (root.ready) player.pause()", renderer)
-        self.assertIn("else player.play()", renderer)
-        self.assertIn("previewOnly: true", widget)
+        picker = widget[widget.index("GridView {\n              id: picker"):]
+        picker = picker[:picker.index('\n          Text {\n            visible: root.current.mode === "single"')]
+        self.assertNotIn("previewOnly", renderer)
+        self.assertIn("autoPlay: root.playing || root.preparing", renderer)
+        self.assertIn("root.pickerPosterTargets[modelData]", picker)
+        self.assertNotIn("WallpaperRenderer {", picker)
         self.assertIn('visible: root.current.mode === "single"', widget)
         self.assertIn('text: "Choose Single to preview and pin a wallpaper."', widget)
 
