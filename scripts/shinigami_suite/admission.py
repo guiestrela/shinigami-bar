@@ -7,12 +7,16 @@ import math
 import os
 import re
 import stat
+import subprocess
+import tarfile
+import tempfile
 from pathlib import Path
+from pathlib import PurePosixPath
 from typing import Any
 
 from . import MANAGED_MARKER, STATE_SCHEMA_VERSION, SUITE_ID
 from .config import ConfigError, native_sections
-from .model import Suite, payload_path_excluded, suite_payload_digest
+from .model import ContractError, Suite, payload_path_excluded, suite_payload_digest
 from .runtime import RuntimePaths
 
 
@@ -45,6 +49,7 @@ MAX_PREDECESSOR_STATES = 96
 MAX_IDENTITY_REVISIONS = 8
 MAX_PLUGIN_PAYLOAD_ENTRIES = 16384
 MAX_PLUGIN_PAYLOAD_BYTES = 64 * 1024 * 1024
+MAX_SOURCE_ARCHIVE_BYTES = MAX_PLUGIN_PAYLOAD_BYTES + 16 * 1024 * 1024
 PLUGIN_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}")
 VERIFIED_HISTORICAL_MANAGED_LAYOUT_0_2_5 = {
     "left": [
@@ -363,6 +368,174 @@ def _load_predecessors(suite: Suite) -> list[dict[str, Any]]:
         seen_ids.add(identity_id)
         seen_revisions.update(revisions)
     return states
+
+
+def _source_checkout_identity_at_revision(
+    suite: Suite, revision: str
+) -> dict[str, Any] | None:
+    """Recompute a same-version source predecessor from its exact Git tree."""
+    if not SOURCE_REVISION_PATTERN.fullmatch(revision):
+        return None
+    try:
+        if suite.package_metadata() is not None:
+            return None
+        root = suite.root.resolve(strict=True)
+        git = ["git", "--no-replace-objects", "-C", str(root)]
+        top = subprocess.run(
+            git + ["rev-parse", "--show-toplevel"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout.strip()
+        if Path(top).resolve(strict=True) != root:
+            return None
+        head = subprocess.run(
+            git + ["rev-parse", "--verify", "HEAD^{commit}"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout.strip()
+        if not SOURCE_REVISION_PATTERN.fullmatch(head):
+            return None
+        ancestor = subprocess.run(
+            git + ["merge-base", "--is-ancestor", revision, head],
+            check=False,
+            capture_output=True,
+            timeout=5,
+        )
+        if ancestor.returncode != 0:
+            return None
+
+        with tempfile.TemporaryDirectory(prefix="shinigami-source-identity-") as temporary:
+            temporary_root = Path(temporary)
+            archive_path = temporary_root / "source.tar"
+            source_root = temporary_root / "source"
+            source_root.mkdir()
+            plugin_ids = list(suite.profile("default").install)
+            command = git + [
+                "archive", "--format=tar", revision, "--",
+                "contracts/plugin-suite-v1.json", *plugin_ids,
+            ]
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+            assert process.stdout is not None
+            archive_size = 0
+            try:
+                with archive_path.open("xb") as archive_file:
+                    while block := process.stdout.read(1024 * 1024):
+                        archive_size += len(block)
+                        if archive_size > MAX_SOURCE_ARCHIVE_BYTES:
+                            process.kill()
+                            return None
+                        archive_file.write(block)
+                if process.wait(timeout=30) != 0:
+                    return None
+            finally:
+                process.stdout.close()
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+
+            total_bytes = 0
+            seen_paths: set[str] = set()
+            allowed_roots = set(plugin_ids) | {"contracts"}
+            with tarfile.open(archive_path, mode="r:") as archive:
+                members = archive.getmembers()
+                if len(members) > MAX_PLUGIN_PAYLOAD_ENTRIES + 64:
+                    return None
+                for member in members:
+                    relative = member.name.rstrip("/")
+                    path = PurePosixPath(relative)
+                    if (
+                        not relative
+                        or path.is_absolute()
+                        or path.as_posix() != relative
+                        or any(part in {"", ".", ".."} for part in path.parts)
+                        or not path.parts
+                        or path.parts[0] not in allowed_roots
+                        or relative in seen_paths
+                        or not (member.isdir() or member.isfile())
+                    ):
+                        return None
+                    if path.parts[0] == "contracts" and relative not in {
+                        "contracts",
+                        "contracts/plugin-suite-v1.json",
+                    }:
+                        return None
+                    seen_paths.add(relative)
+                    target = source_root.joinpath(*path.parts)
+                    if member.isdir():
+                        target.mkdir(parents=True, exist_ok=True)
+                        os.chmod(target, 0o755)
+                        continue
+                    total_bytes += member.size
+                    if total_bytes > MAX_PLUGIN_PAYLOAD_BYTES + MAX_STATE_BYTES:
+                        return None
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    content = archive.extractfile(member)
+                    if content is None:
+                        return None
+                    remaining = member.size
+                    with target.open("xb") as output:
+                        while remaining:
+                            block = content.read(min(1024 * 1024, remaining))
+                            if not block:
+                                return None
+                            output.write(block)
+                            remaining -= len(block)
+                    os.chmod(target, 0o755 if member.mode & 0o111 else 0o644)
+
+            predecessor = Suite.load(source_root)
+            if (
+                predecessor.version != suite.version
+                or predecessor.settings_storage_version
+                != suite.settings_storage_version
+                or tuple(predecessor.profile("default").install)
+                != tuple(plugin_ids)
+            ):
+                return None
+            plugin_digests = {
+                plugin_id: predecessor.plugins[plugin_id].payload_digest()
+                for plugin_id in plugin_ids
+            }
+            return {
+                "id": f"rolling-source-{revision[:7]}",
+                "suiteVersion": predecessor.version,
+                "sourceRevisions": [revision],
+                "payloadDigest": suite_payload_digest(plugin_digests),
+                "pluginDigests": plugin_digests,
+                "pluginIds": plugin_ids,
+                "settingsStorageVersion": predecessor.settings_storage_version,
+            }
+    except (
+        OSError,
+        subprocess.SubprocessError,
+        tarfile.TarError,
+        ContractError,
+        ValueError,
+        UnicodeError,
+    ):
+        return None
+
+
+def _rolling_source_checkout_identity(
+    state: dict[str, Any], suite: Suite
+) -> dict[str, Any] | None:
+    if (
+        state.get("installOrigin") != "checkout"
+        or state.get("sourceRoot") != str(suite.root.resolve(strict=False))
+        or state.get("payloadRoot") != str(suite.root.resolve(strict=False))
+    ):
+        return None
+    identity = _source_checkout_identity_at_revision(
+        suite, str(state.get("sourceRevision") or "")
+    )
+    return identity if identity is not None and _identity_matches(state, identity) else None
 
 
 def _current_identity(suite: Suite) -> dict[str, Any]:
@@ -686,6 +859,7 @@ def classify_install_state(
         or not re.fullmatch(r"[0-9a-f]{40}(?:-dirty)?", revision)
     ):
         raise AdmissionError("checkout installation authority metadata is inconsistent")
+    identities = _identities_for_install_state(suite, state, identities)
     _validate_activation(state, suite, identities)
     _validate_identity_tuple(state, suite, identities)
 
@@ -1859,6 +2033,30 @@ def supported_install_identities(suite: Suite) -> list[dict[str, Any]]:
     return identities if revision_is_contract_bound else identities + [current]
 
 
+def _identities_for_install_state(
+    suite: Suite,
+    state: dict[str, Any],
+    identities: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    if any(_identity_matches(state, identity) for identity in identities):
+        return identities
+    rolling = _rolling_source_checkout_identity(state, suite)
+    return identities + [rolling] if rolling is not None else identities
+
+
+def supported_install_identities_for_install(
+    paths: RuntimePaths, suite: Suite
+) -> list[dict[str, Any]]:
+    identities = supported_install_identities(suite)
+    state_path = paths.state_dir / "install.json"
+    if not state_path.exists() and not state_path.is_symlink():
+        return identities
+    state = _read_json_object(
+        state_path, limit=MAX_STATE_BYTES, label="Shinigami install state"
+    )
+    return _identities_for_install_state(suite, state, identities)
+
+
 def require_current_payload_identity(suite: Suite) -> str:
     identities = supported_install_identities(suite)
     current = _current_identity(suite)
@@ -1891,6 +2089,18 @@ def preflight_lifecycle_state(
     allow_payload_repair: bool = False,
 ) -> str:
     identities = supported_install_identities(suite)
+    state_path = paths.state_dir / "install.json"
+    state: dict[str, Any] | None = None
+    state_error: AdmissionError | None = None
+    if state_path.exists() or state_path.is_symlink():
+        try:
+            state = _read_json_object(
+                state_path, limit=MAX_STATE_BYTES, label="Shinigami install state"
+            )
+            identities = _identities_for_install_state(suite, state, identities)
+        except AdmissionError as error:
+            # Keep the existing all-journal inventory ahead of any refusal.
+            state_error = error
     # Inventory every journal before recovery is allowed to act on any one of
     # them, including private preparation/cleanup directories.
     transactions = inventory_transactions(paths, suite, identities)
@@ -1903,13 +2113,10 @@ def preflight_lifecycle_state(
             "rerun the interrupted suite command (for example update --dry-run) to recover it"
         )
 
-    state_path = paths.state_dir / "install.json"
-    state: dict[str, Any] | None = None
     classification = "fresh"
-    if state_path.exists() or state_path.is_symlink():
-        state = _read_json_object(
-            state_path, limit=MAX_STATE_BYTES, label="Shinigami install state"
-        )
+    if state_error is not None:
+        raise state_error
+    if state is not None:
         classification = classify_install_state(state, suite, identities)
     # An admitted public journal can explain target/state drift after an
     # exposure rename. The mutating CLI consumes that validated journal, then

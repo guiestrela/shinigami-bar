@@ -19,6 +19,7 @@ from .admission import (
     inventory_transactions,
     parse_config_parent_identity,
     supported_install_identities,
+    supported_install_identities_for_install,
     verify_transaction_artifact_bindings,
 )
 from .config import atomic_write, native_sections, parse_config_bytes, read_config
@@ -1982,12 +1983,14 @@ def recover_transactions(
     suite: Suite | None = None,
 ) -> int:
     validated_inventory: list[dict[str, Any]] | None = None
+    recovery_identities: list[dict[str, Any]] | None = None
     if suite is not None:
+        recovery_identities = supported_install_identities_for_install(paths, suite)
         # Repeat the all-journal read-only inventory at the recovery boundary
         # and consume those exact parsed/snapshot values below. Recovery must
         # never reparse a different journal after admission.
         validated_inventory = inventory_transactions(
-            paths, suite, supported_install_identities(suite)
+            paths, suite, recovery_identities
         )
     root = paths.state_dir / "transactions"
     if root.is_symlink():
@@ -2222,7 +2225,7 @@ def recover_transactions(
                     f"validated transaction artifacts are unavailable: {directory}"
                 )
             artifact_bindings = bindings_value
-            artifact_identities = supported_install_identities(suite)
+            artifact_identities = recovery_identities or supported_install_identities(suite)
             verify_transaction_artifact_bindings(
                 artifact_bindings, artifact_identities
             )

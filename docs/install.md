@@ -163,17 +163,25 @@ active bar and layout.
 
 The lifecycle inventories every existing journal before recovery and admits only
 exact revision, plugin-digest, payload-digest, activation, marker, and journal
-identities declared by the lifecycle predecessor contract. A shared version
-string is not sufficient. Step-6 Power registration or journal metadata, mixed
-live markers, multiple public journals, and unknown states fail closed before
-recovery or mutation. One fully admitted interrupted journal may be recovered
-before the lifecycle checks live payload identity again.
+identities declared by the lifecycle predecessor contract. For a source-checkout
+beta/development install, an older commit can also be verified directly from the
+local Git history without adding a new identity for every commit: it must be an
+ancestor of the current checkout, preserve the suite version, settings-storage
+version, and default plugin roster, and its archived plugin payload digests must
+exactly match the install state, live markers, and plugin files. This exception
+is limited to the same recorded source root; it does not admit package installs,
+cross-version predecessors, foreign revisions, or modified payloads. A shared
+version string or install-state digest alone is not sufficient. Step-6 Power
+registration or journal metadata, mixed live markers, multiple public journals,
+and unknown states fail closed before recovery or mutation. One fully admitted
+interrupted journal may be recovered before the lifecycle checks live payload
+identity again.
 
-Exact supported identities are declared in
+Published and package identities are declared in
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json);
 a version range or arbitrary development checkout is not an admission rule.
 Tag `v0.1.1-beta.14` was never published and is not a supported predecessor.
-For a source checkout outside the admitted identities, follow
+For a source checkout that fails the rolling ancestry and payload checks, follow
 [supervised recovery](#supervised-recovery). Do not bypass admission by manually
 deleting lifecycle state, journals, markers, or plugin directories.
 
