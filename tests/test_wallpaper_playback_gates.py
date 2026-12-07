@@ -102,6 +102,21 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
         self.assertIn("videoPosterPendingSource = primary", sync)
         self.assertIn("videoPosterPreparerPath", self.source)
 
+    def test_owe_probe_race_does_not_skip_initial_display_selection(self):
+        probe = self.source[
+            self.source.index("function finishOweProbe(exitCode, output)"):
+            self.source.index("function finishOweVersionProbe")
+        ]
+        self.assertIn("preservePicksAfterRescan = hasSelectedDisplayPicks()", probe)
+
+        selected = self.source[
+            self.source.index("function hasSelectedDisplayPicks()"):
+            self.source.index("// Fisher-Yates over a copy")
+        ]
+        self.assertIn("displayedMap[displayed]", selected)
+        self.assertIn("incomingMap[incoming]", selected)
+        self.assertNotIn("preservePicksAfterRescan = true", probe)
+
 
 if __name__ == "__main__":
     unittest.main()

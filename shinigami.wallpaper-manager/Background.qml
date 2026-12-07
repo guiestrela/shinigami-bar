@@ -156,7 +156,10 @@ Item {
       oweInstallProbeDone = true
       oweAvailable = true
       if (hasFolder()) {
-        preservePicksAfterRescan = true
+        // OWE can answer before the initial folder scan has dealt any images.
+        // In that startup race there is nothing to preserve; marking the scan
+        // as a refresh-only pass would skip the first per-display selection.
+        preservePicksAfterRescan = hasSelectedDisplayPicks()
         rescan()
       }
       Qt.callLater(syncCurrentSelectionLink)
@@ -937,6 +940,12 @@ Item {
   function displayedIsEmpty() {
     for (var k in displayedMap) if (displayedMap[k]) return false
     return true
+  }
+
+  function hasSelectedDisplayPicks() {
+    for (var displayed in displayedMap) if (displayedMap[displayed]) return true
+    for (var incoming in incomingMap) if (incomingMap[incoming]) return true
+    return false
   }
 
   // Fisher-Yates over a copy, so a reshuffle never reorders `pool` itself.
