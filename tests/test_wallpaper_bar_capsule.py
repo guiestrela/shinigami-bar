@@ -6,6 +6,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_folder_dialog_accepts_local_url_and_preserves_save_errors(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+
+        accept = wallpaper[wallpaper.index("function acceptFolderUrl(url)"):]
+        accept = accept[:accept.index("  Dialogs.FolderDialog {")]
+        self.assertIn("url.toLocalFile()", accept)
+        self.assertIn('raw.startsWith("file://")', accept)
+        self.assertIn('raw.startsWith("file:/")', accept)
+        self.assertIn('root.persistDisplay("folder", picked)', accept)
+
+        dialog = wallpaper[wallpaper.index("Dialogs.FolderDialog {"):]
+        dialog = dialog[:dialog.index("  // Quickshell.execDetached")]
+        self.assertIn('root.settingsError = ""', dialog)
+        self.assertIn('root.settingsError === ""', dialog)
+        self.assertNotIn('"Could not save the selected local folder."', dialog)
+
     def test_unrelated_plugin_config_replacement_does_not_rescan_wallpapers(self):
         background = (ROOT / "shinigami.wallpaper-manager/Background.qml").read_text()
 

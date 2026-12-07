@@ -927,11 +927,23 @@ Panel {
   }
 
   function acceptFolderUrl(url) {
-    var raw = String(url || "")
-    if (!raw.startsWith("file:///")) return false
-    var picked
-    try { picked = safePath(decodeURIComponent(raw.substring(7))) }
-    catch (error) { return false }
+    var picked = ""
+    try {
+      if (url && typeof url.toLocalFile === "function")
+        picked = safePath(url.toLocalFile())
+    } catch (error) { picked = "" }
+    if (!picked) {
+      var raw = String(url || "").trim()
+      try {
+        if (raw.startsWith("file://")) {
+          var local = raw.substring(7)
+          if (!local.startsWith("/")) return false
+          picked = safePath(decodeURIComponent(local))
+        } else if (raw.startsWith("file:/")) {
+          picked = safePath(decodeURIComponent(raw.substring(5)))
+        }
+      } catch (error) { picked = "" }
+    }
     if (!picked) return false
     root.folderEdited = false
     return root.persistDisplay("folder", picked)
@@ -941,8 +953,9 @@ Panel {
     id: folderDialog
     title: "Choose a wallpaper folder"
     onAccepted: {
-      if (!root.acceptFolderUrl(selectedFolder))
-        root.settingsError = "Could not save the selected local folder."
+      root.settingsError = ""
+      if (!root.acceptFolderUrl(selectedFolder) && root.settingsError === "")
+        root.settingsError = "The folder dialog returned an invalid local path."
       root.open()
     }
     onRejected: root.open()
