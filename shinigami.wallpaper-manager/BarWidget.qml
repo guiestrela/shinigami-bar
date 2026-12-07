@@ -1561,6 +1561,16 @@ Panel {
             }
           }
 
+          Text {
+            visible: root.current.mode !== "single"
+            width: parent.width
+            text: "Choose Single to preview and pin a wallpaper."
+            color: root.panelMuted
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+
           // The picker. Thumbnails come straight off disk, and GridView only
           // instantiates the delegates in view, so a folder of hundreds costs
           // a screenful of decodes rather than hundreds.
@@ -1593,6 +1603,7 @@ Panel {
                   anchors.margins: Style.space(3)
                   sourcePath: modelData
                   fillModeName: "zoom"
+                  previewOnly: true
                   loadMedia: root.opened && root.tab === "displays" && root.current.mode === "single"
                   playing: false
                   clip: true

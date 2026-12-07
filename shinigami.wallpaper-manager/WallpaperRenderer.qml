@@ -15,6 +15,9 @@ Item {
   property bool ready: false
   property bool playing: true
   property bool preparing: false
+  // A picker preview plays just long enough to receive one decoded frame,
+  // then pauses on it. Desktop video renderers keep their normal loop behavior.
+  property bool previewOnly: false
   property bool loadMedia: true
   function isVideoPath(path) {
     var value = String(path || "").toLowerCase()
@@ -162,8 +165,8 @@ Item {
       MediaPlayer {
         id: player
         source: root.videoMode ? Util.fileUrl(root.sourcePath) : ""
-        autoPlay: root.playing || root.preparing
-        loops: MediaPlayer.Infinite
+        autoPlay: root.previewOnly || root.playing || root.preparing
+        loops: root.previewOnly ? 1 : MediaPlayer.Infinite
         videoOutput: videoOutput
         // Wallpaper playback is intentionally silent; avoid a muted internal
         // audio stream for every video renderer.
@@ -183,6 +186,11 @@ Item {
       }
 
       function updatePlayback() {
+        if (root.previewOnly) {
+          if (root.ready) player.pause()
+          else player.play()
+          return
+        }
         if (root.playing || root.preparing) player.play()
         else player.pause()
       }
@@ -190,6 +198,9 @@ Item {
       Component.onCompleted: updatePlayback()
       Connections {
         target: root
+        function onReadyChanged() {
+          if (root.previewOnly) video.updatePlayback()
+        }
         function onPlayingChanged() {
           video.updatePlayback()
         }

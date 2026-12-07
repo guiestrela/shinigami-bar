@@ -91,6 +91,17 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
         self.assertIn("MediaPlayer {", renderer)
         self.assertIn("videoOutput: videoOutput", renderer)
 
+    def test_video_picker_preview_pauses_after_first_frame(self):
+        renderer = (ROOT / "shinigami.wallpaper-manager/WallpaperRenderer.qml").read_text()
+        widget = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+        self.assertIn("property bool previewOnly: false", renderer)
+        self.assertIn("autoPlay: root.previewOnly || root.playing || root.preparing", renderer)
+        self.assertIn("if (root.ready) player.pause()", renderer)
+        self.assertIn("else player.play()", renderer)
+        self.assertIn("previewOnly: true", widget)
+        self.assertIn('visible: root.current.mode === "single"', widget)
+        self.assertIn('text: "Choose Single to preview and pin a wallpaper."', widget)
+
     def test_video_global_link_uses_poster_when_owe_is_installed(self):
         sync = self.source[
             self.source.index("function syncCurrentLink(picks)"):
