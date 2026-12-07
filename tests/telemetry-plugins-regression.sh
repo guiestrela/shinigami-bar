@@ -224,6 +224,10 @@ for source_contract in cpu core gpu nvme memory; do
     "$repo_root/shinigami.telemetry/ThermalTelemetry.qml" \
     || fail "temperature source is missing: $source_contract"
 done
+if rg -Fq '(( cpu == 0 )) && cpu=$value' \
+    "$repo_root/shinigami.telemetry/ThermalTelemetry.qml"; then
+  fail "CPU package temperature falls back to an unclassified sensor"
+fi
 rg -q 'setGroupSetting\(stateGroupId, "source", candidate\)' \
   "$repo_root/shinigami.temperature/BarWidget.qml" \
   || fail "temperature source selection is not persisted"

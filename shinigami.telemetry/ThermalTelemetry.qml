@@ -166,7 +166,7 @@ Scope {
         + "[[ -r $crit_file ]] && { IFS= read -r v < \"$crit_file\"; "
         + "[[ $v =~ ^[0-9]+$ ]] && cpu_crit=$((v / 1000)); };; "
         + "Core*) (( value > core )) && core=$value;; esac; "
-        + "(( cpu == 0 )) && cpu=$value; done;; "
+        + "done;; "
         + "nvme) for label_file in \"$d\"/temp*_label; do "
         + "[[ -r $label_file ]] || continue; IFS= read -r label < \"$label_file\"; "
         + "[[ $label == Composite ]] || continue; "
