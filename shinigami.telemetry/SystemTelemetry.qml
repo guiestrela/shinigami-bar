@@ -80,7 +80,10 @@ Scope {
 
     const idle = parseFloat(parts[4]) + parseFloat(parts[5])
     let total = 0
-    for (let i = 1; i < parts.length; i++) {
+    // Linux already includes guest and guest_nice in user and nice. Keep
+    // those trailing detail counters out of the total to avoid double counts.
+    const cpuTimeFieldLimit = Math.min(parts.length, 9)
+    for (let i = 1; i < cpuTimeFieldLimit; i++) {
       const value = parseFloat(parts[i])
       if (!isNaN(value)) total += value
     }

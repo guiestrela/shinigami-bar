@@ -75,6 +75,12 @@ ShellRoot {
       telemetry.system.parseCpu("cpu 150 0 150 900 0 0 0 0\n")
       root.check(telemetry.system.cpuPercent === 50,
         "CPU delta parsing changed")
+      telemetry.system.previousCpuIdle = -1
+      telemetry.system.previousCpuTotal = -1
+      telemetry.system.parseCpu("cpu 100 0 100 800 0 0 0 0 0 0\n")
+      telemetry.system.parseCpu("cpu 150 20 130 900 0 0 0 0 20 10\n")
+      root.check(telemetry.system.cpuPercent === 50,
+        "guest CPU counters were double-counted")
 
       cpu.gpu.parse("sysfs|42|61|0|0\nstatus|ok")
       root.check(cpu.gpu.backend === "sysfs"
