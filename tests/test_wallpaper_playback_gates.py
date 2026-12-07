@@ -33,10 +33,10 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
         window, never the decoder's readiness.
         """
         self.assertEqual(len(self.load_lines), 3, self.load_lines)
-        incoming = [line for line in self.load_lines if "incomingInFlight" in line]
-        self.assertEqual(len(incoming), 2, self.load_lines)
-        for line in incoming:
-            self.assertNotIn("preparing", line, line)
+        self.assertEqual(len(self.load_lines), 3, self.load_lines)
+        self.assertIn("panel.visible", self.source)
+        self.assertIn("frameALayer.visible || (root.frontSlot !== 0 && incomingInFlight)", self.source)
+        self.assertIn("frameBLayer.visible || (root.frontSlot !== 1 && incomingInFlight)", self.source)
 
     def test_load_media_does_not_depend_on_decoder_readiness(self):
         for line in self.load_lines:
@@ -56,12 +56,14 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
     def test_front_slot_keeps_its_decoder_while_visible(self):
         """The active layer is always loaded; the gate must not release it."""
         front = re.search(
-            r"loadMedia: !root\.suspended && \(frameALayer\.visible \|\| "
-            r"\(root\.frontSlot !== 0 && incomingInFlight\)\)", self.source)
+            r"loadMedia: !root\.suspended && panel\.visible && "
+            r"\(frameALayer\.visible \|\| \(root\.frontSlot !== 0 && incomingInFlight\)\)",
+            self.source)
         self.assertIsNotNone(front, "slot A loadMedia expression changed")
         back = re.search(
-            r"loadMedia: !root\.suspended && \(frameBLayer\.visible \|\| "
-            r"\(root\.frontSlot !== 1 && incomingInFlight\)\)", self.source)
+            r"loadMedia: !root\.suspended && panel\.visible && "
+            r"\(frameBLayer\.visible \|\| \(root\.frontSlot !== 1 && incomingInFlight\)\)",
+            self.source)
         self.assertIsNotNone(back, "slot B loadMedia expression changed")
 
     def test_reveal_mask_still_only_lives_during_a_reveal(self):
@@ -81,6 +83,23 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
             "preparing: !root.suspended && root.frontSlot !== 1 && panel.incPath !== \"\" && !frameB.ready",
             self.source,
         )
+
+    def test_owe_owns_video_only_after_silent_copy_is_ready(self):
+        renderer = (ROOT / "shinigami.wallpaper-manager/WallpaperRenderer.qml").read_text()
+        self.assertIn("!root.delegatedVideo", renderer)
+        self.assertIn("root.wallpaperReady()", renderer)
+        self.assertIn("oweVideoDelegatedPath === root.renderPathFor(panel.dispPath)", self.source)
+        self.assertIn("-an", (ROOT / "shinigami.wallpaper-manager/prepare-owe-video.py").read_text())
+
+    def test_video_is_not_published_until_owe_availability_is_known(self):
+        sync = self.source[
+            self.source.index("function syncCurrentLink(picks)"):
+            self.source.index("function finishOweVideoPreparation")
+        ]
+        pending = sync.index("if (isVideoPath(primary) && !oweAvailable)")
+        publish = sync.index("pendingCurrentLinkSnapshotPath = primary")
+        self.assertLess(pending, publish)
+        self.assertIn("oweVideoPendingSource = primary", sync)
 
 
 if __name__ == "__main__":

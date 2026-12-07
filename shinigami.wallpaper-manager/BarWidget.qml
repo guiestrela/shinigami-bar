@@ -256,13 +256,39 @@ Panel {
       root.activePickerRequest = null
 
     if (root.pickerRequestIsCurrent(request)) {
-      root.pickerImages = String(text || "").split(String.fromCharCode(10)).filter(function(p) { return p !== "" })
+      var files = String(text || "").split(String.fromCharCode(10)).filter(function(p) { return p !== "" })
+      root.pickerImages = root.oweAvailable ? root.withoutOweThemeLoops(files) : files
       root.pickerResultContext = request
     }
 
     var queued = root.queuedPickerRequest
     if (queued && root.pickerRequestIsCurrent(queued)) root.startPickerRequest(queued)
     else root.queuedPickerRequest = null
+  }
+
+  function isVideoPath(path) {
+    var value = String(path || "").toLowerCase()
+    return [".mp4", ".m4v", ".webm", ".mkv", ".mov", ".avi"].some(function(ext) {
+      return value.slice(-ext.length) === ext
+    })
+  }
+
+  function isOweThemeLoop(path, files) {
+    var value = String(path || "")
+    if (!root.isVideoPath(value)) return false
+    var marker = "/loops/"
+    var index = value.lastIndexOf(marker)
+    if (index < 0) return false
+    var relative = value.substring(index + marker.length)
+    if (relative.indexOf("/") !== -1) return false
+    var stem = relative.replace(/\.[^.]+$/, "")
+    var parent = value.substring(0, index)
+    var extensions = [".jpg", ".jpeg", ".png", ".webp", ".bmp"]
+    return extensions.some(function(ext) { return files.indexOf(parent + "/" + stem + ext) !== -1 })
+  }
+
+  function withoutOweThemeLoops(files) {
+    return files.filter(function(path) { return !root.isOweThemeLoop(path, files) })
   }
 
   function selectPickerImage(path, request) {
@@ -705,6 +731,7 @@ Panel {
   }
 
   property int poolSize: -1
+  property bool oweAvailable: false
   property var screenPicks: ({})
   property var nextPicks: ({})
 
@@ -872,6 +899,7 @@ Panel {
         try { data = JSON.parse(raw) } catch (e) { return }
         if (!data || data.poolSize === undefined) return
         root.poolSize = Number(data.poolSize)
+        root.oweAvailable = data.oweAvailable === true
         root.skipped = Number(data.skipped || 0)
         root.screenPicks = data.screens || ({})
         root.nextPicks = data.next || ({})
@@ -1397,7 +1425,9 @@ Panel {
 
           Text {
             width: parent.width
-            text: "Displays set to Single keep their image and are left alone."
+            text: root.oweAvailable
+              ? "Videos use Omarchy's shared full-screen renderer across displays. Silent copies are cached; static images can still differ per display."
+              : "Displays set to Single keep their image and are left alone."
             color: root.panelMuted
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption

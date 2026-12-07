@@ -106,6 +106,7 @@ def check_wallpaper() -> None:
         "WallpaperRenderer.qml",
         "publish-current-background.py",
         "stage-pinned-media.py",
+        "prepare-owe-video.py",
     ):
         require((WALLPAPER / name).is_file(), f"missing substituted file: {name}")
     for path in WALLPAPER.iterdir():
