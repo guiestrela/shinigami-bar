@@ -50,6 +50,11 @@ Ui.Panel {
     setting("displayMode", setting("compact", false) ? "icon" : "full"))
   readonly property bool telemetryAvailable:
     root.selectedGpu && root.selectedGpu.available === true
+  readonly property string tooltipText: !root.telemetryAvailable
+    ? "GPU telemetry unavailable"
+    : root.selectedLabel + " · " + root.selectedGpu.utilization + "% · "
+      + (root.selectedGpu.temperatureC > 0
+        ? root.selectedGpu.temperatureC + "°C" : "--°C")
   property var acquiredGpu: null
   readonly property bool panelLoaded: panelLoader.status === Loader.Ready
   readonly property var panelItem: panelLoader.item
@@ -170,11 +175,7 @@ Ui.Panel {
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar && root.gpu)
-        root.bar.showTooltip(surface,
-          root.telemetryAvailable
-            ? root.selectedLabel + " · " + root.selectedGpu.utilization
-              + "% · " + root.selectedGpu.temperatureC + "°C"
-            : "GPU telemetry unavailable")
+        root.bar.showTooltip(surface, root.tooltipText)
       onExited: if (root.bar) root.bar.hideTooltip(surface)
       onClicked: root.toggle()
     }
