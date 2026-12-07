@@ -39,6 +39,7 @@ is_shinigami_suite_plugin() {
 updates=()
 checked=()
 unmanaged=()
+superwhisper_managed=()
 fetch_failed=()
 
 for plugin_dir in "$plugins_dir"/*/; do
@@ -50,6 +51,13 @@ for plugin_dir in "$plugins_dir"/*/; do
 
   if [[ -L $plugin_dir || ! -d $plugin_dir/.git || -L $plugin_dir/.git ]]; then
     unmanaged+=("$plugin_id")
+    if [[ $plugin_id == "superwhisper-panel" && -L $plugin_dir ]]; then
+      plugin_target=$(readlink -f -- "$plugin_dir" 2>/dev/null || true)
+      if [[ $plugin_target == */assets/omarchy-plugin/superwhisper-panel ]]; then
+        superwhisper_managed+=("$plugin_id")
+        continue
+      fi
+    fi
     continue
   fi
 
@@ -153,6 +161,13 @@ if (( ${#unmanaged[@]} > 0 )); then
   echo
   echo "Not automatically checkable (not a Git checkout):"
   printf '  %s\n' "${unmanaged[@]}"
+fi
+if (( ${#superwhisper_managed[@]} > 0 )); then
+  echo
+  echo "Managed by the Superwhisper app (not as an Omarchy Git plugin):"
+  printf '  %s\n' "${superwhisper_managed[@]}"
+  echo "Check with: superwhisper update check"
+  echo "Install an available app update with: superwhisper update apply"
 fi
 if (( ${#fetch_failed[@]} > 0 )); then
   echo

@@ -353,6 +353,14 @@ of changed-code review: long diffs use its normal pager, which is exited with
 not automatically checkable rather than treated as current. Shinigami does not
 silently update third-party code.
 
+The Superwhisper panel is bundled with the Superwhisper application and may be
+linked into the Omarchy plugin directory, rather than installed as a Git
+checkout. When that known bundle link is present, the updater identifies it and
+prints the vendor-supported commands: `superwhisper update check` to inspect
+availability and `superwhisper update apply` to install an available signed
+application update. Applying it updates the Superwhisper application; Shinigami
+does not run that command automatically.
+
 Every plugin card, including a card revealed by search, exposes a star action.
 Starred plugin IDs are persisted in `shinigami.plugins.favorites` inside the
 canonical State `plugins[]` service entry. The

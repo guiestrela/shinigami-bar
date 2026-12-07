@@ -38,6 +38,9 @@ printf '{"id":"third.party.archive"}\n' \
   > "$plugins/third.party.archive/manifest.json"
 printf '{"id":"shinigami.fixture","x-shinigami":{"suiteId":"hancore.shibumi"}}\n' \
   > "$plugins/shinigami.fixture/manifest.json"
+mkdir -p "$fixture_root/superwhisper/assets/omarchy-plugin/superwhisper-panel"
+ln -s "$fixture_root/superwhisper/assets/omarchy-plugin/superwhisper-panel" \
+  "$plugins/superwhisper-panel"
 
 output=$(SHINIGAMI_PLUGIN_DIR="$plugins" SHINIGAMI_ALLOW_FILE_REMOTE=1 \
   "$updater" --list)
@@ -47,7 +50,7 @@ grep -Fxq 'PLUGIN_UPDATE_COUNT=1' <<< "$output" \
   || fail "available update count is not derived before selection"
 grep -Fxq 'PLUGIN_CHECKED_COUNT=1' <<< "$output" \
   || fail "Git-managed check count is not machine-readable"
-grep -Fxq 'PLUGIN_UNMANAGED_COUNT=1' <<< "$output" \
+grep -Fxq 'PLUGIN_UNMANAGED_COUNT=2' <<< "$output" \
   || fail "unmanaged count is not machine-readable"
 grep -Fxq 'PLUGIN_FETCH_FAILED_COUNT=0' <<< "$output" \
   || fail "clean scan reported a failed Git check"
@@ -55,9 +58,25 @@ grep -Fxq 'PLUGIN_UPDATE_ID=third.party.git' <<< "$output" \
   || fail "Git-managed update is not selectable"
 grep -Fxq 'PLUGIN_UNMANAGED_ID=third.party.archive' <<< "$output" \
   || fail "non-Git plugin is not reported separately"
+grep -Fxq 'PLUGIN_UNMANAGED_ID=superwhisper-panel' <<< "$output" \
+  || fail "app-managed panel is not reported as non-Git-managed"
 if grep -Fq 'shinigami.fixture' <<< "$output"; then
   fail "suite-managed plugins must not enter third-party update selection"
 fi
+mkdir -p "$fixture_root/bin"
+printf '#!/bin/bash\nexit 0\n' > "$fixture_root/bin/gum"
+chmod +x "$fixture_root/bin/gum"
+vendor_output=$(PATH="$fixture_root/bin:$PATH" \
+  SHINIGAMI_PLUGIN_DIR="$plugins" SHINIGAMI_ALLOW_FILE_REMOTE=1 \
+  "$updater")
+grep -Fq 'Managed by the Superwhisper app (not as an Omarchy Git plugin):' \
+  <<< "$vendor_output" \
+  || fail "Superwhisper bundle is not recognized in updater guidance"
+grep -Fxq 'Check with: superwhisper update check' <<< "$vendor_output" \
+  || fail "Superwhisper update check command is missing"
+grep -Fxq 'Install an available app update with: superwhisper update apply' \
+  <<< "$vendor_output" \
+  || fail "Superwhisper update apply command is missing"
 
 # Background scans must not follow plugin/.git symlinks or execute repository-
 # local Git helpers. These fixtures are never passed to Git at all.
@@ -68,7 +87,7 @@ printf '{"id":"third.party.gitlink"}\n' \
 ln -s "$plugins/third.party.git/.git" "$plugins/third.party.gitlink/.git"
 hardened_output=$(SHINIGAMI_PLUGIN_DIR="$plugins" SHINIGAMI_ALLOW_FILE_REMOTE=1 \
   "$updater" --list)
-grep -Fxq 'PLUGIN_UNMANAGED_COUNT=3' <<<"$hardened_output" \
+grep -Fxq 'PLUGIN_UNMANAGED_COUNT=4' <<<"$hardened_output" \
   || fail 'symlinked plugin repositories were not rejected as unmanaged'
 grep -Fxq 'PLUGIN_UNMANAGED_ID=third.party.symlink' <<<"$hardened_output" \
   || fail 'symlinked plugin root was followed'
