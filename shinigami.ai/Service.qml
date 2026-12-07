@@ -110,6 +110,7 @@ Item {
   readonly property url codexSource: providerUrl("Codex.qml")
   readonly property var settings: {
     if (stateService) void(stateService.revision)
+    if (stateService) void(stateService.requestedConfig)
     if (shell && "shellConfig" in shell) void(shell.shellConfig)
     const aliasId = agentsBackendActive
       ? "omarchy.agents" : "omarchy.model-usage"
@@ -119,6 +120,17 @@ Item {
     const localSettings = bar && typeof bar.widgetSettings === "function"
       ? bar.widgetSettings("G7", "shinigami.ai")
       : configuredEntrySettings("shinigami.ai")
+    const stateConfig = stateService && stateService.requestedConfig
+      ? stateService.requestedConfig : null
+    const stateGroup = stateConfig && stateConfig.widgets
+      ? stateConfig.widgets.G7 : null
+    const stateLocal = stateGroup && stateGroup["shinigami.ai"]
+      && typeof stateGroup["shinigami.ai"] === "object"
+      && !Array.isArray(stateGroup["shinigami.ai"])
+        ? stateGroup["shinigami.ai"] : null
+    if (stateLocal && Object.prototype.hasOwnProperty.call(
+        stateLocal, "hiddenProviders"))
+      localSettings.hiddenProviders = stateLocal.hiddenProviders
     return mergeSettings(aliasSettings, localSettings)
   }
   // Tool choice is presentation state. Reflect the latest admitted request so
