@@ -36,7 +36,7 @@ Item {
     || qrSecrets.busy
   readonly property bool wifiEnabled: adapter.radioSnapshot.enabled
   readonly property bool wifiAvailable: adapter.radioSnapshot.available
-  readonly property bool scanning: scanner.scanning || scanner.scannerEnabled
+  readonly property bool scanning: scanner.scanning
   readonly property var radioSnapshot: adapter.radioSnapshot
   readonly property var deviceSnapshots: adapter.deviceSnapshots
   readonly property var profileSnapshots: adapter.profileSnapshots
