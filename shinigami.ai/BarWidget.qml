@@ -72,7 +72,8 @@ Ui.Panel {
   readonly property string tooltipText: aiService
     ? aiService.tooltipText() : "No AI usage providers detected"
 
-  visible: aiService && aiService.providers.length > 0
+  visible: aiService && (aiService.providers.length > 0
+    || aiService.hiddenProviderIds.length > 0)
   implicitWidth: visible ? (bar && bar.vertical
     ? bar.barSize : aiSurface.implicitWidth) : 0
   implicitHeight: visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0

@@ -72,7 +72,11 @@ Item {
   property bool startupProviderEnablementChanged: false
   // Admission/host injection can change the lifecycle signature after completion;
   // only a change to the enabled provider set invalidates the cached discovery.
-  readonly property string disabledProviderSignature: Object.keys(settings.providers || {})
+  readonly property var hiddenProviderIds: Array.isArray(settings.hiddenProviders)
+    ? settings.hiddenProviders.filter(id => typeof id === "string"
+      && /^[a-z0-9][a-z0-9._-]*$/.test(id)) : []
+  readonly property string disabledProviderSignature: Array.from(new Set(
+    Object.keys(settings.providers || {}).concat(hiddenProviderIds)))
     .filter(id => !providerEnabled(id)).sort().join(",")
   onDisabledProviderSignatureChanged: if (providerSettingsReady) startupProviderEnablementChanged = true
   readonly property int agentsDiscoveryInterval: 6 * 60 * 60 * 1000
@@ -149,6 +153,7 @@ Item {
   readonly property string providerEnablementSignature:
     JSON.stringify({
       providers: settings.providers || ({}),
+      hiddenProviders: hiddenProviderIds,
       active: serviceActive,
       probes: runtimeProbesEnabled,
       agentsSource: agentsSource,
@@ -262,10 +267,29 @@ Item {
   }
 
   function providerEnabled(id) {
+    if (hiddenProviderIds.indexOf(String(id || "")) >= 0) return false
     const providersSettings = settings && settings.providers
       ? settings.providers : ({})
     const providerSettings = providersSettings[String(id || "")]
     return !providerSettings || providerSettings.enabled !== false
+  }
+
+  function removeProvider(id) {
+    const target = String(id || "")
+    if (!target || !providerFor(target) || !stateService
+        || typeof stateService.setWidgetSetting !== "function") return false
+    const hidden = hiddenProviderIds.slice()
+    if (hidden.indexOf(target) >= 0) return false
+    hidden.push(target)
+    return stateService.setWidgetSetting(
+      "G7", "shinigami.ai", "hiddenProviders", hidden)
+  }
+
+  function restoreHiddenProviders() {
+    if (hiddenProviderIds.length === 0 || !stateService
+        || typeof stateService.setWidgetSetting !== "function") return false
+    return stateService.setWidgetSetting(
+      "G7", "shinigami.ai", "hiddenProviders", [])
   }
 
   function cloneModels(value) {
@@ -643,7 +667,9 @@ Item {
     // Omarchy discovers collectors; Shinigami owns OpenCode independently.
     if (force === true) command.push("--force")
     command.push("--except", "opencode")
-    for (const id of Object.keys(settings.providers || {})) {
+    const configuredIds = Array.from(new Set(
+      Object.keys(settings.providers || {}).concat(hiddenProviderIds)))
+    for (const id of configuredIds) {
       if (id !== "opencode" && !providerEnabled(id)) command.push("--except", id)
     }
     if (force !== true && discovery === false) command.push(...tabProviderIds)

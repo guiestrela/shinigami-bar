@@ -232,6 +232,23 @@ ShinigamiPanel {
             }
 
             IconAction {
+              visible: !!panel.provider
+              icon: "remove_circle_outline"
+              tooltip: "Remove this AI from the tabs"
+              action: function() {
+                panel.aiService.removeProvider(panel.provider.providerId)
+              }
+            }
+
+            IconAction {
+              visible: panel.aiService
+                && panel.aiService.hiddenProviderIds.length > 0
+              icon: "undo"
+              tooltip: "Restore removed AI tabs"
+              action: function() { panel.aiService.restoreHiddenProviders() }
+            }
+
+            IconAction {
               icon: "close"
               tooltip: "Close"
               action: function() { panel.ownerWidget.close() }
