@@ -1,4 +1,8 @@
 from pathlib import Path
+import os
+import re
+import subprocess
+import tempfile
 import unittest
 
 
@@ -6,6 +10,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_picker_scan_unicode_filter_keeps_mp4_rows(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+        match = re.search(r'LC_ALL=C.UTF-8 grep -zavP "([^"]+)"', wallpaper)
+        self.assertIsNotNone(match, "picker's PCRE path filter is missing")
+
+        # scanCommand is a JavaScript string. Decode its escaped backslashes
+        # before exercising the exact PCRE passed through to grep.
+        pattern = match.group(1).replace("\\\\", "\\")
+        self.assertEqual(pattern, r"[\x{80}-\x{9f}]")
+        scan = re.search(r"var scanCommand = '(.*)'", wallpaper)
+        self.assertIsNotNone(scan, "picker scan command is missing")
+        command = scan.group(1).replace("\\\\", "\\")
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "sample wallpaper.mp4"
+            clip.write_bytes(b"test fixture")
+            result = subprocess.run(
+                ["bash", "-c", command, "wpm-picker", folder, "-maxdepth 32"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env={**os.environ, "LC_ALL": "C.UTF-8"},
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+        self.assertEqual(result.stdout.decode().splitlines(), [str(clip)])
+
     def test_folder_dialog_accepts_local_url_and_preserves_save_errors(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
 

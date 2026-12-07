@@ -236,7 +236,7 @@ Panel {
     root.queuedPickerRequest = null
     root.activePickerRequest = request
     root.pickerOutput = ""
-    var scanCommand = 'test -d "$1" || exit 0; exec timeout --kill-after=1s 15s find -P "$1" -xdev $2 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" -o -iname "*.mp4" -o -iname "*.m4v" -o -iname "*.webm" -o -iname "*.mkv" -o -iname "*.mov" -o -iname "*.avi" -o -iname "*.bmp" -o -iname "*.webp" \\) -print0 2>/dev/null | LC_ALL=C grep -zav "[[:cntrl:]]" | LC_ALL=C.UTF-8 grep -zavP "[\\\\x{80}-\\\\x{9f}]" | tr "\\0" "\\n" | head -n 10000 | sort -u'
+    var scanCommand = 'test -d "$1" || exit 0; exec timeout --kill-after=1s 15s find -P "$1" -xdev $2 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" -o -iname "*.mp4" -o -iname "*.m4v" -o -iname "*.webm" -o -iname "*.mkv" -o -iname "*.mov" -o -iname "*.avi" -o -iname "*.bmp" -o -iname "*.webp" \\) -print0 2>/dev/null | LC_ALL=C grep -zav "[[:cntrl:]]" | LC_ALL=C.UTF-8 grep -zavP "[\\x{80}-\\x{9f}]" | tr "\\0" "\\n" | head -n 10000 | sort -u'
     pickerProc.command = ["bash", "-c", scanCommand,
       "wpm-picker", request.folder, request.recursive ? "-maxdepth 32" : "-maxdepth 1"]
     pickerProc.running = true
