@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
+import QtQuick.Dialogs as Dialogs
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -203,16 +204,6 @@ Panel {
   property var queuedPickerRequest: null
   property var pickerResultContext: null
   property string pickerOutput: ""
-  property bool folderBrowserOpen: false
-  property string folderBrowserPath: ""
-  property var folderBrowserDirectories: []
-  property var folderBrowserMedia: []
-  property string folderBrowserOutput: ""
-  property string folderBrowserScanState: "idle"
-  property bool folderBrowserProcessActive: false
-  property int folderBrowserGeneration: 0
-  property string queuedFolderBrowserPath: ""
-  property int queuedFolderBrowserGeneration: 0
 
   // Listed by the widget rather than taken from the service's pool: the pool
   // holds only what the *service* is configured to use, and the picker has to
@@ -929,126 +920,45 @@ Panel {
 
   function browse() {
     root.folderEdited = false
-    root.settingsError = ""
-    root.folderBrowserOpen = true
-    var start = root.safePath(root.current.folder)
-    if (!start) start = root.safePath(Quickshell.env("HOME"))
-    root.loadFolderBrowser(start || "/")
+    // Release layer-shell focus before opening the native folder dialog.
+    root.close()
+    folderDialog.currentFolder = Util.fileUrl(root.current.folder || Quickshell.env("HOME"))
+    folderDialog.open()
   }
 
-  function normalizeBrowserPath(path) {
-    var value = String(path || "")
-    if (value.length > 4096 || !value.startsWith("/")
-        || /[\u0000-\u001f\u007f-\u009f]/.test(value)) return ""
-    while (value.length > 1 && value.endsWith("/")) value = value.slice(0, -1)
-    return value
-  }
-
-  function parentBrowserFolder(path) {
-    var value = root.normalizeBrowserPath(path)
-    if (!value || value === "/") return "/"
-    var slash = value.lastIndexOf("/")
-    return slash <= 0 ? "/" : value.substring(0, slash)
-  }
-
-  function loadFolderBrowser(path) {
-    var folder = root.normalizeBrowserPath(path)
-    if (!folder) {
-      root.settingsError = "Choose a valid local folder."
-      return false
+  function acceptFolderUrl(url) {
+    var picked = ""
+    try {
+      if (url && typeof url.toLocalFile === "function")
+        picked = safePath(url.toLocalFile())
+    } catch (error) { picked = "" }
+    if (!picked) {
+      var raw = String(url || "").trim()
+      try {
+        if (raw.startsWith("file://")) {
+          var local = raw.substring(7)
+          if (!local.startsWith("/")) return false
+          picked = safePath(decodeURIComponent(local))
+        } else if (raw.startsWith("file:/")) {
+          picked = safePath(decodeURIComponent(raw.substring(5)))
+        }
+      } catch (error) { picked = "" }
     }
-    root.folderBrowserGeneration += 1
-    root.folderBrowserPath = folder
-    root.folderBrowserDirectories = []
-    root.folderBrowserMedia = []
-    root.folderBrowserScanState = "loading"
-    root.queuedFolderBrowserPath = folder
-    root.queuedFolderBrowserGeneration = root.folderBrowserGeneration
-    if (root.folderBrowserProcessActive) {
-      folderBrowserProc.running = false
-      return true
-    }
-    root.startFolderBrowserScan(folder, root.folderBrowserGeneration)
-    return true
-  }
-
-  function startFolderBrowserScan(folder, generation) {
-    if (!root.folderBrowserOpen || generation !== root.folderBrowserGeneration) return
-    root.folderBrowserScanState = "loading"
-    root.queuedFolderBrowserPath = ""
-    root.queuedFolderBrowserGeneration = 0
-    folderBrowserProc.requestGeneration = generation
-    root.folderBrowserOutput = ""
-    var browserScanCommand = 'test -d "$1" || exit 2; { timeout --kill-after=1s 15s find -P "$1" -xdev -mindepth 1 -maxdepth 1 -type d -printf "D:%p\\0" 2>/dev/null; timeout --kill-after=1s 15s find -P "$1" -xdev -mindepth 1 $2 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" -o -iname "*.mp4" -o -iname "*.m4v" -o -iname "*.webm" -o -iname "*.mkv" -o -iname "*.mov" -o -iname "*.avi" -o -iname "*.bmp" -o -iname "*.webp" \\) -printf "F:%p\\0" 2>/dev/null; } | LC_ALL=C grep -zav "[[:cntrl:]]" | LC_ALL=C.UTF-8 grep -zavP "[\\x{80}-\\x{9f}]" | sort -z | head -z -n 2000 | tr "\\0" "\\n"'
-    folderBrowserProc.command = ["bash", "-c", browserScanCommand,
-      "wpm-folder-browser", folder, root.current.recursive ? "-maxdepth 32" : "-maxdepth 1"]
-    root.folderBrowserProcessActive = true
-    folderBrowserProc.running = true
-  }
-
-  function finishFolderBrowserScan(generation, output, exitCode) {
-    if (root.folderBrowserOpen && generation === root.folderBrowserGeneration) {
-      if (exitCode !== 0) {
-        root.folderBrowserScanState = "error"
-        return
-      }
-      var directories = []
-      var media = []
-      var rows = String(output || "").split(String.fromCharCode(10))
-      for (var i = 0; i < rows.length; i++) {
-        var row = rows[i]
-        var separator = row.indexOf(":")
-        if (separator !== 1) continue
-        var kind = row.charAt(0)
-        var path = root.normalizeBrowserPath(row.substring(separator + 1))
-        if (!path) continue
-        var name = path.substring(path.lastIndexOf("/") + 1)
-        if (name === "" || name.charAt(0) === ".") continue
-        if (kind === "D") directories.push({ path: path, name: name })
-        else if (kind === "F") media.push({ path: path, name: name })
-      }
-      root.folderBrowserDirectories = directories
-      root.folderBrowserMedia = media
-      root.folderBrowserScanState = "ready"
-    }
-    if (root.queuedFolderBrowserPath !== ""
-        && root.queuedFolderBrowserGeneration === root.folderBrowserGeneration)
-      root.startFolderBrowserScan(root.queuedFolderBrowserPath, root.queuedFolderBrowserGeneration)
-  }
-
-  function chooseBrowserFolder() {
-    var folder = root.normalizeBrowserPath(root.folderBrowserPath)
-    if (!folder || root.folderBrowserScanState !== "ready") return false
+    if (!picked) return false
     root.folderEdited = false
-    root.settingsError = ""
-    if (!root.persistDisplay("folder", folder)) return false
-    root.closeFolderBrowser()
-    refreshTimer.restart()
-    return true
+    return root.persistDisplay("folder", picked)
   }
 
-  function closeFolderBrowser() {
-    root.folderBrowserOpen = false
-    root.folderBrowserGeneration += 1
-    root.folderBrowserScanState = "idle"
-    root.queuedFolderBrowserPath = ""
-    root.queuedFolderBrowserGeneration = 0
-    if (root.folderBrowserProcessActive) folderBrowserProc.running = false
-  }
-
-  Process {
-    id: folderBrowserProc
-    property int requestGeneration: 0
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root.folderBrowserOutput = String(text || "")
+  Dialogs.FolderDialog {
+    id: folderDialog
+    title: "Choose a wallpaper folder"
+    onAccepted: {
+      root.settingsError = ""
+      if (!root.acceptFolderUrl(selectedFolder) && root.settingsError === "")
+        root.settingsError = "The folder dialog returned an invalid local path."
+      root.open()
     }
-    onExited: function(exitCode) {
-      var generation = requestGeneration
-      var output = root.folderBrowserOutput
-      root.folderBrowserProcessActive = false
-      Qt.callLater(function() { root.finishFolderBrowserScan(generation, output, exitCode) })
-    }
+    onRejected: root.open()
   }
 
   // Quickshell.execDetached with an argv array, NOT Util.execDetached: that
@@ -1073,10 +983,10 @@ Panel {
   // field's write-back so it can never resurrect a stale path.
   property bool folderEdited: false
 
-  // The setting changes from more places than this field: the browser, the
+  // The setting changes from more places than this field: the file dialog, the
   // CLI, or this same panel on another monitor. Mirror it back unless the user
   // is part-way through typing something else.
-  // The folder can change from the browser, the CLI, or by switching to
+  // The folder can change from the file dialog, the CLI, or by switching to
   // another display's tab. Mirror it back unless the user is mid-edit.
   onCurrentChanged: if (!folderEdited && folderField) folderField.text = current.folder
 
@@ -1085,7 +995,7 @@ Panel {
     folderField.text = root.current.folder
     refreshStatus()
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
-  } else if (folderBrowserOpen) closeFolderBrowser()
+  }
 
   function isPrimaryIpcScreen(screenName, screens) {
     if (!screenName || !screens || screens.length === 0) return false
@@ -1382,8 +1292,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(
-      root.folderBrowserOpen ? Style.space(620) : Style.space(300))
+    contentWidth: panel.fittedContentWidth(Style.space(300))
     // fittedContentHeight clamps the card to the screen; the Flickable below
     // keeps the remaining controls reachable at the narrower Rise width.
     contentHeight: panel.fittedContentHeight(column.implicitHeight)
@@ -1394,15 +1303,9 @@ Panel {
       // Typing in the folder field must reach the field, not the panel's
       // single-key shortcuts.
       blocked: folderField.activeFocus
-      onCloseRequested: {
-        if (root.folderBrowserOpen) root.closeFolderBrowser()
-        else root.close()
-      }
-      onTabRequested: function(direction) {
-        if (!root.folderBrowserOpen) root.switchPanel(direction)
-      }
+      onCloseRequested: root.close()
+      onTabRequested: function(direction) { root.switchPanel(direction) }
       onTextKey: function(t) {
-        if (root.folderBrowserOpen) return
         if (t === "n" || t === "N") root.nextImage()
         else if (t === "r" || t === "R") root.rescanNow()
         else if (t === "b" || t === "B") root.browse()
@@ -1430,7 +1333,7 @@ Panel {
             anchors.left: parent.left
             anchors.right: closeText.left
             anchors.rightMargin: Style.space(12)
-            text: root.folderBrowserOpen ? "Choose wallpaper folder" : "Wallpapers"
+            text: "Wallpapers"
             textFormat: Text.PlainText
             color: root.panelInk
             font.family: root.fontFamily
@@ -1459,10 +1362,7 @@ Panel {
               anchors.margins: -8
               hoverEnabled: true
               cursorShape: Qt.PointingHandCursor
-              onClicked: {
-                if (root.folderBrowserOpen) root.closeFolderBrowser()
-                else root.close()
-              }
+              onClicked: root.close()
             }
           }
         }
@@ -1475,7 +1375,6 @@ Panel {
         // viewport -- content past it spills outside the border instead of
         // becoming reachable.
         RiseButtonGroup {
-          visible: !root.folderBrowserOpen
           width: parent.width
           options: ["Displays", "Shuffling"]
           value: root.tabLabel()
@@ -1485,221 +1384,10 @@ Panel {
           onChanged: function(v) { root.tab = String(v).toLowerCase() }
         }
 
-        Column {
-          visible: root.folderBrowserOpen
-          width: parent.width
-          spacing: Style.space(10)
-
-          Row {
-            width: parent.width
-            spacing: Style.space(8)
-
-            RiseButton {
-              text: "Up"
-              bordered: true
-              enabled: root.folderBrowserPath !== "/"
-              foreground: root.panelInk
-              accent: root.panelAccent
-              fontFamily: root.fontFamily
-              onClicked: root.loadFolderBrowser(root.parentBrowserFolder(root.folderBrowserPath))
-            }
-
-            Text {
-              width: parent.width - Style.space(60)
-              anchors.verticalCenter: parent.verticalCenter
-              text: root.folderBrowserPath
-              textFormat: Text.PlainText
-              color: root.panelMuted
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              elide: Text.ElideMiddle
-            }
-          }
-
-          RiseSectionHeader {
-            text: "FOLDERS"
-            foreground: root.panelInk
-            fontFamily: root.fontFamily
-          }
-
-          ListView {
-            id: folderDirectoryList
-            width: parent.width
-            height: Style.space(34)
-            orientation: ListView.Horizontal
-            spacing: Style.space(6)
-            clip: true
-            model: root.folderBrowserDirectories
-
-            delegate: Rectangle {
-              required property var modelData
-              width: Math.min(Style.space(180), folderName.implicitWidth + Style.space(24))
-              height: folderDirectoryList.height
-              radius: root.panelTileRadius
-              color: directoryMouse.containsMouse ? root.panelFillHover : root.panelFillIdle
-              border.width: Style.normalBorderWidth
-              border.color: directoryMouse.containsMouse ? root.panelAccent : root.panelSep
-
-              Text {
-                id: folderName
-                anchors.fill: parent
-                anchors.leftMargin: Style.space(10)
-                anchors.rightMargin: Style.space(10)
-                text: "▸ " + modelData.name
-                textFormat: Text.PlainText
-                color: root.panelInk
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-              }
-
-              MouseArea {
-                id: directoryMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.loadFolderBrowser(modelData.path)
-              }
-            }
-          }
-
-          Text {
-            visible: root.folderBrowserDirectories.length === 0
-            width: parent.width
-            text: root.folderBrowserScanState === "loading" ? "Loading folders…"
-              : root.folderBrowserScanState === "error" ? "Folder unavailable."
-              : "No subfolders."
-            color: root.panelMuted
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-          }
-
-          RiseSectionHeader {
-            text: root.current.recursive
-              ? "WALLPAPERS IN THIS FOLDER AND SUBFOLDERS"
-              : "WALLPAPERS IN THIS FOLDER"
-            foreground: root.panelInk
-            fontFamily: root.fontFamily
-          }
-
-          Rectangle {
-            width: parent.width
-            height: Style.space(276)
-            color: "transparent"
-            border.width: Style.normalBorderWidth
-            border.color: root.panelSep
-
-            GridView {
-              id: folderBrowserGrid
-              anchors.fill: parent
-              anchors.margins: Style.space(4)
-              clip: true
-              visible: root.folderBrowserMedia.length > 0
-              cellWidth: Math.floor((width - Style.space(8)) / 4)
-              cellHeight: Style.space(96)
-              model: root.folderBrowserMedia
-
-              delegate: Item {
-                required property var modelData
-                width: folderBrowserGrid.cellWidth
-                height: folderBrowserGrid.cellHeight
-
-                Rectangle {
-                  anchors.fill: parent
-                  anchors.margins: Style.space(3)
-                  radius: root.panelTileRadius
-                  color: root.panelFillIdle
-                  border.width: Style.normalBorderWidth
-                  border.color: root.panelSep
-                  clip: true
-
-                  WallpaperRenderer {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: Style.space(3)
-                    height: parent.height - Style.space(26)
-                    sourcePath: modelData.path
-                    fillModeName: "zoom"
-                    previewOnly: true
-                    loadMedia: root.folderBrowserOpen
-                    playing: false
-                  }
-
-                  Text {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: Style.space(4)
-                    text: modelData.name
-                    textFormat: Text.PlainText
-                    color: root.panelInk
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
-                    elide: Text.ElideMiddle
-                  }
-                }
-              }
-            }
-
-            Text {
-              anchors.centerIn: parent
-              width: parent.width - Style.space(16)
-              horizontalAlignment: Text.AlignHCenter
-              visible: root.folderBrowserMedia.length === 0
-              text: root.folderBrowserScanState === "loading"
-                ? "Scanning for image and video thumbnails…"
-                : root.folderBrowserScanState === "error"
-                ? "This folder cannot be read."
-                : "No supported images or videos in this folder."
-              color: root.panelMuted
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
-          }
-
-          Text {
-            visible: root.settingsError !== ""
-            width: parent.width
-            text: root.settingsError
-            color: root.panelAccent
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            wrapMode: Text.WordWrap
-          }
-
-          Row {
-            width: parent.width
-            spacing: Style.space(8)
-
-            RiseButton {
-              text: "Cancel"
-              bordered: true
-              foreground: root.panelInk
-              accent: root.panelAccent
-              fontFamily: root.fontFamily
-              onClicked: root.closeFolderBrowser()
-            }
-
-            RiseButton {
-              width: parent.width - Style.space(76)
-              text: "Choose this folder"
-              selected: true
-              enabled: root.folderBrowserScanState === "ready"
-              foreground: root.panelInk
-              accent: root.panelAccent
-              fontFamily: root.fontFamily
-              onClicked: root.chooseBrowserFolder()
-            }
-          }
-        }
-
         // ═══════════════════════════════════════════════════════ displays
 
         Column {
-          visible: root.tab === "displays" && !root.folderBrowserOpen
+          visible: root.tab === "displays"
           width: parent.width
           spacing: Style.space(12)
 
@@ -1782,8 +1470,11 @@ Panel {
                 root.folderEdited = false
                 root.persistDisplay("folder", text.trim())
               }
-              // A focus change must not write an old path back over a value
-              // that the browser or another display has just selected.
+              // editingFinished fires on any focus loss, including the panel
+              // being dismissed because the file dialog took focus. Writing
+              // back unconditionally there is what made Browse… look broken:
+              // the field still held the old path and overwrote the one just
+              // chosen.
               onEditingFinished: {
                 if (!root.folderEdited) return
                 root.folderEdited = false
@@ -1968,7 +1659,7 @@ Panel {
         // ══════════════════════════════════════════════════════ shuffling
 
         Column {
-          visible: root.tab === "shuffling" && !root.folderBrowserOpen
+          visible: root.tab === "shuffling"
           width: parent.width
           spacing: Style.space(12)
 

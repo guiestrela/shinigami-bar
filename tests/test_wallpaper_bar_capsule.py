@@ -35,43 +35,21 @@ class WallpaperBarCapsuleTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
         self.assertEqual(result.stdout.decode().splitlines(), [str(clip)])
 
-    def test_folder_browser_scans_and_previews_media_inside_selected_folder(self):
+    def test_folder_dialog_accepts_local_url_and_preserves_save_errors(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
-        match = re.search(r"var browserScanCommand = '(.*)'", wallpaper)
-        self.assertIsNotNone(match, "folder browser scan command is missing")
-        command = match.group(1).replace("\\\\", "\\")
-        self.assertNotIn("Dialogs.FolderDialog", wallpaper)
-        self.assertIn('"WALLPAPERS IN THIS FOLDER AND SUBFOLDERS"', wallpaper)
-        browser = wallpaper[wallpaper.index('visible: root.folderBrowserOpen'):]
-        browser = browser[:browser.index("// ═══════════════════════════════════════════════════════ displays")]
-        self.assertIn("WallpaperRenderer {", browser)
-        self.assertIn("loadMedia: root.folderBrowserOpen", browser)
-        self.assertIn('root.persistDisplay("folder", folder)', wallpaper)
-        normalizer = wallpaper[wallpaper.index("function normalizeBrowserPath(path)"):]
-        normalizer = normalizer[:normalizer.index("function parentBrowserFolder")]
-        self.assertIn('var value = String(path || "")', normalizer)
-        self.assertNotIn(".trim()", normalizer)
 
-        with tempfile.TemporaryDirectory() as folder:
-            nested = Path(folder) / "nested clips"
-            nested.mkdir()
-            root_clip = Path(folder) / " root video .mp4"
-            nested_clip = nested / "nested video.webm"
-            root_clip.write_bytes(b"test fixture")
-            nested_clip.write_bytes(b"test fixture")
-            result = subprocess.run(
-                ["bash", "-c", command, "wpm-folder-browser", folder, "-maxdepth 32"],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                env={**os.environ, "LC_ALL": "C.UTF-8"},
-                check=False,
-            )
+        accept = wallpaper[wallpaper.index("function acceptFolderUrl(url)"):]
+        accept = accept[:accept.index("  Dialogs.FolderDialog {")]
+        self.assertIn("url.toLocalFile()", accept)
+        self.assertIn('raw.startsWith("file://")', accept)
+        self.assertIn('raw.startsWith("file:/")', accept)
+        self.assertIn('root.persistDisplay("folder", picked)', accept)
 
-        self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
-        rows = result.stdout.decode().splitlines()
-        self.assertIn(f"D:{nested}", rows)
-        self.assertIn(f"F:{root_clip}", rows)
-        self.assertIn(f"F:{nested_clip}", rows)
+        dialog = wallpaper[wallpaper.index("Dialogs.FolderDialog {"):]
+        dialog = dialog[:dialog.index("  // Quickshell.execDetached")]
+        self.assertIn('root.settingsError = ""', dialog)
+        self.assertIn('root.settingsError === ""', dialog)
+        self.assertNotIn('"Could not save the selected local folder."', dialog)
 
     def test_unrelated_plugin_config_replacement_does_not_rescan_wallpapers(self):
         background = (ROOT / "shinigami.wallpaper-manager/Background.qml").read_text()
