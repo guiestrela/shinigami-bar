@@ -84,22 +84,23 @@ class WallpaperPlaybackGateTest(unittest.TestCase):
             self.source,
         )
 
-    def test_owe_owns_video_only_after_silent_copy_is_ready(self):
+    def test_local_video_renderer_remains_enabled_for_each_display(self):
         renderer = (ROOT / "shinigami.wallpaper-manager/WallpaperRenderer.qml").read_text()
-        self.assertIn("!root.delegatedVideo", renderer)
-        self.assertIn("root.wallpaperReady()", renderer)
-        self.assertIn("oweVideoDelegatedPath === root.renderPathFor(panel.dispPath)", self.source)
-        self.assertIn("-an", (ROOT / "shinigami.wallpaper-manager/prepare-owe-video.py").read_text())
+        self.assertNotIn("delegatedVideo", renderer)
+        self.assertIn("active: root.loadMedia && root.sourcePath !== \"\"", renderer)
+        self.assertIn("MediaPlayer {", renderer)
+        self.assertIn("videoOutput: videoOutput", renderer)
 
-    def test_video_is_not_published_until_owe_availability_is_known(self):
+    def test_video_global_link_uses_poster_when_owe_is_installed(self):
         sync = self.source[
             self.source.index("function syncCurrentLink(picks)"):
-            self.source.index("function finishOweVideoPreparation")
+            self.source.index("function finishVideoPosterPreparation")
         ]
         pending = sync.index("if (isVideoPath(primary) && !oweAvailable)")
-        publish = sync.index("pendingCurrentLinkSnapshotPath = primary")
-        self.assertLess(pending, publish)
-        self.assertIn("oweVideoPendingSource = primary", sync)
+        poster = sync.index("prepareVideoPoster(primary)")
+        self.assertLess(pending, poster)
+        self.assertIn("videoPosterPendingSource = primary", sync)
+        self.assertIn("videoPosterPreparerPath", self.source)
 
 
 if __name__ == "__main__":

@@ -16,9 +16,6 @@ Item {
   property bool playing: true
   property bool preparing: false
   property bool loadMedia: true
-  // Omarchy 4.6's OWE daemon owns desktop video surfaces. A delegated video
-  // reports ready to the shell transition without opening another decoder.
-  property bool videoOwnedExternally: false
   function isVideoPath(path) {
     var value = String(path || "").toLowerCase()
     return [".mp4", ".m4v", ".webm", ".mkv", ".mov", ".avi"].some(function(ext) {
@@ -26,7 +23,6 @@ Item {
     })
   }
   readonly property bool videoMode: isVideoPath(sourcePath)
-  readonly property bool delegatedVideo: videoMode && videoOwnedExternally
 
   signal wallpaperReady()
   signal wallpaperError(string path)
@@ -70,28 +66,16 @@ Item {
   Loader {
     id: renderer
     anchors.fill: parent
-    active: root.loadMedia && root.sourcePath !== "" && !root.delegatedVideo
+    active: root.loadMedia && root.sourcePath !== ""
     sourceComponent: root.videoMode ? videoComponent
       : root.sourcePath.toLowerCase().endsWith(".gif") ? animatedComponent : imageComponent
   }
 
   onSourcePathChanged: reloadSource()
   onSourceGenerationChanged: { reloadSource() }
-  onVideoOwnedExternallyChanged: reloadSource()
-
-  function reportExternalVideoReady() {
-    if (!root.delegatedVideo) return
-    root.ready = true
-    if (!root.loadMedia) return
-    var path = root.sourcePath
-    Qt.callLater(function() {
-      if (root.delegatedVideo && root.loadMedia && root.sourcePath === path)
-        root.wallpaperReady()
-    })
-  }
 
   function reloadSource() {
-    ready = delegatedVideo
+    ready = false
     naturalWidth = 0
     naturalHeight = 0
     Qt.callLater(root.requestNaturalSize)
@@ -101,20 +85,14 @@ Item {
     renderer.active = false
     renderer.sourceComponent = isVideoPath(sourcePath) ? videoComponent
       : sourcePath.toLowerCase().endsWith(".gif") ? animatedComponent : imageComponent
-    renderer.active = loadMedia && sourcePath !== "" && !delegatedVideo
-    if (delegatedVideo) reportExternalVideoReady()
+    renderer.active = loadMedia && sourcePath !== ""
   }
 
   onLoadMediaChanged: {
-    if (delegatedVideo) {
-      renderer.active = false
-      reportExternalVideoReady()
-      return
-    }
     ready = false
     Qt.callLater(root.requestNaturalSize)
     renderer.active = false
-    renderer.active = loadMedia && sourcePath !== "" && !delegatedVideo
+    renderer.active = loadMedia && sourcePath !== ""
   }
 
   Component {

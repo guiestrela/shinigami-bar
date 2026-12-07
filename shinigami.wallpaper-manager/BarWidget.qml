@@ -1426,7 +1426,7 @@ Panel {
           Text {
             width: parent.width
             text: root.oweAvailable
-              ? "Videos use Omarchy's shared full-screen renderer across displays. Silent copies are cached; static images can still differ per display."
+              ? "Selected videos play silently and separately per display. Omarchy uses a cached still for the global background link."
               : "Displays set to Single keep their image and are left alone."
             color: root.panelMuted
             font.family: root.fontFamily

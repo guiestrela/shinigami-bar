@@ -58,11 +58,10 @@ Item {
   property bool oweInstallProbeDone: false
   property bool oweProbeRunning: false
   property bool preservePicksAfterRescan: false
-  property string oweVideoDelegatedPath: ""
-  property string oweVideoPreparingPath: ""
-  property string oweVideoPendingSource: ""
-  property string oweVideoReadySource: ""
-  property string oweVideoReadyTarget: ""
+  property string videoPosterPreparingPath: ""
+  property string videoPosterPendingSource: ""
+  property string videoPosterReadySource: ""
+  property string videoPosterReadyTarget: ""
 
   function hasServiceContext() {
     return !!shell && !!manifest && ("barConfig" in shell) && !!shell.barConfig
@@ -108,12 +107,12 @@ Item {
     String(Qt.resolvedUrl("publish-current-background.py")).replace(/^file:\/\//, ""))
   readonly property string pinStagerPath: decodeURIComponent(
     String(Qt.resolvedUrl("stage-pinned-media.py")).replace(/^file:\/\//, ""))
-  readonly property string oweVideoPreparerPath: decodeURIComponent(
-    String(Qt.resolvedUrl("prepare-owe-video.py")).replace(/^file:\/\//, ""))
-  readonly property string oweVideoCacheRoot: {
+  readonly property string videoPosterPreparerPath: decodeURIComponent(
+    String(Qt.resolvedUrl("prepare-video-poster.py")).replace(/^file:\/\//, ""))
+  readonly property string videoPosterCacheRoot: {
     var configured = String(Quickshell.env("XDG_CACHE_HOME") || "")
     var base = configured.startsWith("/") ? configured.replace(/\/+$/, "") : home + "/.cache"
-    return base + "/shinigami/wallpaper-manager/owe"
+    return base + "/shinigami/wallpaper-manager/posters"
   }
 
   // ------------------------------------------------------------- settings
@@ -151,8 +150,6 @@ Item {
           && !Array.isArray(status) && status.status === "ok"
       } catch (error) { available = false }
     }
-    // Once OWE has taken ownership, do not race it by returning to local
-    // decoders on a transient status failure. systemd owns OWE recovery.
     if (available && !oweAvailable) {
       oweProbeRunning = false
       oweInstalled = true
@@ -162,7 +159,7 @@ Item {
         preservePicksAfterRescan = true
         rescan()
       }
-      Qt.callLater(adoptCurrentPicksForOwe)
+      Qt.callLater(syncCurrentSelectionLink)
     } else if (!oweAvailable && !oweInstallProbeDone) {
       oweVersionProc.running = true
     } else {
@@ -179,54 +176,32 @@ Item {
   }
 
   function finishPendingVideoAfterProbe() {
-    if (!oweVideoPendingSource) return
-    var source = oweVideoPendingSource
-    if (oweInstalled) prepareOweVideo(source)
+    if (!videoPosterPendingSource) return
+    var source = videoPosterPendingSource
+    if (oweInstalled) prepareVideoPoster(source)
     else {
       pendingCurrentLinkSnapshotPath = source
-      oweVideoPendingSource = ""
+      videoPosterPendingSource = ""
       startCurrentLinkPublication()
     }
   }
 
-  function prepareOweVideo(source) {
-    oweVideoPendingSource = ""
-    oweVideoPreparingPath = source
-    oweVideoReadySource = ""
-    oweVideoReadyTarget = ""
-    if (oweVideoProc.running) return
-    oweVideoProc.command = [pythonPath, oweVideoPreparerPath, source, oweVideoCacheRoot]
-    oweVideoProc.running = true
-  }
-
-  function normalizePicksForOwe(picks) {
-    if (!oweAvailable) return picks
+  function syncCurrentSelectionLink() {
     var names = screenNames()
-    var videoPath = ""
-    for (var i = 0; i < names.length; i++) {
-      var candidate = String(picks[names[i]] || incomingMap[names[i]]
-        || displayedMap[names[i]] || "")
-      if (isVideoPath(candidate)) { videoPath = candidate; break }
-    }
-    if (!videoPath) return picks
-    var shared = ({})
-    for (var j = 0; j < names.length; j++) shared[names[j]] = videoPath
-    return shared
-  }
-
-  function adoptCurrentPicksForOwe() {
-    if (!serviceActive || !oweAvailable) return
-    var names = screenNames()
-    var current = ({})
+    var picks = ({})
     for (var i = 0; i < names.length; i++)
-      current[names[i]] = incomingMap[names[i]] || displayedMap[names[i]] || ""
-    var shared = normalizePicksForOwe(current)
-    if (JSON.stringify(shared) === JSON.stringify(current)) {
-      syncCurrentLink(shared)
-      return
-    }
-    applyPerScreen(shared, true)
-    syncCurrentLink(shared)
+      picks[names[i]] = incomingMap[names[i]] || displayedMap[names[i]] || ""
+    syncCurrentLink(picks)
+  }
+
+  function prepareVideoPoster(source) {
+    videoPosterPendingSource = ""
+    videoPosterPreparingPath = source
+    videoPosterReadySource = ""
+    videoPosterReadyTarget = ""
+    if (videoPosterProc.running) return
+    videoPosterProc.command = [pythonPath, videoPosterPreparerPath, source, videoPosterCacheRoot]
+    videoPosterProc.running = true
   }
 
   // ---------------------------------------------------- per-display config
@@ -927,12 +902,12 @@ Item {
   }
 
   Process {
-    id: oweVideoProc
+    id: videoPosterProc
     property string sourcePath: ""
-    stdout: StdioCollector { id: oweVideoOutput; waitForEnd: true }
-    onRunningChanged: if (running) sourcePath = root.oweVideoPreparingPath
+    stdout: StdioCollector { id: videoPosterOutput; waitForEnd: true }
+    onRunningChanged: if (running) sourcePath = root.videoPosterPreparingPath
     onExited: function(exitCode) {
-      root.finishOweVideoPreparation(exitCode, oweVideoOutput.text, sourcePath)
+      root.finishVideoPosterPreparation(exitCode, videoPosterOutput.text, sourcePath)
     }
   }
 
@@ -1113,7 +1088,7 @@ Item {
         out[members[m]] = String(independentDisplayPicks
           ? queue[m % queue.length] : queue[0])
     }
-    return normalizePicksForOwe(out)
+    return out
   }
 
   function dropFromQueue(path) {
@@ -1187,7 +1162,7 @@ Item {
       if (!dealt.length) continue
       for (var d = 0; d < members.length; d++) picks[members[d]] = dealt[d % dealt.length]
     }
-    return normalizePicksForOwe(picks)
+    return picks
   }
 
   function shuffle(instant) {
@@ -1324,42 +1299,39 @@ Item {
     if (!primary) return
     if (isVideoPath(primary) && !oweAvailable) {
       if (!oweInstallProbeDone && !oweInstalled) {
-        oweVideoPendingSource = primary
+        videoPosterPendingSource = primary
         if (!oweProbeRunning) probeOwe()
         return
       }
       if (oweInstalled) {
-        prepareOweVideo(primary)
+        prepareVideoPoster(primary)
         return
       }
     }
     if (isVideoPath(primary) && oweAvailable) {
-      prepareOweVideo(primary)
+      prepareVideoPoster(primary)
       return
     }
-    oweVideoPreparingPath = ""
-    oweVideoPendingSource = ""
-    oweVideoReadySource = ""
-    oweVideoReadyTarget = ""
-    oweVideoDelegatedPath = ""
+    videoPosterPreparingPath = ""
+    videoPosterPendingSource = ""
+    videoPosterReadySource = ""
+    videoPosterReadyTarget = ""
     pendingCurrentLinkSnapshotPath = primary
     startCurrentLinkPublication()
-    if (isVideoPath(primary) && !oweAvailable) probeOwe()
   }
 
-  function finishOweVideoPreparation(exitCode, output, source) {
+  function finishVideoPosterPreparation(exitCode, output, source) {
     var prepared = String(output || "").trim()
     if (exitCode === 0 && prepared.startsWith("/")
-        && oweVideoPreparingPath === source) {
-      oweVideoReadySource = source
-      oweVideoReadyTarget = prepared
+        && videoPosterPreparingPath === source) {
+      videoPosterReadySource = source
+      videoPosterReadyTarget = prepared
       pendingCurrentLinkSnapshotPath = prepared
       startCurrentLinkPublication()
-    } else if (oweVideoPreparingPath === source) {
-      oweVideoDelegatedPath = ""
-      console.warn("Wallpapers: OWE could not prepare a silent video copy; keeping the current background")
+    } else if (videoPosterPreparingPath === source) {
+      console.warn("Wallpapers: OWE poster preparation failed; keeping the current background link")
     }
-    oweVideoPreparingPath = ""
+    videoPosterPreparingPath = ""
     var primaryName = primaryScreenName()
     var latest = primaryName ? String(incomingMap[primaryName] || displayedMap[primaryName] || "") : ""
     if (latest && renderPathFor(latest) !== source) {
@@ -1387,14 +1359,19 @@ Item {
     if (exitCode === 0) {
       currentLinkSnapshotPath = completed
       uncertainCurrentLinkSnapshotPaths = []
-      if (oweVideoReadyTarget === completed) {
+      if (videoPosterReadyTarget === completed) {
         var primaryName = primaryScreenName()
         var currentSource = primaryName
           ? String(incomingMap[primaryName] || displayedMap[primaryName] || "") : ""
-        if (currentSource && renderPathFor(currentSource) === oweVideoReadySource)
-          oweVideoDelegatedPath = oweVideoReadySource
-        oweVideoReadySource = ""
-        oweVideoReadyTarget = ""
+        if (currentSource && renderPathFor(currentSource) !== videoPosterReadySource) {
+          var picks = ({})
+          var names = screenNames()
+          for (var i = 0; i < names.length; i++)
+            picks[names[i]] = incomingMap[names[i]] || displayedMap[names[i]] || ""
+          syncCurrentLink(picks)
+        }
+        videoPosterReadySource = ""
+        videoPosterReadyTarget = ""
       }
     } else if (isStagedSnapshotPath(completed)
                && uncertainCurrentLinkSnapshotPaths.indexOf(completed) === -1) {
@@ -1535,16 +1512,7 @@ Item {
     revealAnimation.stop()
     revealArmTimeout.stop()
 
-    var delegatedVideo = false
-    if (oweAvailable) {
-      for (var name in nextIncoming)
-        if (isVideoPath(nextIncoming[name])) { delegatedVideo = true; break }
-      if (!delegatedVideo) {
-        for (var oldName in nextDisplayed)
-          if (isVideoPath(nextDisplayed[oldName])) { delegatedVideo = true; break }
-      }
-    }
-    if (instant || delegatedVideo) {
+    if (instant) {
       slotAGeneration = themeContentVersion
       displayedMap = nextIncoming
       incomingMap = ({})
@@ -1572,7 +1540,6 @@ Item {
   }
 
   function applyPerScreen(picks, instant) {
-    picks = normalizePicksForOwe(picks)
     var names = screenNames()
     // Recovery and pin failures can supply partial picks. Every promoted slot
     // must still contain the healthy outputs before the previous slot is freed.
@@ -2055,9 +2022,7 @@ Item {
       // Zoom covers the screen, so it keeps the transparency it always had.
       // The fitting modes deliberately do not cover it, and the bars they
       // leave should read as part of the theme rather than as a hole.
-      color: panel.scaling === "zoom"
-          || root.oweVideoDelegatedPath === root.renderPathFor(panel.dispPath)
-        ? "transparent" : Commons.Color.background
+      color: panel.scaling === "zoom" ? "transparent" : Commons.Color.background
       // Keep render updates enabled. The background layer has been observed to
       // lose its committed buffer while parked with updatesEnabled=false,
       // leaving a black desktop until omarchy-shell is restarted.
@@ -2097,7 +2062,6 @@ Item {
         sourcePath: root.renderPathFor(panel.oldPath)
         onSourcePathChanged: root.updateRendererSource(panel.screenKey, "old", sourcePath)
         fillModeName: panel.scaling
-        videoOwnedExternally: root.oweVideoDelegatedPath === root.renderPathFor(panel.oldPath)
         loadMedia: !root.suspended && panel.visible && visible
         playing: !root.suspended && visible
         visible: panel.oldPath !== "" && root.revealProgress < 1
@@ -2128,8 +2092,6 @@ Item {
           sourceGeneration: root.slotAGeneration
           onSourcePathChanged: root.updateRendererSource(panel.screenKey, "slotA", sourcePath)
           fillModeName: panel.scaling
-          videoOwnedExternally: root.oweVideoDelegatedPath
-            === root.renderPathFor(panel.slotAPath, root.slotAGeneration)
           // The incoming slot stays loaded for the entire reveal, not just
           // until it decodes: `preparing` goes false at the same moment the
           // image is ready, while `visible` still waits for the reveal to arm,
@@ -2168,8 +2130,6 @@ Item {
           sourceGeneration: root.slotBGeneration
           onSourcePathChanged: root.updateRendererSource(panel.screenKey, "slotB", sourcePath)
           fillModeName: panel.scaling
-          videoOwnedExternally: root.oweVideoDelegatedPath
-            === root.renderPathFor(panel.slotBPath, root.slotBGeneration)
           loadMedia: !root.suspended && panel.visible
             && (frameBLayer.visible || (root.frontSlot !== 1 && incomingInFlight))
           preparing: !root.suspended && root.frontSlot !== 1 && panel.incPath !== "" && !frameB.ready

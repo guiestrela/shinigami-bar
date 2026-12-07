@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare a silent, stream-copied video for OWE without changing its source."""
+"""Create a cached still for Omarchy's global background link."""
 
 from __future__ import annotations
 
@@ -20,39 +20,35 @@ def prepare(source_value: str, cache_value: str) -> Path:
     key = hashlib.sha256(identity).hexdigest()
     cache = Path(cache_value)
     if cache.is_symlink():
-        raise ValueError("OWE cache directory must not be a symlink")
+        raise ValueError("poster cache directory must not be a symlink")
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     if cache.is_symlink() or not cache.is_dir():
-        raise ValueError("OWE cache path is not a plain directory")
+        raise ValueError("poster cache path is not a plain directory")
     os.chmod(cache, 0o700)
-    suffix = source.suffix.lower() or ".mp4"
-    target = cache / f"{key}{suffix}"
+    target = cache / f"{key}.jpg"
     if not target.is_symlink() and target.is_file() and target.stat().st_size > 0:
         return target
 
-    fd, temporary_value = tempfile.mkstemp(prefix=f".{key}.", suffix=suffix, dir=cache)
+    fd, temporary_value = tempfile.mkstemp(prefix=f".{key}.", suffix=".jpg", dir=cache)
     os.close(fd)
     temporary = Path(temporary_value)
     try:
-        command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-                   "-i", str(source), "-map", "0:v:0", "-c:v", "copy", "-an",
-                   "-map_metadata", "-1"]
-        if suffix in (".mp4", ".m4v", ".mov"):
-            command.extend(["-movflags", "+faststart"])
-        command.append(str(temporary))
         result = subprocess.run(
-            command,
+            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+             "-i", str(source), "-map", "0:v:0", "-frames:v", "1", "-an",
+             "-vf", "scale='min(1920,iw)':-2", "-q:v", "3", "-map_metadata", "-1",
+             str(temporary)],
             check=False,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
-            timeout=120,
+            timeout=30,
         )
         if result.returncode != 0 or not temporary.is_file() or temporary.stat().st_size <= 0:
             detail = result.stderr.decode("utf-8", "replace").strip()[-500:]
-            raise RuntimeError(detail or "ffmpeg could not prepare a silent OWE video")
+            raise RuntimeError(detail or "ffmpeg could not create a video poster")
         after = source.stat()
         if (after.st_size, after.st_mtime_ns) != (stat.st_size, stat.st_mtime_ns):
-            raise RuntimeError("video source changed while it was being prepared")
+            raise RuntimeError("video source changed while its poster was being prepared")
         os.chmod(temporary, 0o600)
         os.replace(temporary, target)
         directory_fd = os.open(cache, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
@@ -75,7 +71,7 @@ def main(argv: list[str]) -> int:
     try:
         print(prepare(argv[1], argv[2]))
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
-        print(f"prepare OWE video: {exc}", file=sys.stderr)
+        print(f"prepare video poster: {exc}", file=sys.stderr)
         return 1
     return 0
 
