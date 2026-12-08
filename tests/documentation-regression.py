@@ -383,7 +383,19 @@ def main() -> None:
         (REPO_ROOT / "contracts/package-runtime-v1.json").read_text(encoding="utf-8")
     )["requiredPackages"]
     dependency_command = source_commands[0][0].split()
-    expected_packages = sorted({"git", *packages} - {"omarchy"})
+    # These packages are part of Omarchy 4.6's official ISO package manifest,
+    # so the source-install command only needs to install the remaining runtime
+    # dependencies on the supported Omarchy desktop.
+    omarchy_packages = {
+        "git",
+        "quickshell",
+        "networkmanager",
+        "jq",
+        "omarchy-power-profiles-daemon",
+        "wl-clipboard",
+        "ttf-jetbrains-mono-nerd-basic",
+    }
+    expected_packages = sorted({"git", *packages} - {"omarchy"} - omarchy_packages)
     if (dependency_command[:4] != ["sudo", "pacman", "-S", "--needed"]
             or sorted(dependency_command[4:]) != expected_packages):
         fail("source installation dependencies do not match the package runtime contract")

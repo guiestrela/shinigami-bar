@@ -72,9 +72,10 @@ local package scaffold; `shinigami-shell` is not yet published in the Omarchy
 package repository, so `omarchy pkg add shinigami-shell` is not a valid install
 command yet.
 
-If you do not already have the source checkout, run
-`git clone https://github.com/guiestrela/shinigami-bar.git`, then use the
-commands below from its root; keep the Git metadata intact.
+To install directly from Git, first run
+`git clone https://github.com/guiestrela/shinigami-bar.git` and
+`cd shinigami-bar`. Then run the commands below from that directory; keep the
+Git metadata intact.
 
 Run lifecycle commands from a terminal in an unlocked Omarchy desktop session.
 Plain SSH cannot reach the compositor for the shell restart. Use a clean
@@ -90,8 +91,12 @@ eligible interrupted transaction can be recovered before that preview. Use
 1. In an unlocked Omarchy desktop session, open a terminal at the checkout
    root and install the dependencies.
 
+   Omarchy 4.6 already includes Git, Quickshell, NetworkManager, jq, the Omarchy
+   power profiles daemon, JetBrains Mono Nerd Font, and wl-clipboard. Install
+   the remaining Shinigami dependencies:
+
    ```bash
-   sudo pacman -S --needed git quickshell python python-dbus iputils glib2 systemd jq curl networkmanager omarchy-power-profiles-daemon upower xdg-utils libnotify wl-clipboard ttf-material-symbols-variable ttf-jetbrains-mono-nerd-basic noto-fonts-cjk adwaita-fonts
+   sudo pacman -S --needed python python-dbus iputils glib2 systemd curl upower xdg-utils libnotify ttf-material-symbols-variable noto-fonts-cjk adwaita-fonts
    ```
 
 2. Preview the targets and check that the command succeeds.
@@ -112,10 +117,10 @@ To install the suite without replacing the active bar, use
 
 ## Update
 
-Update from the same clean checkout that owns the installation. Run the
-read-only status check before advancing the checkout; stop if it rejects the
-installed identity. Then fast-forward and check status again before previewing
-the suite update:
+To update via Git, open a terminal in the same `shinigami-bar` checkout used
+for installation. Run the read-only status check before advancing the checkout;
+stop if it rejects the installed identity. Then fast-forward and check status
+again before previewing the suite update:
 
 ```bash
 ./scripts/shinigami-suite status

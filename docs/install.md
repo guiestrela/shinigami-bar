@@ -40,10 +40,11 @@ route.
 
 ## Install from source
 
-Clone with `git clone https://github.com/guiestrela/shinigami-bar.git` if needed,
-then run lifecycle commands from the checkout root with the Git metadata
-intact. Source install is the supported route while the package remains
-unpublished.
+To install directly from Git, clone with
+`git clone https://github.com/guiestrela/shinigami-bar.git`, then enter it with
+`cd shinigami-bar`. Run lifecycle commands from that checkout root and keep its
+Git metadata intact. Source install is the supported route while the package
+remains unpublished.
 
 **Recovery caution:** `--dry-run` skips the requested operation's writes, not
 startup recovery. An eligible unfinished transaction can still be recovered
@@ -53,8 +54,12 @@ inspection without recovery. See [state and recovery](#state-and-recovery).
 1. In an unlocked Omarchy desktop session, open a terminal at the checkout
    root and install the dependencies.
 
+   Omarchy 4.6 already includes Git, Quickshell, NetworkManager, jq, the Omarchy
+   power profiles daemon, JetBrains Mono Nerd Font, and wl-clipboard. Install
+   the remaining Shinigami dependencies:
+
    ```bash
-   sudo pacman -S --needed git quickshell python python-dbus iputils glib2 systemd jq curl networkmanager omarchy-power-profiles-daemon upower xdg-utils libnotify wl-clipboard ttf-material-symbols-variable ttf-jetbrains-mono-nerd-basic noto-fonts-cjk adwaita-fonts
+   sudo pacman -S --needed python python-dbus iputils glib2 systemd curl upower xdg-utils libnotify ttf-material-symbols-variable noto-fonts-cjk adwaita-fonts
    ```
 
 2. Preview the targets and check that the command succeeds.
@@ -136,8 +141,9 @@ Run lifecycle commands from a terminal inside the Hyprland session. Plain SSH
 cannot reach the compositor for the shell restart; it can hang and leave an
 interrupted transaction, recovered by the next run from a session terminal.
 
-For a source installation, use the same checkout recorded by the installer. Run
-the read-only status command before changing that checkout. If it reports an
+For a source installation, open a terminal in the same `shinigami-bar` checkout
+recorded by the installer. Run the read-only status command before changing
+that checkout. If it reports an
 unsupported identity or invalid state, stop and diagnose that result before any
 preview or mutation. Confirm the checkout is clean, fast-forward it, then check
 status again before updating the installed plugins:
