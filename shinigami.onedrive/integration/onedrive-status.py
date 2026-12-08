@@ -1049,9 +1049,21 @@ def parse_quota(output):
 
 def parse_remote_status(output):
   lowered = output.lower()
+  overall = re.search(
+    r"^\s*overall status:\s*(in sync|not in sync|indeterminate)\s*$",
+    output,
+    re.IGNORECASE | re.MULTILINE,
+  )
+  if overall:
+    status = overall.group(1).lower()
+    if status == "in sync":
+      return "Up to date"
+    if status == "not in sync":
+      return "Pending changes"
+    return "Could not determine"
   if "there are no pending changes" in lowered and "matches the data online" in lowered:
     return "Up to date"
-  if "pending changes" in lowered or "is out of sync with microsoft onedrive" in lowered:
+  if "there are pending changes" in lowered or "is out of sync with microsoft onedrive" in lowered:
     return "Pending changes"
   return "Could not determine"
 
@@ -1331,7 +1343,7 @@ def build_status(args):
       "kind": "file",
       "ts": modified_ts,
       "title": str(row.get("name", "") or ""),
-      "detail": "changed in OneDrive" if folder == "/" else "changed in " + folder,
+      "detail": "modified locally" if folder == "/" else "modified locally in " + folder,
       "path": str(row.get("path", "") or ""),
     })
   activity = sorted(activity, key=lambda row: row["ts"], reverse=True)[:ACTIVITY_LIMIT]

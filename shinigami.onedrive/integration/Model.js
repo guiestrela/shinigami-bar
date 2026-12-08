@@ -311,7 +311,7 @@ function activityRows(status) {
       kind: "file",
       ts: timestamp,
       title: String(file.name || ""),
-      detail: folder === "/" ? "changed in OneDrive" : "changed in " + folder,
+      detail: folder === "/" ? "modified locally" : "modified locally in " + folder,
       path: String(file.path || "")
     })
   }
