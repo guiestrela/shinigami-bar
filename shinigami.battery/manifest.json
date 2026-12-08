@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.battery",
   "name": "Shinigami Battery",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Shinigami battery status and detailed battery panel.",

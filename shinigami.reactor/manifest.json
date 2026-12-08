@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.reactor",
   "name": "Shinigami Reactor",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Shinigami event and quote Reactor service for compatible bar styles.",

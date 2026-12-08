@@ -16,7 +16,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "shinigami.status"
-    implementationVersion: "1.0.2"
+    implementationVersion: "1.0.3"
     owner: root
     host: root.shell
     manifest: root.manifest

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.storage",
   "name": "Shinigami Storage",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Read-only root usage and physical drive inventory.",
