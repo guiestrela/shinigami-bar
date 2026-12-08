@@ -335,8 +335,69 @@ Item {
         || scanProc.running) return
     scanProc.activeSerial = serial
     scanProc.command = ["nice", "-n", "10", scriptPath,
-      "scan", mode, omarchyPath]
+      "scan", mode, omarchyPath].concat(
+        mode === "videos" ? wallpaperVideoFolders() : [])
     scanProc.running = true
+  }
+
+  // Include active wallpaper-manager folders in Quick Access' Videos mode.
+  // Use the public bar config only; never inspect another plugin's private
+  // state or read its settings file directly.
+  function wallpaperVideoFolders() {
+    const exposed = shell && shell.barConfig ? shell.barConfig : null
+    if (!exposed) return []
+    const barConfig = exposed.bar && typeof exposed.bar === "object"
+      ? exposed.bar : exposed
+    const layout = barConfig.layout
+    if (!layout || typeof layout !== "object") return []
+
+    let wallpaperEntry = null
+    const sections = ["left", "center", "right"]
+    for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
+      const entries = layout[sections[sectionIndex]]
+      if (!Array.isArray(entries)) continue
+      for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+        const entry = entries[entryIndex]
+        if (entry && String(entry.id || "") === "shinigami.wallpaper-manager") {
+          wallpaperEntry = entry
+          break
+        }
+      }
+      if (wallpaperEntry) break
+    }
+    if (!wallpaperEntry) return []
+
+    const displayConfig = wallpaperEntry.displayConfig
+    const folders = []
+    const addFolder = function(value) {
+      const path = String(value || "").trim()
+      if (path.startsWith("/") && !/[\u0000-\u001f\u007f-\u009f]/.test(path)
+          && folders.indexOf(path) < 0) folders.push(path)
+    }
+    const configured = displayConfig && typeof displayConfig === "object"
+      ? displayConfig : ({})
+
+    if (wallpaperEntry.perDisplayConfig === false) {
+      const shared = configured.all && typeof configured.all === "object"
+        ? configured.all : null
+      addFolder(shared ? shared.folder : wallpaperEntry.folder)
+    } else {
+      const outputNames = []
+      const outputList = Quickshell.screens || []
+      for (let index = 0; index < outputList.length; index++) {
+        const name = String(outputList[index] && outputList[index].name || "")
+        if (name && outputNames.indexOf(name) < 0) outputNames.push(name)
+      }
+      if (outputNames.length === 0) outputNames.push("all")
+      for (let index = 0; index < outputNames.length; index++) {
+        const output = configured[outputNames[index]]
+        const active = output && typeof output === "object"
+          ? output : configured.all
+        addFolder(active && typeof active === "object"
+          ? active.folder : wallpaperEntry.folder)
+      }
+    }
+    return folders
   }
 
   function finishCacheLoad(text, serial) {

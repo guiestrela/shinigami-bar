@@ -196,13 +196,25 @@ media_root() {
 }
 
 scan_media() {
-  local mode=$1 root source record
+  local mode=$1 root source record extra_root
   if [[ $mode == videos ]]; then
     root=$(media_root "$mode")
-    [[ -d $root ]] || return 0
+    local -a roots=()
+    declare -A seen_roots=()
+    if [[ -d $root ]]; then
+      roots+=("$root")
+      seen_roots["$root"]=1
+    fi
+    shift
+    for extra_root in "$@"; do
+      [[ $extra_root == /* && -d $extra_root && -z ${seen_roots[$extra_root]:-} ]] || continue
+      roots+=("$extra_root")
+      seen_roots["$extra_root"]=1
+    done
+    ((${#roots[@]})) || return 0
     while IFS= read -r source; do
-      [[ -n $source ]] && emit_row videos "$source" "${source##*/}" "$root"
-    done < <(find "$root" -maxdepth 1 -type f \
+      [[ -n $source ]] && emit_row videos "$source" "${source##*/}" "${source%/*}"
+    done < <(find "${roots[@]}" -maxdepth 1 -type f \
       \( -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.webm' \
          -o -iname '*.mov' -o -iname '*.avi' -o -iname '*.m4v' \) \
       -printf '%T@\t%p\n' 2>/dev/null | sort -rn | head -n 100 | cut -f2-)
@@ -242,7 +254,8 @@ scan_mode() {
   case "$mode" in
     theme) scan_themes "$omarchy_path" ;;
     wallpaper) scan_wallpapers ;;
-    screenshots|videos) scan_media "$mode" ;;
+    screenshots) scan_media "$mode" ;;
+    videos) scan_media "$mode" "${@:3}" ;;
   esac >"$raw"
   if [[ $mode == theme ]]; then
     LC_ALL=C sort -f -t $'\t' -k3,3 "$raw" >"$tmp"
@@ -377,8 +390,8 @@ fi
 command=${1:-}
 case "$command" in
   scan)
-    [[ $# -eq 3 ]] || die "usage: shinigami-picker scan MODE OMARCHY_PATH"
-    scan_mode "$2" "$3"
+    [[ $# -ge 3 ]] || die "usage: shinigami-picker scan MODE OMARCHY_PATH [VIDEO_FOLDER ...]"
+    scan_mode "$2" "$3" "${@:4}"
     ;;
   cached)
     [[ $# -eq 2 ]] || die "usage: shinigami-picker cached MODE"
