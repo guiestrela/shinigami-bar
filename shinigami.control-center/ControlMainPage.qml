@@ -415,7 +415,7 @@ Column {
         controller: root.controller
         label: root.controller.healthUpdating ? "Updating …"
           : root.sourceUpdatePending ? "Update available" : "Update bar"
-        enabled: !root.busy
+        enabled: !root.busy && root.sourceUpdatePending
         badge: root.sourceUpdatePending
         foreground: root.foreground
         accent: root.accent
