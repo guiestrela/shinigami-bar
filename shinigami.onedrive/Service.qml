@@ -17,7 +17,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "shinigami.onedrive"
-    implementationVersion: "1.0.1"
+    implementationVersion: "1.0.2"
     owner: root
     host: root.shell
     manifest: root.manifest

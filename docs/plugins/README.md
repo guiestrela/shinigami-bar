@@ -35,12 +35,12 @@ Each plugin's `manifest.json` defines its Omarchy kinds and entry points.
 | `shinigami.center` | G8 | Clock, weather, calendar, and update presentation |
 | `shinigami.indicators` | Standalone | System status and quick controls |
 | `shinigami.media` | G9 | Media controls and visualization |
-| `shinigami.quick-access` | G10 | Themes and screenshot/video pickers |
-| `shinigami.wallpaper-manager` | Standalone | Folder-backed per-display wallpapers, shuffle and scaling |
-| `shinigami.onedrive` | Standalone | Sync status, accounts, and notification routing |
+| `shinigami.quick-access` | G10 | Themes and screenshot/video pickers; Videos includes active Wallpaper Manager folders |
+| `shinigami.wallpaper-manager` | Standalone | Folder-backed per-display wallpapers, shuffle, scaling, and sequential video-poster preparation in Single mode |
+| `shinigami.onedrive` | Standalone | Sync status, accounts, notification routing, and local recent-file activity |
 | `shinigami.network` | G11 | Network widget and panel |
 | `shinigami.battery` | G12 | Battery widget and panel |
-| `shinigami.display-manager` | G13 | Display configuration, scaling, text size, and brightness |
+| `shinigami.display-manager` | G13 | Display configuration, scaling, text size, and brightness; long option lists scroll inside the panel |
 | `shinigami.power-profile` | G14 | Power-profile widget and panel |
 | `shinigami.bluetooth` | G15 | Bluetooth widget, service, and panel |
 | `shinigami.temperature` | G16 | Selectable temperature source |
@@ -50,6 +50,22 @@ Each plugin's `manifest.json` defines its Omarchy kinds and entry points.
 AI usage, power profile, and Bluetooth are disabled by default in the V1
 configuration. Hardware-dependent widgets may remain hidden when their
 required device or service is unavailable.
+
+## Behavior notes
+
+Quick Access' Videos mode scans the configured Videos location and the
+Wallpaper Manager folders active for the current displays. Wallpaper folders
+come from the public bar configuration.
+
+Display Manager bounds the open resolution, scale, rotation, and text-size
+lists and provides a vertical scrollbar for their remaining options.
+
+OneDrive's **Verify sync** action is a manual point-in-time cloud check. Its
+result recognizes the client's `Overall status` values: `IN SYNC`,
+`NOT IN SYNC`, and `INDETERMINATE`; indeterminate results appear as
+**Could not determine**. The check time remains visible because results are not
+refreshed automatically. Recent-file activity is based on local modification
+times and does not confirm upload completion.
 
 ## Host service reuse
 

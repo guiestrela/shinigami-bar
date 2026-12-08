@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Quick Access' Videos picker includes the default Videos folder and the active
+  Wallpaper Manager folder or folders.
+- Display Manager resolution, scale, rotation, and text-size options use bounded
+  scroll lists so opening them does not keep growing the panel.
+- OneDrive labels recent files as local modifications; that list does not claim
+  the files have completed cloud sync.
+
+### Fixed
+
+- Control Center Health enables **Update bar** only when an update is available.
+- Wallpaper Manager saves settings against the current public bar entry so a
+  stale panel snapshot cannot overwrite newer settings.
+- Wallpaper Manager's Single-mode video picker prepares one poster at a time to
+  avoid stalling the shared shell process.
+- OneDrive recognizes the client's `IN SYNC`, `NOT IN SYNC`, and
+  `INDETERMINATE` results and preserves support for the older text output.
+
 ## [1.0.1] - 2026-12-02
 
 ### Added

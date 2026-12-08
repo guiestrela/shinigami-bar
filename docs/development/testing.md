@@ -498,6 +498,11 @@ Its isolated QML smoke opens the panel for one declared output and confirms that
 a widget bound to another output stays hidden; removing the active output retires
 the panel and pending account target. This is bounded fixture evidence, not live
 OneDrive credentials or physical multi-output acceptance.
+The helper and model checks also cover sanitized cloud-cache results. The
+runtime parser accepts the client's explicit `Overall status` values, and the
+activity list identifies recent files as local modifications; those labels do
+not prove cloud upload completion. The manual verification action remains a
+point-in-time check rather than a background poll.
 
 ## Power cooperative runtime
 

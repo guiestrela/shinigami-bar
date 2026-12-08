@@ -12,6 +12,11 @@ These instructions apply to the entire Shinigami Shell repository.
 - Do not change established colors, geometry, typography, icons, or animations unless the task explicitly requests a visual redesign.
 - Keep Audio and Network IPC ownership unique. Hidden official backend components must never expose a duplicate visible bar or panel surface.
 - Keep panel, popout, and connected-surface ownership output-local; do not replace physical multi-output evidence with fixture claims.
+- Quick Access Videos includes the standard Videos location and folders configured for active Wallpaper Manager displays. Read those folders from the public bar configuration; do not reach into another plugin's private state.
+- Display Manager resolution, scale, rotation, and text-size option lists stay bounded and scroll within the panel.
+- Wallpaper Manager writes must start from the current public bar entry and preserve unrelated settings. Single-mode video poster preparation stays serialized so media previews cannot launch a decoder per visible tile.
+- OneDrive sync verification parses the client's explicit `Overall status` values (`IN SYNC`, `NOT IN SYNC`, and `INDETERMINATE`) and preserves supported legacy text output. Verification remains a manual point-in-time check; recent-file activity reflects local modification times and must not imply upload completion.
+- Control Center Health enables **Update bar** only after its read-only availability check reports an update.
 - Do not modify `/usr/share/omarchy` during routine Shinigami development. For an explicitly user-authorized host-integration fix, make the corresponding source-level change in Omarchy when its source checkout is available and keep any installed-system patch reproducible in this repository. Installed host edits require explicit user authorization and do not count as compatibility evidence. Compatibility claims must remain revision-bound to the pinned host baselines.
 
 ## Source changes
@@ -41,6 +46,9 @@ python3 tests/test_lifecycle_admission.py
 python3 tests/test_shinigami_health.py
 python3 tests/test_shinigami_manager.py
 ./tests/onedrive-plugin-regression.sh
+./tests/quick-access-plugin-regression.sh
+./tests/brightness-plugin-regression.sh
+python3 tests/test_wallpaper_playback_gates.py
 ./tests/third-party-integration-regression.sh
 # Requires a running Wayland session; starts isolated fixture shells.
 ./tests/shinigami-suite-quattro-runtime.sh

@@ -199,6 +199,10 @@ picker.
 `shinigami-suite activate` restores the remembered provider. Screenshots & Videos is independent and retained.
 `deactivate --keep-layout` continues to select **Omarchy** without remembering the provider.
 
+The Quick Access **Videos** picker searches the configured Videos location and
+the Wallpaper Manager folders active for the current displays. Its video list
+is separate from the theme and wallpaper provider choice above.
+
 ## Bar ownership
 
 `bar.id` selects the active full-bar host. Shinigami and Omarchy retain separate

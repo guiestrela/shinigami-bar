@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.indicators",
   "name": "Shinigami Indicators",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Show system status and quick controls.",

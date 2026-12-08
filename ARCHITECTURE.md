@@ -178,7 +178,9 @@ baseline.
   and wheel previous/next. Missing Cava must degrade without breaking media
   actions or leaving a worker.
 - G10 owns the V1 quick-access workflow and the Tanzaku and Hearthstone picker
-  views. Quattro retains ownership of its native carousel picker.
+  views. Its Videos mode combines the normal Videos location with active
+  Wallpaper Manager folders read from the public bar configuration. Quattro
+  retains ownership of its native carousel picker.
 
 The exact G1-G15 owner and feature map is
 [`docs/phase2-ownership-map.md`](docs/phase2-ownership-map.md). Executable
@@ -815,6 +817,8 @@ Current Phase 2 foundation:
 - the Control Center owns Shinigami settings while Omarchy exclusively owns the
   application launcher menu. Disabled widget loaders and the default-off G7
   service construct no backend work;
+- the source-checkout **Update bar** action is enabled only after Health's
+  read-only availability check reports an update;
 - one process-wide `shinigami.center` clock and weather service feeds a
   single V1-compatible G8 center composite on every output;
   the composite owns weather, clock/date/calendar, and active-only status
@@ -928,7 +932,9 @@ Current Phase 2 foundation:
 - each output owns only its V1 brightness presentation and a lazy local Shinigami
   panel. The panel delegates brightness, scale, and display mutations to the
   shared owner and creates no process, timer, file watcher, or second monitor
-  model. A no-backlight system retains display and scale controls. Top panel
+  model. Resolution, scale, rotation, and text-size options use bounded scroll
+  lists so expanded menus do not grow the panel without limit. A no-backlight
+  system retains display and scale controls. Top panel
   mapping, reversible laptop brightness mutation, and a real `1.0 -> 1.25 ->
   1.0` scale round trip pass on the validation system; physical display enable/disable and
   multi-output behavior remain gates.

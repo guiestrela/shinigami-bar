@@ -138,7 +138,8 @@ as Git. Before AUR publication, a successful empty result is shown as **Not
 published**, not as a failure. When an update is found, Health displays a
 visible warning band and marks the relevant update action.
 
-Source checkouts also show **Update bar**. This action requires a clean checkout
+Source checkouts also show **Update bar**, but it is enabled only after the
+read-only check finds an available update. The action requires a clean checkout
 with a configured upstream and refuses divergent history or an upstream
 lifecycle contract that does not admit the exact installed suite identity. A
 clean checkout ahead of its upstream can update from its current commit. Health

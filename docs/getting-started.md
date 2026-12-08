@@ -22,7 +22,9 @@ supported shell settings in seven focused pages:
   active in the current bar layout.
 - **Logo** selects the launcher wordmark or icon.
 - **Workspaces** controls workspace count and marker style.
-- **Pickers** selects the theme, wallpaper, screenshot, and video browser.
+- **Pickers** selects the theme, wallpaper, screenshot, and video browser. The
+  Videos picker includes the default Videos folder and folders configured for
+  active displays in Wallpaper Manager.
 - **Plugins** enables and manages compatible plugins and widgets.
 - **Health** shows installation diagnostics and maintenance actions.
 
@@ -66,8 +68,8 @@ before editing JSON or suite state by hand.
 
 ## Know the release boundary
 
-The source checkout now declares version 1.0.1. This version change is not a
-published release. Until an official release is available, use the documented
+The source checkout now declares the current project version, 1.0.2. A source
+version does not by itself establish package publication. Use the documented
 [source installation and update routes](install.md). Shinigami builds on the 0.2.5 stabilization work and
 supports Omarchy Quattro with horizontal Top and Bottom bars. Pinned source
 stack: Omarchy 4.5.0, Quickshell 0.3.2, Qt 6.12; forward reference 551dc629.
