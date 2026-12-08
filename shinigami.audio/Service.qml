@@ -14,7 +14,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "shinigami.audio"
-    implementationVersion: "1.0.3"
+    implementationVersion: "1.0.4"
     owner: root
     host: root.shell
     manifest: root.manifest

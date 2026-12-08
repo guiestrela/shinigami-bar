@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.workspaces",
   "name": "Shinigami Workspaces",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Shared Hyprland workspace state with the Shinigami workspace presentation.",

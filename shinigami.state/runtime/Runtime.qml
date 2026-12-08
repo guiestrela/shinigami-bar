@@ -11,7 +11,7 @@ QtObject {
   id: runtime
 
   readonly property int contractVersion: 1
-  readonly property string suiteVersion: "1.0.3"
+  readonly property string suiteVersion: "1.0.4"
   readonly property var providerIds: [
     "shinigami.state", "shinigami.control-center",
     "shinigami.reactor", "shinigami.telemetry",

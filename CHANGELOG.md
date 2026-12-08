@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## [1.0.4] - Unreleased
 
 ### Changed
 
+- Source-checkout updates query official GitHub `main` directly and use a
+  managed remote checkout, independent of the original installation checkout.
 - Quick Access' Videos picker includes the default Videos folder and the active
   Wallpaper Manager folder or folders.
 - Display Manager resolution, scale, rotation, and text-size options use bounded

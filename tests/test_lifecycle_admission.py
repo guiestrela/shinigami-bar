@@ -1610,6 +1610,22 @@ class LifecycleAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(AdmissionError, "revision/digest identity"):
             classify_install_state(drifted, self.suite, self.identities)
 
+    def test_exact_1_0_3_source_payload_predecessor_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-1.0.3-6042a3d",
+            "6042a3d058a74de3cc6e4fa04095517c1a1c5044",
+            "55967adde920e45b62a8a42041dd0b02c9a734b89738f58facfdea5be9f9d56d",
+            suite_version="1.0.3",
+        )
+
+    def test_exact_remote_update_source_predecessor_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-1.0.3-fcb8332",
+            "fcb8332fce10abd79fe802b8bb407e73114b6e49",
+            "ab9fed10db8fbbb82fdbf7c04c0b511243de75ed680c656f688dfec05dbfe425",
+            suite_version="1.0.3",
+        )
+
     def test_update_rejects_predecessor_same_revision_honest_payload_drift(self) -> None:
         beta141_revision = "ecaa9ae2d8f58f0fe3e23eac93e432d334b2ff86"
         for revision in (beta141_revision, f"{beta141_revision}-dirty"):

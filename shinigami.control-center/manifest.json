@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.control-center",
   "name": "Shinigami Control Center",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Shinigami G1 presentation and bar configuration panel.",

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.audio",
   "name": "Shinigami Audio",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Shinigami audio presentation over Omarchy's PipeWire owner.",
