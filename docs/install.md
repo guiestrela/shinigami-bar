@@ -40,6 +40,11 @@ route.
 
 ## Install from source
 
+Clone with `git clone https://github.com/guiestrela/shinigami-bar.git` if needed,
+then run lifecycle commands from the checkout root with the Git metadata
+intact. Source install is the supported route while the package remains
+unpublished.
+
 **Recovery caution:** `--dry-run` skips the requested operation's writes, not
 startup recovery. An eligible unfinished transaction can still be recovered
 before the preview. Use `./scripts/shinigami-suite status` for read-only
@@ -131,17 +136,37 @@ Run lifecycle commands from a terminal inside the Hyprland session. Plain SSH
 cannot reach the compositor for the shell restart; it can hang and leave an
 interrupted transaction, recovered by the next run from a session terminal.
 
-From the accepted Shinigami checkout:
+For a source installation, use the same checkout recorded by the installer. Run
+the read-only status command before changing that checkout. If it reports an
+unsupported identity or invalid state, stop and diagnose that result before any
+preview or mutation. Confirm the checkout is clean, fast-forward it, then check
+status again before updating the installed plugins:
 
 ```bash
+./scripts/shinigami-suite status
+git status --short
+git pull --ff-only
+./scripts/shinigami-suite status
 ./scripts/shinigami-suite update --dry-run
 ./scripts/shinigami-suite update --yes
 ./scripts/shinigami-suite status
 ```
 
 Review the dry-run output before applying the update. `--yes` skips the
-confirmation prompt; use it only after the preview is correct. `status` verifies
-the installed source revision, payload hashes, and managed plugin count.
+confirmation prompt; use it only after the preview is correct. The final
+`status` verifies the installed source revision, payload hashes, and managed
+plugin count.
+
+For a source-checkout installation, Control Center **Health → Update bar** can
+check for and apply a fast-forward update. Run the read-only `status` check
+first. The action verifies the recorded source checkout and installed identity,
+fast-forwards only when the upstream history is compatible, previews the suite
+update, then applies it. If the UI says Git is current but the suite rejected
+the update, treat that as a failed update: the checkout advanced but the
+installed plugins were left unchanged. Record the exact error, rerun `status`,
+and inspect Health and the installed plugin state. Do not retry blindly, copy
+files into installed plugin roots, or toggle suite roots individually. Correct
+the reported cause before using the supported update or repair path again.
 
 The `shinigami-shell` equivalents apply only to a locally built, installed
 package. No update is available through `omarchy pkg` while the package remains
@@ -177,7 +202,8 @@ and unknown states fail closed before recovery or mutation. One fully admitted
 interrupted journal may be recovered before the lifecycle checks live payload
 identity again.
 
-Published and package identities are declared in
+Published and package identities, plus explicitly selected source-checkout
+predecessors, are declared in
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json);
 a version range or arbitrary development checkout is not an admission rule.
 Tag `v0.1.1-beta.14` was never published and is not a supported predecessor.

@@ -26,7 +26,8 @@ supported shell settings in seven focused pages:
   Videos picker includes the default Videos folder and folders configured for
   active displays in Wallpaper Manager.
 - **Plugins** enables and manages compatible plugins and widgets.
-- **Health** shows installation diagnostics and maintenance actions.
+- **Health** shows installation diagnostics, checks for source or package
+  updates, and offers **Update bar** for source-checkout installations.
 
 ## Switch bar hosts
 

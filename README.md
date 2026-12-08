@@ -72,6 +72,10 @@ local package scaffold; `shinigami-shell` is not yet published in the Omarchy
 package repository, so `omarchy pkg add shinigami-shell` is not a valid install
 command yet.
 
+If you do not already have the source checkout, run
+`git clone https://github.com/guiestrela/shinigami-bar.git`, then use the
+commands below from its root; keep the Git metadata intact.
+
 Run lifecycle commands from a terminal in an unlocked Omarchy desktop session.
 Plain SSH cannot reach the compositor for the shell restart. Use a clean
 Shinigami Git checkout on Omarchy Quattro. The installer requires a committed
@@ -108,15 +112,25 @@ To install the suite without replacing the active bar, use
 
 ## Update
 
-Update the complete suite from a clean, committed checkout in an unlocked
-desktop session. Preview first, then verify the installed revision and all 27
-managed plugins:
+Update from the same clean checkout that owns the installation. Run the
+read-only status check before advancing the checkout; stop if it rejects the
+installed identity. Then fast-forward and check status again before previewing
+the suite update:
 
 ```bash
+./scripts/shinigami-suite status
+git status --short
+git pull --ff-only
+./scripts/shinigami-suite status
 ./scripts/shinigami-suite update --dry-run
 ./scripts/shinigami-suite update --yes
 ./scripts/shinigami-suite status
 ```
+
+For a source installation, Control Center **Health → Update bar** can check for
+and apply a source update. Run `status` first. If Git advances but the suite
+rejects the update, the installed plugins remain unchanged; stop and diagnose
+the reported identity or health issue instead of retrying blindly.
 
 See the [full update and recovery instructions](docs/install.md#update).
 
