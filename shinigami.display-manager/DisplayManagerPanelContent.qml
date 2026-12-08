@@ -585,6 +585,7 @@ Item {
       SelectField {
         objectName: "display-text-size"
         width: parent.width - Commons.Style.space(82)
+        maxOptionsHeight: Commons.Style.space(104)
         model: controller.textSizeStops
         currentIndex: controller.textSizeIndex
         onActivated: function(index) { controller.setTextSize(index) }
