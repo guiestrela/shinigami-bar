@@ -137,7 +137,7 @@ def verify_source_install_commands(commands: list[str]) -> None:
         calls = log_path.read_text(encoding="utf-8").splitlines()
         if calls != [
             "git:clone https://github.com/guiestrela/shinigami-bar.git",
-            "sudo:" + commands[1].splitlines()[0].removeprefix("sudo "),
+            "sudo:" + commands[0].splitlines()[2].removeprefix("sudo "),
             "suite:install --dry-run",
             "suite:install",
         ]:
@@ -366,10 +366,10 @@ def main() -> None:
             block.strip()
             for block in bash_pattern.findall(source.split("\n### ", 1)[0])
         ]
-        if len(commands) != 2 or commands[0].splitlines() != [
+        if len(commands) != 1 or commands[0].splitlines() != [
             "git clone https://github.com/guiestrela/shinigami-bar.git",
             "cd shinigami-bar",
-        ] or commands[1].splitlines()[1:] != [
+            commands[0].splitlines()[2],
             "./scripts/shinigami-suite install --dry-run",
             "./scripts/shinigami-suite install",
         ]:
@@ -392,7 +392,7 @@ def main() -> None:
     packages = json.loads(
         (REPO_ROOT / "contracts/package-runtime-v1.json").read_text(encoding="utf-8")
     )["requiredPackages"]
-    dependency_command = source_commands[0][1].splitlines()[0].split()
+    dependency_command = source_commands[0][0].splitlines()[2].split()
     # These packages are part of Omarchy 4.6's official ISO package manifest,
     # so the source-install command only needs to install the remaining runtime
     # dependencies on the supported Omarchy desktop.

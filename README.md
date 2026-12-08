@@ -72,15 +72,6 @@ local package scaffold; `shinigami-shell` is not yet published in the Omarchy
 package repository, so `omarchy pkg add shinigami-shell` is not a valid install
 command yet.
 
-To install directly from Git, run:
-
-```bash
-git clone https://github.com/guiestrela/shinigami-bar.git
-cd shinigami-bar
-```
-
-Then run the commands below from that directory; keep the Git metadata intact.
-
 Run lifecycle commands from a terminal in an unlocked Omarchy desktop session.
 Plain SSH cannot reach the compositor for the shell restart. Use a clean
 Shinigami Git checkout on Omarchy Quattro. The installer requires a committed
@@ -92,22 +83,25 @@ eligible interrupted transaction can be recovered before that preview. Use
 `./scripts/shinigami-suite status` to inspect without running recovery. See
 [state and recovery](docs/install.md#state-and-recovery).
 
-1. In an unlocked Omarchy desktop session, open a terminal at the checkout
-   root. Run the commands below in order. Review the dry-run output, then
-   confirm the interactive install prompt.
+1. In an unlocked Omarchy desktop session, open a terminal. Run this complete
+   block for a fresh install. If you already cloned the repository, skip the
+   first two lines and run the rest from the checkout root. Review the dry-run
+   output, then confirm the interactive install prompt.
 
    Omarchy 4.6 already includes Git, Quickshell, NetworkManager, jq, the Omarchy
    power profiles daemon, JetBrains Mono Nerd Font, and wl-clipboard. Install
    the remaining Shinigami dependencies:
 
    ```bash
+   git clone https://github.com/guiestrela/shinigami-bar.git
+   cd shinigami-bar
    sudo pacman -S --needed python python-dbus iputils glib2 systemd curl upower xdg-utils libnotify ttf-material-symbols-variable noto-fonts-cjk adwaita-fonts
    ./scripts/shinigami-suite install --dry-run
    ./scripts/shinigami-suite install
    ```
 
    The installer switches from the current bar to Shinigami and restarts the
-   Omarchy shell automatically.
+   Omarchy shell automatically. Keep the checkout's Git metadata intact.
 
 To install the suite without replacing the active bar, use
 `./scripts/shinigami-suite install --no-activate --keep-layout --yes`.

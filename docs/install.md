@@ -40,14 +40,6 @@ route.
 
 ## Install from source
 
-To install directly from Git, run:
-
-```bash
-git clone https://github.com/guiestrela/shinigami-bar.git
-cd shinigami-bar
-```
-
-Run lifecycle commands from that checkout root and keep its Git metadata intact.
 Source install is the supported route while the package remains unpublished.
 
 **Recovery caution:** `--dry-run` skips the requested operation's writes, not
@@ -55,22 +47,25 @@ startup recovery. An eligible unfinished transaction can still be recovered
 before the preview. Use `./scripts/shinigami-suite status` for read-only
 inspection without recovery. See [state and recovery](#state-and-recovery).
 
-1. In an unlocked Omarchy desktop session, open a terminal at the checkout
-   root. Run the commands below in order. Review the dry-run output, then
-   confirm the interactive install prompt.
+1. In an unlocked Omarchy desktop session, open a terminal. Run this complete
+   block for a fresh install. If you already cloned the repository, skip the
+   first two lines and run the rest from the checkout root. Review the dry-run
+   output, then confirm the interactive install prompt.
 
    Omarchy 4.6 already includes Git, Quickshell, NetworkManager, jq, the Omarchy
    power profiles daemon, JetBrains Mono Nerd Font, and wl-clipboard. Install
    the remaining Shinigami dependencies:
 
    ```bash
+   git clone https://github.com/guiestrela/shinigami-bar.git
+   cd shinigami-bar
    sudo pacman -S --needed python python-dbus iputils glib2 systemd curl upower xdg-utils libnotify ttf-material-symbols-variable noto-fonts-cjk adwaita-fonts
    ./scripts/shinigami-suite install --dry-run
    ./scripts/shinigami-suite install
    ```
 
    The installer switches from the current bar to Shinigami and restarts the
-   Omarchy shell automatically.
+   Omarchy shell automatically. Keep the checkout's Git metadata intact.
 
 The dry run validates the suite and prints its targets. If the Omarchy shell
 is stopped, start it with `omarchy restart shell` before running the installer
