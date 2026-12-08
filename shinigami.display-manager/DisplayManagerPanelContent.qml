@@ -456,6 +456,7 @@ Item {
         id: scaleField
         objectName: "display-scale"
         width: Commons.Style.space(92)
+        maxOptionsHeight: Commons.Style.space(104)
         model: controller.scalePresets
         currentIndex: content.selectedDisplay
           ? Math.max(0, controller.scalePresets.indexOf(
@@ -474,6 +475,7 @@ Item {
         id: rotationField
         objectName: "display-rotation"
         width: Commons.Style.space(110)
+        maxOptionsHeight: Commons.Style.space(104)
         model: ["0°", "90°", "180°", "270°", "Flipped", "Flipped 90°",
           "Flipped 180°", "Flipped 270°"]
         currentIndex: content.selectedDisplay
@@ -759,7 +761,7 @@ Item {
     property int currentIndex: 0
     signal activated(int index)
     property bool expanded: false
-    readonly property real maxOptionsHeight: Commons.Style.space(208)
+    property real maxOptionsHeight: Commons.Style.space(208)
     readonly property string currentText: model && currentIndex >= 0
       && currentIndex < model.length ? String(model[currentIndex]) : ""
     onExpandedChanged: {
