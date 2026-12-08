@@ -130,23 +130,20 @@ was staged from an `ARCH PACKAGE` or a `SOURCE CHECKOUT`.
 
 Opening the Control Center refreshes update availability when the previous
 read-only update check is missing or older than five minutes. **Check updates**
-forces a new timeout-bounded query. A checkout uses `git fetch` for its
-configured upstream and never pulls, checks out, merges, installs, or changes
-the working tree. A package install queries the official AUR RPC for the
+forces a new timeout-bounded query. A source checkout queries the fixed official
+GitHub `main` ref and never reads or changes the install-time checkout. A package
+install queries the official AUR RPC for the
 published `shinigami-shell` version and never treats `/usr/share/shinigami-shell`
 as Git. Before AUR publication, a successful empty result is shown as **Not
 published**, not as a failure. When an update is found, Health displays a
 visible warning band and marks the relevant update action.
 
 Source checkouts also show **Update bar**, but it is enabled only after the
-read-only check finds an available update. The action requires a clean checkout
-with a configured upstream and refuses divergent history or an upstream
-lifecycle contract that does not admit the exact installed suite identity. A
-clean checkout ahead of its upstream can update from its current commit. Health
-also compares the installed suite payload with the local checkout, so a current
-Git branch still shows an update when the installed plugins differ from that
-checkout. It fast-forwards behind checkouts only after those checks, then invokes
-the existing suite updater's dry run and transactional update. The updater runs
+read-only check finds an available update. The action prepares a managed checkout
+of official `main`, checks the installed identity against its exact remote
+ancestor, then invokes the suite updater's dry run and transactional update. The
+managed checkout is stored under `$XDG_DATA_HOME/shinigami/source-checkout`.
+The updater runs
 detached from Quickshell because the suite transaction must stop and restart
 that shell while publishing plugin changes. It writes a private result record
 inside the user's runtime directory; the replacement shell watches that record
@@ -165,11 +162,12 @@ bounded JSON with mode `0600` in the per-user runtime directory.
 
 ## Verification baseline
 
-The automated acceptance matrix covers healthy and dirty checkouts plus local
-fixtures for ahead, behind, diverged, missing-upstream, offline, and hard-fetch-
-timeout states. It also covers matching, unstaged, missing, unpublished,
-update-available, and offline package states. Remote refresh is asserted to
-leave `HEAD` unchanged. Malformed reports must preserve the last valid result.
+The automated acceptance matrix covers healthy runtime state, remote `main`
+availability, invalid remote responses, offline and hard-timeout cases without
+depending on the local source checkout. It also covers matching, unstaged,
+missing, unpublished, update-available, and offline package states. Remote
+checks leave the local `HEAD` unchanged. Malformed reports must preserve the
+last valid result.
 
 The Control Center smoke test starts a deliberately slow report, navigates away,
 closes and reopens the panel while it is running, and confirms that the same

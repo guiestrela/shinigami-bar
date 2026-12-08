@@ -818,7 +818,13 @@ Current Phase 2 foundation:
   application launcher menu. Disabled widget loaders and the default-off G7
   service construct no backend work;
 - the source-checkout **Update bar** action is enabled only after Health's
-  read-only availability check reports an update;
+  read-only availability check reports an update. Health queries the fixed
+  official GitHub `main` ref without reading the install-time checkout. The
+  updater prepares a clean source tree under
+  `$XDG_DATA_HOME/shinigami/source-checkout`, validates the installed identity
+  against its exact remote ancestor, runs the suite status precheck, and then
+  uses the transactional 27-plugin updater. The install-time checkout is not
+  changed or used as update authority;
 - one process-wide `shinigami.center` clock and weather service feeds a
   single V1-compatible G8 center composite on every output;
   the composite owns weather, clock/date/calendar, and active-only status

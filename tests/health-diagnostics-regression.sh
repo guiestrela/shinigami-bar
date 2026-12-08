@@ -24,11 +24,10 @@ for contract in \
   '"schemaVersion": 1' \
   '"overall": overall' \
   '"checks": [asdict(check) for check in self.checks]' \
-  '["git", "-C", str(root), *arguments]' \
-  '"--no-tags"' \
-  '"--quiet"' \
-  '"status", "--porcelain=v1"' \
-  '"rev-list", "--left-right", "--count"' \
+  '["git", "ls-remote", "--exit-code", "--heads",' \
+  'SOURCE_REMOTE_URL' \
+  '"GIT_CONFIG_NOSYSTEM": "1"' \
+  '"GIT_ALLOW_PROTOCOL": "https"' \
   '"SHINIGAMI_HEALTH_FETCH_TIMEOUT", 12' \
   '["qs", "list", "--all", "--json"]' \
   '[str(command), "shell", "ping"]' \
@@ -121,7 +120,7 @@ if rg -Fq 'id: gitUpdateProbe' "$health_service"; then
   printf 'health diagnostics regression failed: updater is still tied to Quickshell lifetime\n' >&2
   exit 1
 fi
-rg -Fq 'lifecycle contract' "$health_contract" \
+rg -Fq 'ancestor, then invokes the suite updater' "$health_contract" \
   || { printf 'health diagnostics regression failed: update admission docs missing\n' >&2; exit 1; }
 
 printf 'health diagnostics regression passed\n'

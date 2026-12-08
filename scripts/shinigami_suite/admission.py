@@ -91,6 +91,8 @@ SUITE_VERSION_PATTERN = re.compile(
     r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
 )
 SOURCE_REVISION_PATTERN = re.compile(r"[0-9a-f]{40}")
+REMOTE_UPDATE_URL = "https://github.com/guiestrela/shinigami-bar.git"
+REMOTE_UPDATE_BRANCH = "main"
 TRANSACTION_TOKEN_PATTERN = re.compile(r"[0-9]{1,20}-[0-9]{1,20}-[0-9a-f]{8}")
 STATE_BASE_KEYS = {
     "schemaVersion",
@@ -526,16 +528,74 @@ def _source_checkout_identity_at_revision(
 def _rolling_source_checkout_identity(
     state: dict[str, Any], suite: Suite
 ) -> dict[str, Any] | None:
+    suite_root = suite.root.resolve(strict=False)
+    installed_root = state.get("sourceRoot")
+    same_root = installed_root == str(suite_root)
+    if not same_root and not _managed_remote_update_checkout(suite_root):
+        return None
     if (
         state.get("installOrigin") != "checkout"
-        or state.get("sourceRoot") != str(suite.root.resolve(strict=False))
-        or state.get("payloadRoot") != str(suite.root.resolve(strict=False))
+        or not isinstance(installed_root, str)
+        or not Path(installed_root).is_absolute()
+        or state.get("payloadRoot") != installed_root
     ):
         return None
     identity = _source_checkout_identity_at_revision(
         suite, str(state.get("sourceRevision") or "")
     )
     return identity if identity is not None and _identity_matches(state, identity) else None
+
+
+def _managed_remote_update_checkout(root: Path) -> bool:
+    configured = os.environ.get("XDG_DATA_HOME")
+    data_home = Path(configured) if configured else Path.home() / ".local/share"
+    expected = data_home / "shinigami" / "source-checkout"
+    try:
+        if (
+            not expected.is_absolute()
+            or expected.is_symlink()
+            or not expected.is_dir()
+            or expected.resolve(strict=True) != expected
+            or root != expected
+            or expected.stat().st_uid != os.getuid()
+            or expected.stat().st_mode & 0o022
+        ):
+            return False
+        git = ["git", "--no-replace-objects", "-C", str(expected)]
+        remote = subprocess.run(
+            git + ["config", "--get", "remote.origin.url"],
+            check=False, capture_output=True, text=True, timeout=5,
+        )
+        branch = subprocess.run(
+            git + ["branch", "--show-current"],
+            check=False, capture_output=True, text=True, timeout=5,
+        )
+        head = subprocess.run(
+            git + ["rev-parse", "HEAD"],
+            check=False, capture_output=True, text=True, timeout=5,
+        )
+        tracking = subprocess.run(
+            git + ["rev-parse", f"refs/remotes/origin/{REMOTE_UPDATE_BRANCH}"],
+            check=False, capture_output=True, text=True, timeout=5,
+        )
+        status = subprocess.run(
+            git + ["status", "--porcelain=v1", "--untracked-files=all"],
+            check=False, capture_output=True, text=True, timeout=5,
+        )
+        return (
+            remote.returncode == 0
+            and remote.stdout.strip() == REMOTE_UPDATE_URL
+            and branch.returncode == 0
+            and branch.stdout.strip() == REMOTE_UPDATE_BRANCH
+            and head.returncode == 0
+            and SOURCE_REVISION_PATTERN.fullmatch(head.stdout.strip()) is not None
+            and tracking.returncode == 0
+            and tracking.stdout.strip() == head.stdout.strip()
+            and status.returncode == 0
+            and not status.stdout
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def _current_identity(suite: Suite) -> dict[str, Any]:

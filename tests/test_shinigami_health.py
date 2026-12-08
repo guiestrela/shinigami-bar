@@ -113,10 +113,13 @@ class HealthDiagnosticsTests(unittest.TestCase):
         )
 
         self.make_git_source()
+        self.installed_revision = self.git_output("rev-parse", "HEAD")
         self.state = {
             "schemaVersion": 1,
             "suiteId": "hancore.shibumi",
             "suiteVersion": "0.1.0",
+            "installOrigin": "checkout",
+            "sourceRevision": self.installed_revision,
             "sourceRoot": str(self.source),
             "plugins": self.plugin_ids,
             "pluginDigests": digests,
@@ -207,6 +210,26 @@ class HealthDiagnosticsTests(unittest.TestCase):
                 "XDG_RUNTIME_DIR": str(self.runtime_dir),
             }
         )
+        real_git = shutil.which("git")
+        self.assertIsNotNone(real_git)
+        fake_bin = self.root / "health-bin"
+        fake_bin.mkdir()
+        fake_git = fake_bin / "git"
+        fake_git.write_text(
+            "#!/usr/bin/env python3\n"
+            "import os, sys\n"
+            "if len(sys.argv) > 1 and sys.argv[1] == 'ls-remote':\n"
+            "    if os.environ.get('SHINIGAMI_TEST_REMOTE_EXIT') == '2':\n"
+            "        print('fixture offline', file=sys.stderr); sys.exit(2)\n"
+            "    print(os.environ['SHINIGAMI_TEST_REMOTE_REVISION'] + "
+            "'\\trefs/heads/main')\n"
+            "    sys.exit(0)\n"
+            f"os.execv({real_git!r}, [{real_git!r}, *sys.argv[1:]])\n",
+            encoding="utf-8",
+        )
+        fake_git.chmod(0o755)
+        self.environment["PATH"] = str(fake_bin) + os.pathsep + self.environment["PATH"]
+        self.environment["SHINIGAMI_TEST_REMOTE_REVISION"] = self.installed_revision
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -264,7 +287,7 @@ class HealthDiagnosticsTests(unittest.TestCase):
         fake_git.write_text(
             "#!/usr/bin/env python3\n"
             "import os, sys, time\n"
-            "if 'fetch' in sys.argv:\n"
+            "if 'ls-remote' in sys.argv:\n"
             "    time.sleep(10)\n"
             f"os.execv({real_git!r}, [{real_git!r}, *sys.argv[1:]])\n",
             encoding="utf-8",
@@ -376,7 +399,7 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertIn("State service", checks["configuration"]["detail"])
         self.assertEqual(checks["managed-plugins"]["label"], "Shinigami plugins")
         self.assertEqual(checks["managed-plugins"]["value"], "2/2 installed")
-        self.assertEqual(checks["source-status"]["value"], "Current · clean")
+        self.assertEqual(checks["source-status"]["value"], "Not checked · main")
         self.assertEqual(checks["source-update"]["value"], "Not checked")
         self.assertEqual(payload["installOrigin"], "checkout")
 
@@ -518,106 +541,13 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertEqual(payload["overall"], "error")
         self.assertEqual(check["value"], "Not installed")
 
-    def test_dirty_checkout_is_a_warning(self) -> None:
+    def test_local_checkout_changes_do_not_affect_remote_update_status(self) -> None:
         (self.source / "README.md").write_text("dirty\n", encoding="utf-8")
         payload = self.run_health()
         check = self.by_id(payload)["source-status"]
-        self.assertEqual(payload["overall"], "warning")
-        self.assertEqual(check["status"], "warning")
-        self.assertEqual(check["value"], "Current · dirty")
-
-    def test_detached_exact_release_tag_is_a_clean_release_checkout(self) -> None:
-        # Lightweight release tags are accepted when they strictly match v<SemVer>.
-        tag = "v0.1.1-beta.15"
-        self.git("tag", tag, cwd=self.source)
-        self.git("checkout", "--detach", tag, cwd=self.source)
-        commit = self.git_output("rev-parse", "HEAD")
-
-        checks = self.by_id(self.run_health())
-        source = checks["source-status"]
-
-        self.assertEqual(source["label"], "Release checkout")
-        self.assertEqual(source["status"], "ok")
-        self.assertEqual(source["value"], f"{tag} · clean")
-        self.assertEqual(source["detail"], f"{tag} · {commit[:10]}")
-        self.assertEqual(source["action"], "")
-        self.assertEqual(checks["source-update"]["value"], "Not checked")
-
-    def test_detached_annotated_release_tag_reports_dirty_checkout(self) -> None:
-        tag = "v0.1.1-beta.15"
-        self.git("tag", "--annotate", tag, "-m", "fixture release", cwd=self.source)
-        self.git("checkout", "--detach", tag, cwd=self.source)
-        (self.source / "README.md").write_text("dirty release\n", encoding="utf-8")
-
-        source = self.by_id(self.run_health())["source-status"]
-
-        self.assertEqual(source["label"], "Release checkout")
-        self.assertEqual(source["status"], "warning")
-        self.assertEqual(source["value"], f"{tag} · dirty")
-        self.assertEqual(source["action"], "Review local changes before updating.")
-
-    def test_attached_branch_at_release_tag_remains_a_development_checkout(self) -> None:
-        self.git("tag", "v0.1.1-beta.15", cwd=self.source)
-
-        source = self.by_id(self.run_health())["source-status"]
-
-        self.assertEqual(source["label"], "Development checkout")
-        self.assertEqual(source["status"], "ok")
-        self.assertEqual(source["value"], "Current · clean")
-
-    def test_detached_untagged_checkout_uses_existing_development_warning(self) -> None:
-        self.git("checkout", "--detach", "HEAD", cwd=self.source)
-
-        source = self.by_id(self.run_health())["source-status"]
-
-        self.assertEqual(source["label"], "Development checkout")
-        self.assertEqual(source["status"], "warning")
-        self.assertEqual(source["value"], "Check failed")
-        self.assertIn("branch", source["action"])
-
-    def test_malformed_and_nonrelease_tags_do_not_claim_a_release(self) -> None:
-        for tag in (
-            "release-1.2.3",
-            "v1.2",
-            "v01.2.3",
-            "v1.2.3-alpha.01",
-        ):
-            self.git("tag", tag, cwd=self.source)
-        self.git("checkout", "--detach", "HEAD", cwd=self.source)
-
-        source = self.by_id(self.run_health())["source-status"]
-
-        self.assertEqual(source["label"], "Development checkout")
-        self.assertEqual(source["status"], "warning")
-        self.assertEqual(source["value"], "Check failed")
-
-    def test_missing_git_metadata_keeps_existing_warning(self) -> None:
-        shutil.rmtree(self.source / ".git")
-
-        source = self.by_id(self.run_health())["source-status"]
-
-        self.assertEqual(source["label"], "Development checkout")
-        self.assertEqual(source["status"], "warning")
-        self.assertEqual(source["value"], "Metadata unavailable")
-
-    def test_release_tag_probe_failure_falls_back_to_development_path(self) -> None:
-        self.git("checkout", "--detach", "HEAD", cwd=self.source)
-        probe = self.module["Probe"](fetch=False)
-        real_git = probe.git
-
-        def git_with_failed_tag_probe(root, arguments, timeout=5):
-            if arguments[:2] == ["tag", "--points-at"]:
-                raise RuntimeError("tag metadata unavailable")
-            return real_git(root, arguments, timeout)
-
-        with patch.object(probe, "source_root", return_value=self.source):
-            with patch.object(probe, "git", side_effect=git_with_failed_tag_probe):
-                probe.check_source()
-
-        source = next(check for check in probe.checks if check.id == "source-status")
-        self.assertEqual(source.label, "Development checkout")
-        self.assertEqual(source.status, "warning")
-        self.assertEqual(source.value, "Check failed")
+        self.assertEqual(check["status"], "info")
+        self.assertEqual(check["value"], "Not checked · main")
+        self.assertEqual(payload["overall"], "healthy")
 
     def test_health_semver_key_matches_trusted_suite_implementation(self) -> None:
         if str(REPO_ROOT) not in sys.path:
@@ -664,16 +594,9 @@ class HealthDiagnosticsTests(unittest.TestCase):
         )
         self.assertIsNone(latest(["release-1.0.0", "v1.0", "v1.0.0-alpha.01"]))
 
-    def test_ahead_checkout_is_a_warning(self) -> None:
-        self.commit_source("ahead\n")
-        payload = self.run_health()
-        check = self.by_id(payload)["source-status"]
-        self.assertEqual(check["status"], "warning")
-        self.assertEqual(check["value"], "Ahead 1 · clean")
-        self.assertIn("ahead 1, behind 0", check["detail"])
-
-    def test_fetch_detects_behind_checkout_without_changing_head(self) -> None:
-        self.push_remote_commit("behind\n")
+    def test_fetch_checks_fixed_github_main_without_changing_local_checkout(self) -> None:
+        remote_revision = "a" * 40
+        self.environment["SHINIGAMI_TEST_REMOTE_REVISION"] = remote_revision
         before = self.git_output("rev-parse", "HEAD")
         payload = self.run_health("--fetch")
         after = self.git_output("rev-parse", "HEAD")
@@ -681,112 +604,22 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertEqual(before, after)
         self.assertEqual(checks["source-update"]["status"], "ok")
         self.assertEqual(
-            checks["source-status"]["value"], "Update available · clean"
+            checks["source-status"]["value"], "Update available · main"
         )
-        self.assertIn("ahead 0, behind 1", checks["source-status"]["detail"])
+        self.assertIn("Queried main", checks["source-update"]["detail"])
 
-    def test_fetch_detects_diverged_checkout(self) -> None:
-        self.commit_source("ahead\n")
-        self.push_remote_commit("behind\n")
-        payload = self.run_health("--fetch")
-        check = self.by_id(payload)["source-status"]
-        self.assertEqual(check["status"], "error")
-        self.assertEqual(check["value"], "Diverged · clean")
-        self.assertIn("ahead 1, behind 1", check["detail"])
-
-    def test_missing_upstream_fails_closed(self) -> None:
-        self.git("branch", "--unset-upstream", cwd=self.source)
-        payload = self.run_health()
-        check = self.by_id(payload)["source-status"]
-        self.assertEqual(check["status"], "warning")
-        self.assertEqual(check["value"], "Upstream not configured")
-        self.assertIn(
-            "cannot compare it with the latest source", check["detail"]
-        )
-        self.assertEqual(
-            check["action"],
-            "Set the upstream to the intended remote branch, then check health again.",
-        )
-
-    def test_offline_fetch_preserves_cached_source_status(self) -> None:
-        self.git(
-            "remote",
-            "set-url",
-            "origin",
-            str(self.root / "offline.git"),
-            cwd=self.source,
-        )
-        payload = self.run_health("--fetch")
-        checks = self.by_id(payload)
-        self.assertEqual(checks["source-update"]["status"], "warning")
-        self.assertEqual(checks["source-update"]["value"], "Check failed")
-        self.assertEqual(checks["source-status"]["value"], "Current · clean")
-
-    def test_release_without_fetch_does_not_contact_or_import_remote_tags(self) -> None:
-        current = "v0.1.1-beta.15"
-        available = "v0.1.1-beta.15.1"
-        self.git("tag", current, cwd=self.source)
-        self.push_remote_tag(available)
-        self.git("checkout", "--detach", current, cwd=self.source)
-        before = self.git_output("rev-parse", "HEAD")
-
-        checks = self.by_id(self.run_health())
-
-        self.assertEqual(self.git_output("rev-parse", "HEAD"), before)
-        self.assertEqual(self.git_output("tag", "--list", available), "")
-        self.assertEqual(checks["source-status"]["value"], f"{current} · clean")
-        self.assertEqual(checks["source-update"]["status"], "info")
-        self.assertEqual(checks["source-update"]["value"], "Not checked")
-
-    def test_release_fetch_detects_semantically_newer_tag_without_changing_head(self) -> None:
-        current = "v0.1.1-beta.15"
-        available = "v0.1.1-beta.15.1"
-        self.git("tag", current, cwd=self.source)
-        self.push_remote_tag(available)
-        self.git("checkout", "--detach", current, cwd=self.source)
-        before = self.git_output("rev-parse", "HEAD")
-
+    def test_fetch_reports_current_remote_revision(self) -> None:
         checks = self.by_id(self.run_health("--fetch"))
-
-        self.assertEqual(self.git_output("rev-parse", "HEAD"), before)
-        self.assertEqual(checks["source-status"]["status"], "ok")
-        self.assertEqual(checks["source-status"]["value"], f"{current} · clean")
-        self.assertEqual(checks["source-update"]["status"], "warning")
-        self.assertEqual(
-            checks["source-update"]["value"], f"Update available · {available}"
-        )
-
-    def test_equal_build_metadata_precedence_is_not_an_update(self) -> None:
-        current = "v1.0.0+aaa"
-        self.git("tag", current, cwd=self.source)
-        self.push_remote_tag("v1.0.0+zzz")
-        self.git("checkout", "--detach", current, cwd=self.source)
-
-        checks = self.by_id(self.run_health("--fetch"))
-
-        self.assertEqual(checks["source-status"]["value"], f"{current} · clean")
         self.assertEqual(checks["source-update"]["status"], "ok")
-        self.assertEqual(checks["source-update"]["value"], "Current")
+        self.assertEqual(checks["source-status"]["value"], "Current · main")
 
-    def test_release_fetch_failure_preserves_meaningful_source_status(self) -> None:
-        tag = "v0.1.1-beta.15"
-        self.git("tag", tag, cwd=self.source)
-        self.git("checkout", "--detach", tag, cwd=self.source)
-        self.git(
-            "remote",
-            "set-url",
-            "origin",
-            str(self.root / "offline.git"),
-            cwd=self.source,
-        )
-
+    def test_failed_remote_query_is_reported_without_local_fallback(self) -> None:
+        self.environment["SHINIGAMI_TEST_REMOTE_EXIT"] = "2"
         checks = self.by_id(self.run_health("--fetch"))
-
-        self.assertEqual(checks["source-status"]["status"], "ok")
-        self.assertEqual(checks["source-status"]["value"], f"{tag} · clean")
         self.assertEqual(checks["source-update"]["status"], "warning")
         self.assertEqual(checks["source-update"]["value"], "Check failed")
-        self.assertNotEqual(checks["source-update"]["value"], "Current")
+        self.assertIn("GitHub main could not be checked", checks["source-update"]["detail"])
+        self.assertNotIn("source-status", checks)
 
     def test_hard_fetch_timeout_is_bounded_and_reported(self) -> None:
         self.use_timed_out_fetch()
@@ -797,19 +630,11 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertEqual(check["value"], "Check failed")
         self.assertIn("timed out", check["detail"])
 
-    def test_release_fetch_timeout_preserves_meaningful_source_status(self) -> None:
-        tag = "v0.1.1-beta.15"
-        self.git("tag", tag, cwd=self.source)
-        self.git("checkout", "--detach", tag, cwd=self.source)
-        self.use_timed_out_fetch()
-
+    def test_invalid_remote_revision_fails_closed(self) -> None:
+        self.environment["SHINIGAMI_TEST_REMOTE_REVISION"] = "not-a-commit"
         checks = self.by_id(self.run_health("--fetch"))
-
-        self.assertEqual(checks["source-status"]["status"], "ok")
-        self.assertEqual(checks["source-status"]["value"], f"{tag} · clean")
         self.assertEqual(checks["source-update"]["status"], "warning")
-        self.assertEqual(checks["source-update"]["value"], "Check failed")
-        self.assertIn("timed out", checks["source-update"]["detail"])
+        self.assertIn("invalid main revision", checks["source-update"]["detail"])
 
     def test_inactive_managed_widget_is_not_a_runtime_failure(self) -> None:
         self.state["activation"]["enableServices"] = []

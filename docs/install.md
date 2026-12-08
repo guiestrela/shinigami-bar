@@ -133,39 +133,28 @@ Run lifecycle commands from a terminal inside the Hyprland session. Plain SSH
 cannot reach the compositor for the shell restart; it can hang and leave an
 interrupted transaction, recovered by the next run from a session terminal.
 
-For a source installation, open a terminal in the same `shinigami-bar` checkout
-recorded by the installer. The pull below fetches `main` directly from the
-official GitHub repository; the suite updater then validates and installs that
-source. Run the read-only status command before changing the checkout. If it reports an
-unsupported identity or invalid state, stop and diagnose that result before any
-preview or mutation. Confirm the checkout is clean, fast-forward it, then check
-status again before updating the installed plugins:
+For a source installation, the updater fetches the official `main` branch
+independently of the checkout used for installation. It validates the installed
+identity with the remote source, advances a private managed checkout, runs the
+suite's read-only `status` precheck, previews the transaction, and applies the
+update only if the suite accepts it. Run this from an unlocked Omarchy desktop
+session:
 
 ```bash
-./scripts/shinigami-suite status
-git status --short
-git pull --ff-only https://github.com/guiestrela/shinigami-bar.git main
-./scripts/shinigami-suite status
-./scripts/shinigami-suite update --dry-run
-./scripts/shinigami-suite update --yes
-./scripts/shinigami-suite status
+shinigami_update_tmpdir=$(mktemp -d)
+trap 'rm -rf -- "$shinigami_update_tmpdir"' EXIT
+git clone --quiet --no-tags --single-branch --branch main https://github.com/guiestrela/shinigami-bar.git "$shinigami_update_tmpdir/source"
+SHINIGAMI_REMOTE_BOOTSTRAP_ROOT="$shinigami_update_tmpdir/source" python3 "$shinigami_update_tmpdir/source/shinigami.control-center/manager/shinigami-git-update"
 ```
 
-Review the dry-run output before applying the update. `--yes` skips the
-confirmation prompt; use it only after the preview is correct. The final
-`status` verifies the installed source revision, payload hashes, and managed
-plugin count.
-
-For a source-checkout installation, Control Center **Health → Update bar** can
-check for and apply a fast-forward update. Run the read-only `status` check
-first. The action verifies the recorded source checkout and installed identity,
-fast-forwards only when the upstream history is compatible, previews the suite
-update, then applies it. If the UI says Git is current but the suite rejected
-the update, treat that as a failed update: the checkout advanced but the
-installed plugins were left unchanged. Record the exact error, rerun `status`,
-and inspect Health and the installed plugin state. Do not retry blindly, copy
-files into installed plugin roots, or toggle suite roots individually. Correct
-the reported cause before using the supported update or repair path again.
+Control Center **Health → Check updates** queries GitHub without reading the
+original source checkout. When an update is available, **Update bar** uses the
+same remote updater. The remote-managed checkout is stored under
+`$XDG_DATA_HOME/shinigami/source-checkout` (normally
+`~/.local/share/shinigami/source-checkout`). If the remote suite status rejects
+the installed identity, the updater leaves the installed plugins untouched and
+shows the rejection reason in Health. Do not retry blindly or copy files into
+installed plugin roots; diagnose the exact rejection first.
 
 The `shinigami-shell` equivalents apply only to a locally built, installed
 package. No update is available through `omarchy pkg` while the package remains
@@ -189,11 +178,12 @@ The lifecycle inventories every existing journal before recovery and admits only
 exact revision, plugin-digest, payload-digest, activation, marker, and journal
 identities declared by the lifecycle predecessor contract. For a source-checkout
 beta/development install, an older commit can also be verified directly from the
-local Git history without adding a new identity for every commit: it must be an
-ancestor of the current checkout, preserve the suite version, settings-storage
-version, and default plugin roster, and its archived plugin payload digests must
-exactly match the install state, live markers, and plugin files. This exception
-is limited to the same recorded source root; it does not admit package installs,
+verified official `main` history without adding a new identity for every commit:
+it must be an ancestor of the remote-managed checkout, preserve the suite
+version, settings-storage version, and default plugin roster, and its archived
+plugin payload digests must exactly match the install state, live markers, and
+plugin files. This exception applies only to the clean managed checkout at
+`$XDG_DATA_HOME/shinigami/source-checkout`; it does not admit package installs,
 cross-version predecessors, foreign revisions, or modified payloads. A shared
 version string or install-state digest alone is not sufficient. Step-6 Power
 registration or journal metadata, mixed live markers, multiple public journals,
@@ -471,6 +461,6 @@ entry points, foreign ownership markers, and unknown replacement directories.
 It hashes the staged payload and verifies the running revision before
 committing a transaction.
 
-Shinigami does not fetch its own source updates. For a source installation,
-update only from a trusted checkout. Package update checks are read-only and package
-installation remains owned by Omarchy/Pacman.
+Source updates fetch only the official Shinigami GitHub repository. Package
+update checks remain read-only and package installation remains owned by
+Omarchy/Pacman.

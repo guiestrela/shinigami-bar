@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Safely fast-forward a source checkout, then update its managed plugins."""
+"""Fetch official GitHub main and transactionally update managed plugins."""
 from __future__ import annotations
 
 import fcntl
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -18,10 +19,25 @@ MAX_JSON_BYTES = 1_048_576
 REVISION = re.compile(r"[0-9a-f]{40}\Z")
 STATUS_NAME = "shinigami-git-update.json"
 STATUS_REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,80}\Z")
+REMOTE_URL = "https://github.com/guiestrela/shinigami-bar.git"
+REMOTE_BRANCH = "main"
+SOURCE_DIRECTORY = "shinigami/source-checkout"
 
 
 class UpdateError(RuntimeError):
     pass
+
+
+def git_environment() -> dict[str, str]:
+    return {
+        **os.environ,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_ALLOW_PROTOCOL": "https",
+        "GIT_NO_REPLACE_OBJECTS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
 
 
 def emit(status: str, message: str, code: int = 0) -> int:
@@ -169,13 +185,150 @@ def git(root: Path, arguments: list[str], timeout: float = 30) -> str:
             capture_output=True,
             text=True,
             timeout=timeout,
-            env=os.environ.copy(),
+            env=git_environment(),
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise UpdateError("Git could not check the source repository safely.") from error
     if result.returncode != 0:
         raise UpdateError("Git could not check the source repository safely.")
     return result.stdout.strip()
+
+
+def managed_source_path() -> Path:
+    configured = os.environ.get("XDG_DATA_HOME")
+    data_home = Path(configured) if configured else Path.home() / ".local/share"
+    if not data_home.is_absolute():
+        raise UpdateError("The managed Git source directory is not absolute.")
+    try:
+        data_home.mkdir(mode=0o700, parents=True, exist_ok=True)
+        data_info = data_home.lstat()
+        if (
+            stat.S_ISLNK(data_info.st_mode)
+            or not stat.S_ISDIR(data_info.st_mode)
+            or data_info.st_uid != os.getuid()
+            or data_home.resolve(strict=True) != data_home
+        ):
+            raise UpdateError("The managed Git source directory is not safe.")
+        relative = Path(SOURCE_DIRECTORY)
+        parent = data_home / relative.parent
+        parent.mkdir(mode=0o700, exist_ok=True)
+        parent_info = parent.lstat()
+        if (
+            stat.S_ISLNK(parent_info.st_mode)
+            or not stat.S_ISDIR(parent_info.st_mode)
+            or parent_info.st_uid != os.getuid()
+            or parent.resolve(strict=True) != parent
+            or stat.S_IMODE(parent_info.st_mode) & 0o022
+        ):
+            raise UpdateError("The managed Git source directory is not safe.")
+    except OSError as error:
+        raise UpdateError("The managed Git source directory is unavailable.") from error
+    return data_home / SOURCE_DIRECTORY
+
+
+def validate_bootstrap_source(root: Path) -> Path:
+    if not root.is_absolute() or root.is_symlink() or not root.is_dir():
+        raise UpdateError("The temporary GitHub checkout is not a safe directory.")
+    canonical = root.resolve(strict=True)
+    if canonical != root or root.stat().st_uid != os.getuid():
+        raise UpdateError("The temporary GitHub checkout is not owned safely.")
+    if git(root, ["rev-parse", "--show-toplevel"]) != str(root):
+        raise UpdateError("The temporary GitHub checkout has an invalid root.")
+    if git(root, ["config", "--get", "remote.origin.url"]) != REMOTE_URL:
+        raise UpdateError("The temporary checkout is not from the official repository.")
+    if git(root, ["branch", "--show-current"]) != REMOTE_BRANCH:
+        raise UpdateError("The temporary checkout is not on GitHub main.")
+    head = git(root, ["rev-parse", "HEAD"])
+    tracking = git(root, ["rev-parse", f"refs/remotes/origin/{REMOTE_BRANCH}"])
+    if not REVISION.fullmatch(head) or tracking != head:
+        raise UpdateError("The temporary checkout is not at the fetched GitHub main revision.")
+    if git(root, ["status", "--porcelain=v1", "--untracked-files=all"]):
+        raise UpdateError("The temporary GitHub checkout has local changes.")
+    return root
+
+
+def clone_remote_source(destination: Path) -> None:
+    if destination.exists() or destination.is_symlink():
+        raise UpdateError("The managed Git source destination already exists.")
+    bootstrap_value = os.environ.get("SHINIGAMI_REMOTE_BOOTSTRAP_ROOT")
+    bootstrap = (
+        validate_bootstrap_source(Path(bootstrap_value))
+        if bootstrap_value else None
+    )
+    source = str(bootstrap) if bootstrap else REMOTE_URL
+    staging = Path(tempfile.mkdtemp(prefix=".shinigami-source-", dir=destination.parent))
+    clone_environment = git_environment()
+    if bootstrap is not None:
+        clone_environment["GIT_ALLOW_PROTOCOL"] = "file"
+    try:
+        result = subprocess.run(
+            ["git", "clone", "--no-tags", "--single-branch", "--branch",
+             REMOTE_BRANCH, source, str(staging)],
+            check=False,
+            capture_output=True,
+            timeout=300,
+            env=clone_environment,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise UpdateError("The official GitHub source could not be cloned safely.") from error
+    if result.returncode != 0:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise UpdateError("The official GitHub source could not be cloned safely.")
+    try:
+        if bootstrap is not None:
+            git(staging, ["remote", "set-url", "origin", REMOTE_URL])
+        os.rename(staging, destination)
+    except UpdateError:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    except OSError as error:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise UpdateError("The managed Git source could not be published safely.") from error
+
+
+def prepare_remote_source() -> Path:
+    root = managed_source_path()
+    if not root.exists() and not root.is_symlink():
+        clone_remote_source(root)
+    if root.is_symlink() or not root.is_dir() or root.resolve(strict=True) != root:
+        raise UpdateError("The managed Git source checkout is not a safe directory.")
+    root_info = root.stat()
+    if root_info.st_uid != os.getuid() or stat.S_IMODE(root_info.st_mode) & 0o022:
+        raise UpdateError("The managed Git source checkout ownership or permissions are unsafe.")
+    top = git(root, ["rev-parse", "--show-toplevel"])
+    if Path(top).resolve(strict=True) != root:
+        raise UpdateError("The managed Git source checkout has an invalid root.")
+    if git(root, ["config", "--get", "remote.origin.url"]) != REMOTE_URL:
+        raise UpdateError("The managed checkout is not the official Shinigami repository.")
+    if git(root, ["branch", "--show-current"]) != REMOTE_BRANCH:
+        raise UpdateError("The managed checkout is not tracking the official main branch.")
+    if git(root, ["status", "--porcelain=v1", "--untracked-files=all"]):
+        raise UpdateError("The managed Git source checkout has unexpected local changes.")
+    return root
+
+
+def advance_remote_source(root: Path) -> None:
+    git(
+        root,
+        ["fetch", "--quiet", "--no-tags", "origin",
+         f"refs/heads/{REMOTE_BRANCH}:refs/remotes/origin/{REMOTE_BRANCH}"],
+        timeout=180,
+    )
+    counts = git(
+        root,
+        ["rev-list", "--left-right", "--count",
+         f"HEAD...refs/remotes/origin/{REMOTE_BRANCH}"],
+    ).split()
+    if len(counts) != 2 or not all(value.isdecimal() for value in counts):
+        raise UpdateError("Git returned an invalid comparison for the official source.")
+    ahead, behind = map(int, counts)
+    if ahead:
+        raise UpdateError("The managed checkout is ahead of GitHub main; refusing to replace it.")
+    if behind:
+        git(root, ["merge", "--ff-only", f"refs/remotes/origin/{REMOTE_BRANCH}"], timeout=60)
+    if git(root, ["status", "--porcelain=v1", "--untracked-files=all"]):
+        raise UpdateError("The managed Git source checkout changed during update preparation.")
 
 
 def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, str]:
@@ -190,7 +343,7 @@ def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, st
             capture_output=True,
             text=True,
             timeout=timeout,
-            env=os.environ.copy(),
+            env=git_environment(),
         )
     except subprocess.TimeoutExpired as error:
         raise UpdateError("The Shinigami suite updater timed out.") from error
@@ -204,30 +357,6 @@ def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, st
         if character.isprintable() and character not in "\x1b"
     )[:180]
     return result.returncode == 0, diagnostic
-
-
-def installed_identity_matches(state: dict[str, Any], contract: dict[str, Any]) -> bool:
-    if (
-        contract.get("schemaVersion") != 1
-        or contract.get("contractId") != "hancore.shibumi.lifecycle-predecessors"
-        or not isinstance(contract.get("states"), list)
-    ):
-        return False
-    state_revision = state.get("sourceRevision")
-    state_storage = state.get("settingsStorageVersion", 0)
-    for identity in contract["states"]:
-        if not isinstance(identity, dict):
-            continue
-        if (
-            state.get("suiteVersion") == identity.get("suiteVersion")
-            and state_revision in identity.get("sourceRevisions", [])
-            and state.get("payloadDigest") == identity.get("payloadDigest")
-            and state.get("pluginDigests") == identity.get("pluginDigests")
-            and state.get("plugins") == identity.get("pluginIds")
-            and state_storage == identity.get("settingsStorageVersion")
-        ):
-            return True
-    return False
 
 
 def lock_context() -> Any:
@@ -250,65 +379,30 @@ def run() -> tuple[str, str]:
     state = read_json(state_path())
     if state.get("installOrigin") != "checkout":
         raise UpdateError("Git updates are available only for source-checkout installations.")
-    source = state.get("sourceRoot")
-    payload_root = state.get("payloadRoot")
-    if (
-        not isinstance(source, str)
-        or not Path(source).is_absolute()
-        or source != payload_root
-    ):
-        raise UpdateError("The installed source checkout is not recorded safely.")
-    root = Path(source)
-    if root.is_symlink() or not root.is_dir() or root.resolve() != root:
-        raise UpdateError("The installed source checkout is not a safe directory.")
-
-    status = git(root, ["status", "--porcelain=v1", "--untracked-files=all"])
-    if status:
-        raise UpdateError("Commit or discard local changes before updating the bar.")
-    branch = git(root, ["branch", "--show-current"])
-    if not branch:
-        raise UpdateError("The source checkout is detached; switch to its update branch first.")
-    remote = git(root, ["config", "--get", f"branch.{branch}.remote"])
-    merge_ref = git(root, ["config", "--get", f"branch.{branch}.merge"])
-    if remote == "." or not remote or not merge_ref.startswith("refs/heads/"):
-        raise UpdateError("Configure a remote upstream branch before updating the bar.")
-    tracking_ref = f"refs/remotes/{remote}/{merge_ref.removeprefix('refs/heads/')}"
-    git(root, ["fetch", "--quiet", "--no-tags", remote, f"+{merge_ref}:{tracking_ref}"], timeout=180)
-
-    if git(root, ["status", "--porcelain=v1", "--untracked-files=all"]):
-        raise UpdateError("The checkout changed during the Git check; no update was applied.")
-    counts = git(root, ["rev-list", "--left-right", "--count", f"HEAD...{tracking_ref}"]).split()
-    if len(counts) != 2 or not all(value.isdecimal() for value in counts):
-        raise UpdateError("Git returned an invalid branch comparison.")
-    ahead, behind = map(int, counts)
+    installed_revision = str(state.get("sourceRevision") or "")
+    if not REVISION.fullmatch(installed_revision):
+        raise UpdateError("The installed source revision is invalid.")
+    root = prepare_remote_source()
+    status_ok, status_diagnostic = suite_command(root, "status", timeout=180)
+    if not status_ok:
+        detail = f" Details: {status_diagnostic}" if status_diagnostic else ""
+        raise UpdateError(
+            "The official GitHub source rejected the installed suite identity; "
+            f"no plugin files were changed.{detail}"
+        )
+    advance_remote_source(root)
     head = git(root, ["rev-parse", "HEAD"])
     if not REVISION.fullmatch(head):
-        raise UpdateError("The source checkout revision is invalid.")
-    if ahead and behind:
-        raise UpdateError("The source checkout and upstream have diverged; resolve the Git history before updating.")
-
-    if behind:
-        try:
-            raw_contract = subprocess.run(
-                ["git", "-C", str(root), "show", f"{tracking_ref}:contracts/lifecycle-predecessors-v1.json"],
-                check=True,
-                capture_output=True,
-                timeout=15,
-            ).stdout
-            if len(raw_contract) > MAX_JSON_BYTES:
-                raise ValueError("contract is too large")
-            contract = json.loads(raw_contract, object_pairs_hook=strict_object)
-        except (OSError, subprocess.SubprocessError, ValueError, json.JSONDecodeError):
-            raise UpdateError("The upstream does not contain a readable lifecycle contract; no update was applied.")
-        if not installed_identity_matches(state, contract):
-            raise UpdateError("The upstream does not admit this installed revision; no repository or plugin files were changed.")
-        original = head
-        try:
-            git(root, ["merge", "--ff-only", tracking_ref], timeout=60)
-        except UpdateError:
-            raise UpdateError("The Git branch could not be fast-forwarded; no plugin update was applied.")
-        if git(root, ["rev-parse", "HEAD"]) == original:
-            raise UpdateError("The Git checkout did not advance; no plugin update was applied.")
+        raise UpdateError("The official source revision is invalid.")
+    status_ok, status_diagnostic = suite_command(root, "status", timeout=180)
+    if not status_ok:
+        detail = f" Details: {status_diagnostic}" if status_diagnostic else ""
+        raise UpdateError(
+            "The official GitHub source rejected the installed suite identity; "
+            f"no plugin files were changed.{detail}"
+        )
+    if head == installed_revision:
+        return "error", "GitHub main has no newer commit than the installed source revision."
 
     dry_run_ok, dry_run_diagnostic = suite_command(
         root, "update", "--dry-run", timeout=180
@@ -316,12 +410,19 @@ def run() -> tuple[str, str]:
     if not dry_run_ok:
         detail = f" Details: {dry_run_diagnostic}" if dry_run_diagnostic else ""
         raise UpdateError(
-            "Git is current, but the suite rejected this update. "
+            "GitHub main was fetched, but the suite rejected this update. "
             f"The installed plugins were left unchanged.{detail}"
         )
     update_ok, _ = suite_command(root, "update", "--yes", timeout=900)
     if not update_ok:
-        raise UpdateError("The source checkout advanced, but the suite update did not finish. Retry Update bar; the suite updater protects installed plugins transactionally.")
+        raise UpdateError("The remote source was fetched, but the suite update did not finish. Retry Update bar; the suite updater protects installed plugins transactionally.")
+    status_ok, status_diagnostic = suite_command(root, "status", timeout=180)
+    if not status_ok:
+        detail = f" Details: {status_diagnostic}" if status_diagnostic else ""
+        raise UpdateError(
+            "The suite update completed, but its installed identity could not be verified. "
+            f"Run Health checks before retrying.{detail}"
+        )
     return "updated", "Shinigami bar and managed plugins were updated successfully."
 
 

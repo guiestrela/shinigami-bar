@@ -108,26 +108,24 @@ To install the suite without replacing the active bar, use
 
 ## Update
 
-To update via GitHub, open a terminal in the same `shinigami-bar` checkout used
-for installation. The pull below fetches `main` directly from the official
-GitHub repository; the suite updater then validates and installs that source.
-Run the read-only status check first, and stop if it rejects the installed
-identity. Fast-forward and check status again before previewing the suite update:
+To update from GitHub without using the development checkout, run this from an
+unlocked Omarchy desktop session. It downloads the updater from the official
+`main` branch into a temporary directory; the updater then prepares and checks
+its own managed source checkout before changing installed plugins:
 
 ```bash
-./scripts/shinigami-suite status
-git status --short
-git pull --ff-only https://github.com/guiestrela/shinigami-bar.git main
-./scripts/shinigami-suite status
-./scripts/shinigami-suite update --dry-run
-./scripts/shinigami-suite update --yes
-./scripts/shinigami-suite status
+shinigami_update_tmpdir=$(mktemp -d)
+trap 'rm -rf -- "$shinigami_update_tmpdir"' EXIT
+git clone --quiet --no-tags --single-branch --branch main https://github.com/guiestrela/shinigami-bar.git "$shinigami_update_tmpdir/source"
+SHINIGAMI_REMOTE_BOOTSTRAP_ROOT="$shinigami_update_tmpdir/source" python3 "$shinigami_update_tmpdir/source/shinigami.control-center/manager/shinigami-git-update"
 ```
 
-For a source installation, Control Center **Health → Update bar** can check for
-and apply a source update. Run `status` first. If Git advances but the suite
-rejects the update, the installed plugins remain unchanged; stop and diagnose
-the reported identity or health issue instead of retrying blindly.
+Control Center **Health → Check updates** queries GitHub directly. When an
+update is available, **Update bar** uses the same remote source and transactional
+suite updater. The original installation checkout may be absent or have local
+changes; those changes are not used or pushed. The remote-managed checkout is
+stored under `$XDG_DATA_HOME/shinigami/source-checkout` (normally
+`~/.local/share/shinigami/source-checkout`).
 
 See the [full update and recovery instructions](docs/install.md#update).
 

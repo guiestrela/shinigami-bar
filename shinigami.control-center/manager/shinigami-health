@@ -68,6 +68,8 @@ OWNER_ORDER = {
     OWNER_UNKNOWN: 3,
 }
 PACKAGE_NAME = "shinigami-shell"
+SOURCE_REMOTE_URL = "https://github.com/guiestrela/shinigami-bar.git"
+SOURCE_REMOTE_BRANCH = "main"
 STATE_PLUGIN_ID = "shinigami.state"
 STATE_STORAGE_SCHEMA = "shinigamiStateSchemaVersion"
 SHELL_STYLES = {"shinigami", "full", "fit", "dock", "notch"}
@@ -1357,360 +1359,94 @@ class Probe:
                 owner=OWNER_UNKNOWN,
             )
 
-    def source_root(self) -> Path:
-        override = os.environ.get("SHINIGAMI_HEALTH_SOURCE_ROOT")
-        recorded = self.state.get("sourceRoot")
-        return Path(override or recorded or self.home / "Projects/shinigami")
-
-    def check_source_installation(self, root: Path) -> None:
-        """Report a clean local suite candidate newer than the installed payload."""
-        if self.install_origin() != "checkout":
-            return
-        installed_plugins = self.state.get("plugins")
-        installed_digests = self.state.get("pluginDigests")
-        if (
-            not isinstance(installed_plugins, list)
-            or not installed_plugins
-            or any(not isinstance(plugin_id, str) for plugin_id in installed_plugins)
-            or not isinstance(installed_digests, dict)
-            or set(installed_digests) != set(installed_plugins)
-        ):
-            return
-        try:
-            canonical_root = root.resolve(strict=True)
-            if str(canonical_root) != str(root):
-                return
-            top = Path(self.git(canonical_root, ["rev-parse", "--show-toplevel"]))
-            if top.resolve(strict=True) != canonical_root:
-                return
-
-            version = (canonical_root / "VERSION").read_text(
-                encoding="utf-8"
-            ).strip()
-            contract = read_json(
-                canonical_root / "contracts/plugin-suite-v1.json"
-            )
-            entries = contract.get("plugins")
-            if (
-                contract.get("suiteId") != SUITE_ID
-                or contract.get("suiteVersion") != version
-                or type(contract.get("settingsStorageVersion")) is not int
-                or not isinstance(entries, list)
-                or len(entries) > 64
-            ):
-                return
-            candidate_plugins = [
-                entry.get("id") for entry in entries
-                if isinstance(entry, dict) and isinstance(entry.get("id"), str)
-            ]
-            if (
-                len(candidate_plugins) != len(entries)
-                or len(set(candidate_plugins)) != len(entries)
-                or any(
-                    not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}", plugin_id)
-                    for plugin_id in candidate_plugins
-                )
-            ):
-                return
-
-            candidate_digests: dict[str, str] = {}
-            for plugin_id in candidate_plugins:
-                plugin_root = canonical_root / plugin_id
-                if plugin_root.is_symlink() or not plugin_root.is_dir():
-                    return
-                candidate_digests[plugin_id] = payload_digest(plugin_root)
-
-            changed_plugins = sorted(
-                plugin_id
-                for plugin_id in set(installed_plugins) | set(candidate_plugins)
-                if installed_digests.get(plugin_id) != candidate_digests.get(plugin_id)
-            )
-            version_changed = version != str(self.state.get("suiteVersion") or "")
-            storage_changed = contract["settingsStorageVersion"] != self.state.get(
-                "settingsStorageVersion", 0
-            )
-            roster_changed = set(candidate_plugins) != set(installed_plugins)
-            if not (
-                changed_plugins
-                or version_changed
-                or storage_changed
-                or roster_changed
-            ):
-                return
-
-            dirty = bool(
-                self.git(
-                    canonical_root,
-                    ["status", "--porcelain=v1", "--untracked-files=normal"],
-                ).splitlines()
-            )
-            commit = self.git(canonical_root, ["rev-parse", "--short=10", "HEAD"])
-            if dirty:
-                status = "warning"
-                value = "Checkout has uncommitted changes"
-                action = "Commit or discard source changes before running Update bar."
-            else:
-                status = "warning"
-                value = "Update available · local checkout"
-                action = "Use Update bar to review and apply the installed-suite update."
-            details = []
-            if changed_plugins:
-                details.append("changed plugins: " + ", ".join(changed_plugins[:8]))
-            if len(changed_plugins) > 8:
-                details.append(f"and {len(changed_plugins) - 8} more")
-            if version_changed:
-                details.append(
-                    f"suite {self.state.get('suiteVersion')} → {version}"
-                )
-            if storage_changed:
-                details.append("settings-storage version changed")
-            if roster_changed:
-                details.append("default plugin roster changed")
-            details.append(
-                f"clean checkout at {commit}"
-                if not dirty else f"checkout at {commit} is dirty"
-            )
-            self.add(
-                "source-install",
-                "Source",
-                "Installed suite update",
-                status,
-                value,
-                "; ".join(details),
-                canonical_root,
-                action,
-                owner=OWNER_SHINIGAMI,
-            )
-        except (
-            OSError,
-            RuntimeError,
-            ValueError,
-            json.JSONDecodeError,
-            subprocess.TimeoutExpired,
-        ):
-            return
-
     def install_origin(self) -> str:
         if not self.state:
             return "unknown"
         return str(self.state.get("installOrigin") or "checkout")
 
-    def git(self, root: Path, arguments: list[str], timeout: float = 5) -> str:
-        result = run(["git", "-C", str(root), *arguments], timeout=timeout)
-        if result.returncode != 0:
-            raise RuntimeError(result.stderr.strip() or result.stdout.strip() or "git failed")
-        return result.stdout.strip()
-
-    def release_tags(self, root: Path, *, points_at_head: bool = False) -> list[str]:
-        arguments = ["tag"]
-        if points_at_head:
-            arguments.extend(["--points-at", "HEAD"])
-        arguments.extend(["--list", "v*"])
-        return self.git(root, arguments).splitlines()
-
-    def check_release_source(self, root: Path, tag: str, commit: str) -> None:
-        dirty_lines = self.git(
-            root, ["status", "--porcelain=v1", "--untracked-files=normal"]
-        ).splitlines()
-        dirty = bool(dirty_lines)
-        self.add(
-            "source-status",
-            "Source",
-            "Release checkout",
-            "warning" if dirty else "ok",
-            f"{tag} · {'dirty' if dirty else 'clean'}",
-            f"{tag} · {commit[:10]}",
-            root,
-            "Review local changes before updating." if dirty else "",
-        )
+    def check_source(self) -> None:
+        if self.install_origin() != "checkout":
+            return
+        installed_revision = str(self.state.get("sourceRevision") or "")
+        if not re.fullmatch(r"[0-9a-f]{40}", installed_revision):
+            self.add(
+                "source-status", "Source", "GitHub update", "error",
+                "Invalid installed revision",
+                "The installed source identity is not a full Git commit.",
+                "Shinigami suite state",
+                "Review the install state before updating.",
+            )
+            return
         if not self.fetch:
             self.add(
-                "source-update",
-                "Source",
-                "Update check",
-                "info",
+                "source-update", "Source", "Update check", "info",
                 "Not checked",
-                "Remote refs were not contacted during this local health run.",
-                root,
-                "Use Check for updates for a manual read-only fetch.",
+                "GitHub was not contacted during this local Health run.",
+                SOURCE_REMOTE_URL,
+                "Use Check updates to query the official main branch.",
+            )
+            self.add(
+                "source-status", "Source", "GitHub update", "info",
+                "Not checked · main",
+                f"Installed source revision {installed_revision[:10]}.",
+                SOURCE_REMOTE_URL,
+                "Use Check updates to query the official main branch.",
             )
             return
-
         try:
-            self.git(
-                root,
-                ["fetch", "--tags", "--quiet", "origin"],
+            result = subprocess.run(
+                ["git", "ls-remote", "--exit-code", "--heads",
+                 SOURCE_REMOTE_URL, f"refs/heads/{SOURCE_REMOTE_BRANCH}"],
+                check=False,
+                capture_output=True,
+                text=True,
                 timeout=configured_timeout("SHINIGAMI_HEALTH_FETCH_TIMEOUT", 12),
+                env={
+                    **os.environ,
+                    "GIT_TERMINAL_PROMPT": "0",
+                    "GIT_CONFIG_NOSYSTEM": "1",
+                    "GIT_CONFIG_GLOBAL": "/dev/null",
+                    "GIT_ALLOW_PROTOCOL": "https",
+                    "LC_ALL": "C",
+                },
             )
-            latest = latest_release_tag(self.release_tags(root))
-            if latest is None:
-                raise RuntimeError("no valid release tags were found after fetch")
-            if version_key(latest[1:]) > version_key(tag[1:]):
-                status, value = "warning", f"Update available · {latest}"
-                action = "Review the newer release before updating."
-            else:
-                status, value = "ok", "Current"
-                action = ""
+            if result.returncode != 0:
+                raise RuntimeError("GitHub main could not be checked.")
+            matches = [
+                line.split()
+                for line in result.stdout.splitlines()
+                if line.strip()
+            ]
+            if (
+                len(matches) != 1
+                or len(matches[0]) != 2
+                or matches[0][1] != f"refs/heads/{SOURCE_REMOTE_BRANCH}"
+                or not re.fullmatch(r"[0-9a-f]{40}", matches[0][0])
+            ):
+                raise RuntimeError("GitHub returned an invalid main revision.")
+            remote_revision = matches[0][0]
+            available = remote_revision != installed_revision
             self.add(
-                "source-update",
-                "Source",
-                "Update check",
-                status,
-                value,
-                f"Checked release tags from origin; current checkout is {tag}.",
-                root,
-                action,
+                "source-update", "Source", "Update check", "ok", "Completed",
+                f"Queried {SOURCE_REMOTE_BRANCH} at {remote_revision[:10]} on GitHub.",
+                SOURCE_REMOTE_URL,
             )
-        except (RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
             self.add(
-                "source-update",
-                "Source",
-                "Update check",
-                "warning",
-                "Check failed",
-                safe_text(str(error).splitlines()[-1], 280),
-                root,
-                "Grant this machine read access to the remote, then retry.",
+                "source-status", "Source", "GitHub update",
+                "warning" if available else "ok",
+                f"Update available · {SOURCE_REMOTE_BRANCH}" if available
+                else f"Current · {SOURCE_REMOTE_BRANCH}",
+                f"Installed {installed_revision[:10]} · GitHub {remote_revision[:10]}.",
+                SOURCE_REMOTE_URL,
+                "Use Update bar to validate and apply the remote suite update."
+                if available else "",
             )
-
-    def check_source(self) -> None:
-        root = self.source_root()
-        self.check_source_installation(root)
-        if not (root / ".git").exists():
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
             self.add(
-                "source-status",
-                "Source",
-                "Development checkout",
-                "warning",
-                "Metadata unavailable",
-                "The recorded development source is not a Git checkout.",
-                root,
-                "Use a real checkout so branch and upstream state are verifiable.",
-            )
-            return
-        fetch_detail = ""
-        try:
-            branch = self.git(root, ["branch", "--show-current"])
-            commit = self.git(root, ["rev-parse", "HEAD"])
-            if not branch:
-                try:
-                    tag = latest_release_tag(
-                        self.release_tags(root, points_at_head=True)
-                    )
-                except (RuntimeError, subprocess.TimeoutExpired):
-                    tag = None
-                if tag is not None:
-                    self.check_release_source(root, tag, commit)
-                    return
-
-            try:
-                upstream_name = self.git(root, ["rev-parse", "--abbrev-ref", "@{upstream}"])
-            except RuntimeError as error:
-                if "no upstream configured for branch" not in str(error).lower():
-                    raise
-                self.add(
-                    "source-status",
-                    "Source",
-                    "Development checkout",
-                    "warning",
-                    "Upstream not configured",
-                    "This checkout is not linked to a remote branch, so Shinigami cannot compare it with the latest source.",
-                    root,
-                    "Set the upstream to the intended remote branch, then check health again.",
-                )
-                return
-            if self.fetch:
-                if "/" not in upstream_name:
-                    raise RuntimeError("configured upstream has no remote")
-                remote, remote_branch = upstream_name.split("/", 1)
-                try:
-                    self.git(
-                        root,
-                        [
-                            "fetch",
-                            "--no-tags",
-                            "--quiet",
-                            remote,
-                            f"refs/heads/{remote_branch}:refs/remotes/{upstream_name}",
-                        ],
-                        timeout=configured_timeout(
-                            "SHINIGAMI_HEALTH_FETCH_TIMEOUT", 12
-                        ),
-                    )
-                    fetch_detail = "Remote refs refreshed."
-                    self.add(
-                        "source-update",
-                        "Source",
-                        "Update check",
-                        "ok",
-                        "Completed",
-                        fetch_detail,
-                        root,
-                    )
-                except (RuntimeError, subprocess.TimeoutExpired) as error:
-                    self.add(
-                        "source-update",
-                        "Source",
-                        "Update check",
-                        "warning",
-                        "Check failed",
-                        safe_text(str(error).splitlines()[-1], 280),
-                        root,
-                        "Grant this machine read access to the private remote, then retry.",
-                    )
-            upstream = self.git(root, ["rev-parse", "@{upstream}"])
-            dirty_lines = self.git(
-                root, ["status", "--porcelain=v1", "--untracked-files=normal"]
-            ).splitlines()
-            counts = self.git(
-                root, ["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]
-            ).split()
-            ahead, behind = (int(counts[0]), int(counts[1]))
-            relation = "Current"
-            status = "ok"
-            if ahead and behind:
-                relation, status = "Diverged", "error"
-            elif behind:
-                relation, status = "Update available", "warning"
-            elif ahead:
-                relation, status = f"Ahead {ahead}", "warning"
-            elif dirty_lines:
-                status = "warning"
-            detail = (
-                f"{branch} · {commit[:10]} · upstream {upstream[:10]} · "
-                f"ahead {ahead}, behind {behind}. {fetch_detail}"
-            ).strip()
-            self.add(
-                "source-status",
-                "Source",
-                "Development checkout",
-                status,
-                f"{relation} · {'dirty' if dirty_lines else 'clean'}",
-                detail,
-                root,
-                "Review local changes before updating." if dirty_lines or ahead or behind else "",
-            )
-            if not self.fetch:
-                self.add(
-                    "source-update",
-                    "Source",
-                    "Update check",
-                    "info",
-                    "Not checked",
-                    "Remote refs were not contacted during this local health run.",
-                    root,
-                    "Use Check for updates for a manual read-only fetch.",
-                )
-        except (RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
-            self.add(
-                "source-status",
-                "Source",
-                "Development checkout",
-                "warning",
-                "Check failed",
-                safe_text(str(error).splitlines()[-1], 280),
-                root,
-                "Confirm the branch has a configured upstream.",
+                "source-update", "Source", "Update check", "warning",
+                "Check failed", safe_text(str(error).splitlines()[-1], 280),
+                SOURCE_REMOTE_URL,
+                "Check network access to the official GitHub repository and retry.",
             )
 
     def package_fixture(self) -> dict[str, Any] | None:
