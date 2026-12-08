@@ -46,7 +46,9 @@ Item {
     ? batteryBackend.snapshot.state : UPowerDeviceState.Unknown
   readonly property bool charging: hasBattery && batteryState === UPowerDeviceState.Charging
   readonly property bool fullyCharged: hasBattery && batteryState === UPowerDeviceState.FullyCharged
-  readonly property bool discharging: hasBattery && batteryBackend.snapshot.onBattery
+  // Use the battery's own state. UPower.onBattery can be false when a
+  // connected adapter supplies less power than the system is drawing.
+  readonly property bool discharging: hasBattery
     && batteryState === UPowerDeviceState.Discharging
   readonly property real timeToEmpty: batteryReady ? batteryBackend.snapshot.timeToEmpty : 0
   readonly property real timeToFull: batteryReady ? batteryBackend.snapshot.timeToFull : 0

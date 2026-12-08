@@ -520,7 +520,8 @@ refuses, and any explicit fake disables native battery access. A battery-only
 fake cannot fall through to platform actions.
 
 The runtime fixture covers late/partial admission, native-ready-shaped battery
-loss/recovery independently of desktop profile availability, State token arrival,
+loss/recovery independently of desktop profile availability, discharging while
+the fixture reports external power connected, State token arrival,
 shared identities, exact leases, actual panel action to a private fake, local Bar
 rebinding, duplicates, invalid manifests, cached-action refusal and incomplete
 fake refusal. Scope loss and actual service-Loader destruction each cancel a

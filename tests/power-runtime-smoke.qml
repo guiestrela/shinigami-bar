@@ -155,6 +155,10 @@ ShellRoot {
           && v.batA.visible && v.batB.visible && v.batA.tokens.stateService === state
           && v.batB.tokens.stateService === state && v.pwrA.tokens.stateService === state
           && v.pwrB.tokens.stateService === state, "late battery/State tokens")
+        battery.onBattery = false
+        root.check(p.discharging && p.batteryStatus === "Discharging",
+          "battery must remain discharging when external power is insufficient")
+        battery.onBattery = true
         v.batA.open(); v.pwrB.open()
       } else if (root.phase === 4) {
         if (!v.batA.panelItem || !v.pwrB.panelItem || p.batteryId !== "BATfixture" || p.busyWorkers) return

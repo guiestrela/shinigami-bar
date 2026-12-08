@@ -939,9 +939,11 @@ Current Phase 2 foundation:
   1.0` scale round trip pass on the validation system; physical display enable/disable and
   multi-output behavior remain gates.
 - G12 and G14 are separate V1 battery and power-profile presentations over the
-  process-wide `shinigami.power-state` service. Battery state stays event-driven through the
-  shared UPower singleton, battery details are panel-lifecycle gated, and one
-  profile refresh/set owner serves every output. The current implementation
+  process-wide `shinigami.power-state` service. Battery state stays event-driven
+  through the shared UPower singleton, and discharging follows the battery
+  device state even when connected power cannot keep up with system load.
+  Battery details are panel-lifecycle gated, and one profile refresh/set owner
+  serves every output. The current implementation
   retains the existing UPower, Omarchy helper, `busctl`, and `powerprofilesctl`
   backend ownership; shared-runtime admission is not a Step-6 backend
   transition. Battery truth
