@@ -108,15 +108,16 @@ To install the suite without replacing the active bar, use
 
 ## Update
 
-To update via Git, open a terminal in the same `shinigami-bar` checkout used
-for installation. Run the read-only status check before advancing the checkout;
-stop if it rejects the installed identity. Then fast-forward and check status
-again before previewing the suite update:
+To update via GitHub, open a terminal in the same `shinigami-bar` checkout used
+for installation. The pull below fetches `main` directly from the official
+GitHub repository; the suite updater then validates and installs that source.
+Run the read-only status check first, and stop if it rejects the installed
+identity. Fast-forward and check status again before previewing the suite update:
 
 ```bash
 ./scripts/shinigami-suite status
 git status --short
-git pull --ff-only
+git pull --ff-only https://github.com/guiestrela/shinigami-bar.git main
 ./scripts/shinigami-suite status
 ./scripts/shinigami-suite update --dry-run
 ./scripts/shinigami-suite update --yes

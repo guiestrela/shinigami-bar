@@ -134,8 +134,9 @@ cannot reach the compositor for the shell restart; it can hang and leave an
 interrupted transaction, recovered by the next run from a session terminal.
 
 For a source installation, open a terminal in the same `shinigami-bar` checkout
-recorded by the installer. Run the read-only status command before changing
-that checkout. If it reports an
+recorded by the installer. The pull below fetches `main` directly from the
+official GitHub repository; the suite updater then validates and installs that
+source. Run the read-only status command before changing the checkout. If it reports an
 unsupported identity or invalid state, stop and diagnose that result before any
 preview or mutation. Confirm the checkout is clean, fast-forward it, then check
 status again before updating the installed plugins:
@@ -143,7 +144,7 @@ status again before updating the installed plugins:
 ```bash
 ./scripts/shinigami-suite status
 git status --short
-git pull --ff-only
+git pull --ff-only https://github.com/guiestrela/shinigami-bar.git main
 ./scripts/shinigami-suite status
 ./scripts/shinigami-suite update --dry-run
 ./scripts/shinigami-suite update --yes
