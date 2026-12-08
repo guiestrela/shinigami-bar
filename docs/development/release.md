@@ -1,6 +1,6 @@
 # Release workflow
 
-Status: beta package runbook
+Status: stable package runbook
 
 `VERSION`, package metadata, the suite version in
 [`../../contracts/plugin-suite-v1.json`](../../contracts/plugin-suite-v1.json),
@@ -34,12 +34,10 @@ permission to change a host; each operation needs separate maintainer approval.
 
 - Current-candidate expectations in the package, suite-lifecycle, and shared
   runtime-import Python tests read `VERSION`; package-origin strings follow it.
-  Current public identity lookups use `public-<prerelease>` (for example,
-  `public-beta.16`). This is a naming convention, not an admission shortcut.
-- Published predecessor versions, revisions, payload digests, and their exact
-  test tables remain explicit immutable pins, including the published release
-  whose version is still in `VERSION` while the next candidate is prepared.
-  Add the next candidate identity separately; never relabel an old payload.
+- Lifecycle admission retains exact stable package identities and explicitly
+  selected source-checkout predecessors. Historical beta/prerelease identities
+  remain in release history but are intentionally excluded from install
+  admission. Never use a version range or relabel an old payload.
 - Negative, downgrade, SemVer, and inert-fixture versions describe their own
   scenarios. Do not globally replace version strings across tests.
 - Plugin manifests and code-bound QML `implementationVersion` literals remain

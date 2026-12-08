@@ -196,7 +196,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
                 json.dumps(marker) + "\n", encoding="utf-8"
             )
 
-    def materialize_beta141_payload_drift(
+    def materialize_predecessor_payload_drift(
         self, revision: str
     ) -> tuple[dict[str, object], Path]:
         if self.paths.plugin_dir.exists():
@@ -205,14 +205,14 @@ class LifecycleAdmissionTests(unittest.TestCase):
         state_path.unlink(missing_ok=True)
 
         identity = next(
-            item for item in self.identities if item["id"] == "public-beta.14.1"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
-        beta141_revision = "7a6c853b1947d303bad9a5b640c224c01b669106"
-        beta141_digest = (
-            "0350a8f66d81dc640b6d268ace149620ae78c40aea13ad2cd507ad6de93d8de3"
+        predecessor_revision = "ecaa9ae2d8f58f0fe3e23eac93e432d334b2ff86"
+        predecessor_digest = (
+            "f59f9e7e36ca19a9311ba8a44a0dc0640c40774e4362a3d6a444b496d117bc9d"
         )
-        self.assertIn(beta141_revision, identity["sourceRevisions"])
-        self.assertEqual(identity["payloadDigest"], beta141_digest)
+        self.assertIn(predecessor_revision, identity["sourceRevisions"])
+        self.assertEqual(identity["payloadDigest"], predecessor_digest)
 
         state = self.state_for(identity, revision)
         for plugin_id in state["plugins"]:
@@ -236,7 +236,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
             for plugin_id in state["plugins"]
         }
         actual_suite_digest = suite_payload_digest(actual_plugin_digests)
-        self.assertNotEqual(actual_suite_digest, beta141_digest)
+        self.assertNotEqual(actual_suite_digest, predecessor_digest)
         state["pluginDigests"] = actual_plugin_digests
         state["payloadDigest"] = actual_suite_digest
         self.write_state(state)
@@ -330,18 +330,6 @@ class LifecycleAdmissionTests(unittest.TestCase):
 
     def test_exact_public_release_and_step5_states_are_admitted(self) -> None:
         for identity_id in (
-            "public-beta.11",
-            "step-5-tip",
-            "public-beta.12",
-            "public-beta.13",
-            "source-beta.14",
-            "public-beta.14.1",
-            "public-beta.15",
-            "public-beta.15.1",
-            "public-beta.15.2",
-            "public-beta.15.3",
-            "public-beta.15.4",
-            "public-beta.16",
             "public-0.2.0",
             "public-0.2.1",
             "source-0.2.1",
@@ -365,21 +353,6 @@ class LifecycleAdmissionTests(unittest.TestCase):
                         classify_install_state(state, self.suite, self.identities),
                         identity_id,
                     )
-        migrated = self.state_for(
-            next(item for item in self.identities if item["id"] == "step-5-tip")
-        )
-        migrated["migratedFrom"] = {
-            "suiteId": "hancore.qsrise",
-            "suiteVersion": "0.1.0",
-            "sourceRevision": "legacy",
-            "payloadDigest": "a" * 64,
-            "migratedEpoch": 1,
-        }
-        self.assertEqual(
-            classify_install_state(migrated, self.suite, self.identities),
-            "step-5-tip",
-        )
-
     def test_exact_8c_predecessor_is_admitted_for_repair_preflight(self) -> None:
         identity_id = "source-0.2.5-8c4364c"
         identity = next(
@@ -1225,6 +1198,14 @@ class LifecycleAdmissionTests(unittest.TestCase):
             suite_version="1.0.1",
         )
 
+    def test_exact_ecaa9ae_installed_predecessor_is_admitted(self) -> None:
+        self.assert_source_predecessor_admitted(
+            "source-1.0.1-ecaa9ae",
+            "ecaa9ae2d8f58f0fe3e23eac93e432d334b2ff86",
+            "f59f9e7e36ca19a9311ba8a44a0dc0640c40774e4362a3d6a444b496d117bc9d",
+            suite_version="1.0.1",
+        )
+
     def test_exact_3ff6d0d_source_predecessor_is_admitted(self) -> None:
         self.assert_source_predecessor_admitted(
             "source-0.0.1-3ff6d0d",
@@ -1347,72 +1328,6 @@ class LifecycleAdmissionTests(unittest.TestCase):
         with self.assertRaises(UnsupportedInstallIdentity):
             preflight_lifecycle_state(self.paths, self.suite)
 
-    def test_published_beta15_checkout_revisions_keep_exact_identity(self) -> None:
-        published = {
-            "public-beta.15": (
-                "4e91c26ebf4da07476d4be6176f29d7662fed9c1",
-                "91b2cd0f886c15962a2627aea3269f4c09cae828",
-                "7c0499289c48b9f4b3dfd28687a23824e752f15d",
-                "package:0.1.1-beta.15",
-            ),
-            "public-beta.15.1": (
-                "36e4b9f0de428c17248d40592461a9e3f3f750f8",
-                "533110d7abda296b56369f304a618f9313e1f12f",
-                "package:0.1.1-beta.15.1",
-            ),
-            "public-beta.15.2": (
-                "c45af77c8333b691ac36522247b6e5b5481a3666",
-                "aaf7611d66ed5f99078fc5419bc3ba4db6164bed",
-                "package:0.1.1-beta.15.2",
-            ),
-            "public-beta.15.3": (
-                "5b1d21f0cea73bb9e7997278a828b3ef295e6c94",
-                "db579163a4b1004a7cc09ee565cac616db9ff627",
-                "package:0.1.1-beta.15.3",
-            ),
-            "public-beta.15.4": (
-                "6594b989c9f5edfe557669b0413a9bd3e50f8e81",
-                "67d87c5d7f61fca4b05e79a089238805e0e0737f",
-                "81f6bcd28cf0e0b5c435761150b2b73083f1e4fa",
-                "package:0.1.1-beta.15.4",
-            ),
-            "public-beta.16": (
-                "4840482ec0e06a2ebd478120833d4fae1f30889e",
-                "05548c8d9ffdf0d37962d6e423e2a0dc21b8cd91",
-                "package:0.1.1-beta.16",
-            ),
-            "public-0.2.0": (
-                "795eae8608e0cff691880e26f159bbc3dc779a8f",
-                "fe7da3042582b9ab0deea4540db16f6b856a4a51",
-                "5c14ced12cc3c64c4be23dd8082a9ab467b7ee4c",
-                "package:0.2.0",
-            ),
-        }
-        for identity_id, revisions in published.items():
-            identity = next(
-                item for item in self.identities if item["id"] == identity_id
-            )
-            self.assertEqual(identity["sourceRevisions"], list(revisions))
-            for revision in revisions:
-                with self.subTest(identity=identity_id, revision=revision):
-                    state = self.state_for(identity, revision)
-                    self.assertEqual(
-                        classify_install_state(state, self.suite, self.identities),
-                        identity_id,
-                    )
-                    wrong_revision = dict(state, sourceRevision="0" * 40)
-                    with self.assertRaises(AdmissionError):
-                        classify_install_state(
-                            wrong_revision, self.suite, self.identities
-                        )
-                    wrong_digest = dict(state, payloadDigest="0" * 64)
-                    with self.assertRaisesRegex(
-                        AdmissionError, "revision/digest identity"
-                    ):
-                        classify_install_state(
-                            wrong_digest, self.suite, self.identities
-                        )
-
     def test_predecessor_contract_parser_is_exact_and_bounded(self) -> None:
         contract = json.loads(
             (REPO_ROOT / "contracts/lifecycle-predecessors-v1.json").read_text(
@@ -1468,7 +1383,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
 
     def test_unknown_install_or_activation_fields_fail_closed(self) -> None:
         identity = next(
-            item for item in self.identities if item["id"] == "step-5-tip"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         for mutation in ("top-level", "activation-mode", "activation-field"):
             with self.subTest(mutation=mutation):
@@ -1481,39 +1396,6 @@ class LifecycleAdmissionTests(unittest.TestCase):
                     state["activation"]["futureWriter"] = True  # type: ignore[index]
                 with self.assertRaisesRegex(AdmissionError, "unknown|Step-6"):
                     classify_install_state(state, self.suite, self.identities)
-
-    def test_beta14_source_revision_cannot_authorize_beta141_payload(self) -> None:
-        source_beta14 = next(
-            item for item in self.identities if item["id"] == "source-beta.14"
-        )
-        beta141 = next(
-            item for item in self.identities if item["id"] == "public-beta.14.1"
-        )
-        old_revision = "11c9f63147ffea3265bdff442bb556f23700d209"
-        self.assertEqual(source_beta14["sourceRevisions"][0], old_revision)
-        self.assertEqual(
-            beta141["payloadDigest"],
-            "0350a8f66d81dc640b6d268ace149620ae78c40aea13ad2cd507ad6de93d8de3",
-        )
-
-        self.assertEqual(
-            classify_install_state(
-                self.state_for(source_beta14, old_revision),
-                self.suite,
-                self.identities,
-            ),
-            "source-beta.14",
-        )
-        self.assertEqual(
-            classify_install_state(
-                self.state_for(beta141), self.suite, self.identities
-            ),
-            "public-beta.14.1",
-        )
-
-        mixed = self.state_for(beta141, old_revision)
-        with self.assertRaisesRegex(AdmissionError, "revision/digest identity"):
-            classify_install_state(mixed, self.suite, self.identities)
 
     def test_verified_8f70f57_source_predecessor_is_admitted(self) -> None:
         identity_id = "source-1.0.0-8f70f57"
@@ -1728,11 +1610,11 @@ class LifecycleAdmissionTests(unittest.TestCase):
         with self.assertRaisesRegex(AdmissionError, "revision/digest identity"):
             classify_install_state(drifted, self.suite, self.identities)
 
-    def test_update_rejects_beta141_same_revision_honest_payload_drift(self) -> None:
-        beta141_revision = "7a6c853b1947d303bad9a5b640c224c01b669106"
+    def test_update_rejects_predecessor_same_revision_honest_payload_drift(self) -> None:
+        beta141_revision = "ecaa9ae2d8f58f0fe3e23eac93e432d334b2ff86"
         for revision in (beta141_revision, f"{beta141_revision}-dirty"):
             with self.subTest(revision=revision):
-                state, changed_payload = self.materialize_beta141_payload_drift(
+                state, changed_payload = self.materialize_predecessor_payload_drift(
                     revision
                 )
                 state_before = (self.paths.state_dir / "install.json").read_bytes()
@@ -1760,11 +1642,11 @@ class LifecycleAdmissionTests(unittest.TestCase):
                 )
                 self.assertEqual(changed_payload.read_bytes(), payload_before)
 
-    def test_repair_rejects_beta141_same_revision_honest_payload_drift(self) -> None:
-        beta141_revision = "7a6c853b1947d303bad9a5b640c224c01b669106"
+    def test_repair_rejects_predecessor_same_revision_honest_payload_drift(self) -> None:
+        beta141_revision = "ecaa9ae2d8f58f0fe3e23eac93e432d334b2ff86"
         for revision in (beta141_revision, f"{beta141_revision}-dirty"):
             with self.subTest(revision=revision):
-                state, changed_payload = self.materialize_beta141_payload_drift(
+                state, changed_payload = self.materialize_predecessor_payload_drift(
                     revision
                 )
                 state_before = (self.paths.state_dir / "install.json").read_bytes()
@@ -1794,7 +1676,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
 
     def test_shared_version_with_wrong_revision_or_digest_is_rejected(self) -> None:
         identity = next(
-            item for item in self.identities if item["id"] == "step-5-tip"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         for mutation in ("revision", "digest"):
             with self.subTest(mutation=mutation):
@@ -1815,7 +1697,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
             item for item in self.identities if item["id"] == "current-release"
         )
         state = self.state_for(identity)
-        state["suiteVersion"] = "0.1.1-beta.12"
+        state["suiteVersion"] = "1.0.0"
         state["sourceRevision"] = "a" * 40
         state["payloadRoot"] = "/home/reporter/private/shinigami"
         state["sourceRoot"] = "/home/reporter/private/shinigami"
@@ -1925,7 +1807,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
 
     def test_status_keeps_all_one_byte_identity_deviations_nonzero(self) -> None:
         identity = next(
-            item for item in self.identities if item["id"] == "public-beta.13"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         base = self.state_for(identity)
         revision = str(base["sourceRevision"])
@@ -2013,26 +1895,26 @@ class LifecycleAdmissionTests(unittest.TestCase):
                 (self.paths.state_dir / "install.json").unlink()
 
     def test_public_identity_origin_aliases_and_mixed_states_fail_closed(self) -> None:
-        beta12 = next(
-            item for item in self.identities if item["id"] == "public-beta.12"
+        stable = next(
+            item for item in self.identities if item["id"] == "public-1.0.0"
         )
         beta13 = next(
-            item for item in self.identities if item["id"] == "public-beta.13"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         cases: dict[str, dict[str, object]] = {}
 
-        beta12_package = self.state_for(beta12)
-        beta12_package.update({
+        stable_package = self.state_for(stable)
+        stable_package.update({
             "installOrigin": "package",
             "payloadRoot": "/usr/share/shinigami-shell",
-            "sourceRevision": "package:0.1.1-beta.12",
+            "sourceRevision": "package:1.0.0",
             "packageName": "shinigami-shell",
-            "packageVersion": "0.1.1-beta.12",
+            "packageVersion": "1.0.0",
         })
-        beta12_package.pop("sourceRoot")
-        cases["beta12-package-alias"] = beta12_package
+        stable_package.pop("sourceRoot")
+        cases["stable-package-alias"] = stable_package
 
-        package_as_source = self.state_for(beta13, "package:0.1.1-beta.13")
+        package_as_source = self.state_for(beta13, "package:1.0.1")
         package_as_source["installOrigin"] = "checkout"
         package_as_source["payloadRoot"] = str(REPO_ROOT)
         package_as_source["sourceRoot"] = str(REPO_ROOT)
@@ -2041,18 +1923,18 @@ class LifecycleAdmissionTests(unittest.TestCase):
         cases["package-revision-as-source"] = package_as_source
 
         source_as_package = self.state_for(
-            beta13, "2760cdb8272255790d5e4613fed8a48cb63c3555"
+            beta13, "ecaa9ae2d8f58f0fe3e23eac93e432d334b2ff86"
         )
         source_as_package["installOrigin"] = "package"
         source_as_package["payloadRoot"] = "/usr/share/shinigami-shell"
         source_as_package["packageName"] = "shinigami-shell"
-        source_as_package["packageVersion"] = "0.1.1-beta.13"
+        source_as_package["packageVersion"] = "1.0.1"
         source_as_package.pop("sourceRoot")
         cases["source-revision-as-package"] = source_as_package
 
         mixed = self.state_for(beta13)
-        mixed["sourceRevision"] = beta12["sourceRevisions"][0]
-        cases["beta12-revision-beta13-payload"] = mixed
+        mixed["sourceRevision"] = stable["sourceRevisions"][0]
+        cases["stable-revision-source-payload"] = mixed
 
         dirty = self.state_for(beta13)
         dirty["sourceRevision"] = str(dirty["sourceRevision"]) + "-dirty"
@@ -2088,25 +1970,25 @@ class LifecycleAdmissionTests(unittest.TestCase):
         )
         identities = supported_install_identities(dirty_suite)
         self.assertNotIn("current-release", {item["id"] for item in identities})
-        beta12 = next(item for item in identities if item["id"] == "public-beta.12")
+        stable = next(item for item in identities if item["id"] == "public-1.0.0")
         self.assertEqual(
-            classify_install_state(self.state_for(beta12), dirty_suite, identities),
-            "public-beta.12",
+            classify_install_state(self.state_for(stable), dirty_suite, identities),
+            "public-1.0.0",
         )
 
         package_suite = copy.copy(self.suite)
         package_suite.revision = Mock(  # type: ignore[method-assign]
-            return_value="package:0.1.1-beta.13"
+            return_value="package:1.0.1"
         )
         package_identities = supported_install_identities(package_suite)
         self.assertNotIn(
             "current-release", {item["id"] for item in package_identities}
         )
-        public_beta13 = next(
-            item for item in package_identities if item["id"] == "public-beta.13"
+        public_stable = next(
+            item for item in package_identities if item["id"] == "public-1.0.1"
         )
         self.assertNotEqual(
-            public_beta13["payloadDigest"],
+            public_stable["payloadDigest"],
             suite_payload_digest({
                 plugin_id: spec.payload_digest()
                 for plugin_id, spec in package_suite.plugins.items()
@@ -2138,7 +2020,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
 
     def test_step6_activation_is_rejected_before_any_recovery(self) -> None:
         identity = next(
-            item for item in self.identities if item["id"] == "step-5-tip"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         state = self.state_for(identity)
         state["activation"]["powerRegistration"] = {
@@ -2851,7 +2733,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
         journal = self.journal(token, phase="committed")
         journal["archivePrevious"] = True
         identity = next(
-            item for item in self.identities if item["id"] == "step-5-tip"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         desired = self.state_for(identity)
         desired["sourceRevision"] = "0788cce400999e40737c9c61c96b3909df0eca88"
@@ -2930,7 +2812,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
 
     def test_live_marker_must_match_every_admitted_state_identity(self) -> None:
         identity = next(
-            item for item in self.identities if item["id"] == "step-5-tip"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         state = self.state_for(identity)
         self.write_state(state)
@@ -2956,7 +2838,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
 
     def test_nonfinite_numbers_and_boolean_schema_versions_are_rejected(self) -> None:
         identity = next(
-            item for item in self.identities if item["id"] == "step-5-tip"
+            item for item in self.identities if item["id"] == "source-1.0.1-ecaa9ae"
         )
         for location in ("state", "menu"):
             with self.subTest(location=location):

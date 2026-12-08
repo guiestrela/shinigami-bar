@@ -113,185 +113,6 @@ class PackageReleaseTests(unittest.TestCase):
         )
         states = {item["id"]: item for item in contract["states"]}
         expected = {
-            "public-beta.11": {
-                "suiteVersion": "0.1.1-beta.11",
-                "sourceRevisions": [
-                    "adbb11068e9c77561ff0c3d1b8fca5212653ae3c",
-                    "package:0.1.1-beta.11",
-                ],
-                "settingsStorageVersion": 0,
-                "payloadDigest": "27f092d27e772bb33ccddc79de28079759c3f666f293c346e6a974039529c032",
-            },
-            "step-5-tip": {
-                "suiteVersion": "0.1.1-beta.11",
-                "sourceRevisions": [
-                    "5154c020a44d71139a6614a183ec91021b9772c1"
-                ],
-                "settingsStorageVersion": 0,
-                "payloadDigest": "418544f59ac78c6dce84badf99c19931c586c2b441eb484a44b57556c8295226",
-            },
-            "public-beta.12": {
-                "suiteVersion": "0.1.1-beta.12",
-                "sourceRevisions": [
-                    "3c6d0696f98f2953b2d7b434e3c0728bd6f86369"
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "3c5c59b359b2ef6afad7e8c898682e20b38c940ab7479bb04ca164d13cabbc6f",
-            },
-            "public-beta.13": {
-                "suiteVersion": "0.1.1-beta.13",
-                "sourceRevisions": [
-                    "2760cdb8272255790d5e4613fed8a48cb63c3555",
-                    "3cb7f6d26df47b0e2d697575e4b42ba48e405c1d",
-                    "package:0.1.1-beta.13",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "84f25408c8068c839884415a0a48c85922f54e22c782a6b19791e07903278c69",
-            },
-            "source-beta.14": {
-                "suiteVersion": "0.1.1-beta.14",
-                "sourceRevisions": [
-                    "11c9f63147ffea3265bdff442bb556f23700d209",
-                    "36ceb7ddcd58eb3a7d78485db3f0be53840e12e6",
-                    "513b7ec4d05e9633070e10f7b42ea2335ee448e8",
-                    "32a0044656d7c4910f3e424fdca7e5597c112066",
-                    "87eb87d508e9f0dd5d6c46ce076fac1b05e1507e",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "70a76ad6ba877381a2663c1ac76b6eaf7883bb724dfa0d2c017e113ec1946577",
-            },
-            "public-beta.14.1": {
-                "suiteVersion": "0.1.1-beta.14.1",
-                "sourceRevisions": [
-                    "7a6c853b1947d303bad9a5b640c224c01b669106",
-                    "b9bf65993bc04c1d49dc98a78b60d5594478a7bd",
-                    "package:0.1.1-beta.14.1",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "0350a8f66d81dc640b6d268ace149620ae78c40aea13ad2cd507ad6de93d8de3",
-            },
-            "public-beta.15": {
-                "suiteVersion": "0.1.1-beta.15",
-                "sourceRevisions": [
-                    "4e91c26ebf4da07476d4be6176f29d7662fed9c1",
-                    "91b2cd0f886c15962a2627aea3269f4c09cae828",
-                    "7c0499289c48b9f4b3dfd28687a23824e752f15d",
-                    "package:0.1.1-beta.15",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "7eeb2a88e0920d2fe647f4ef88b8a00ad54a205c3b627234b402d50b4709b11d",
-            },
-            "public-beta.15.1": {
-                "suiteVersion": "0.1.1-beta.15.1",
-                "sourceRevisions": [
-                    "36e4b9f0de428c17248d40592461a9e3f3f750f8",
-                    "533110d7abda296b56369f304a618f9313e1f12f",
-                    "package:0.1.1-beta.15.1",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "31a2e133191264e2e63919eed7f43c5393ac5c5aadda23ea9199afd211f53274",
-            },
-            "public-beta.15.2": {
-                "suiteVersion": "0.1.1-beta.15.2",
-                "sourceRevisions": [
-                    "c45af77c8333b691ac36522247b6e5b5481a3666",
-                    "aaf7611d66ed5f99078fc5419bc3ba4db6164bed",
-                    "package:0.1.1-beta.15.2",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "5401b03f80a876f636d2635478cbe5af3da75c49022a614823a5c6586a3170d0",
-            },
-            "public-beta.15.3": {
-                "suiteVersion": "0.1.1-beta.15.3",
-                "sourceRevisions": [
-                    "5b1d21f0cea73bb9e7997278a828b3ef295e6c94",
-                    "db579163a4b1004a7cc09ee565cac616db9ff627",
-                    "package:0.1.1-beta.15.3",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "60e1904b23e98317e896fdd0bbf98daf44ba504f5eb22f3a8ae86ab5ab72a342",
-            },
-            "public-beta.15.4": {
-                "suiteVersion": "0.1.1-beta.15.4",
-                "sourceRevisions": [
-                    "6594b989c9f5edfe557669b0413a9bd3e50f8e81",
-                    "67d87c5d7f61fca4b05e79a089238805e0e0737f",
-                    "81f6bcd28cf0e0b5c435761150b2b73083f1e4fa",
-                    "package:0.1.1-beta.15.4",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "5686a127809125ea0b715f41fd4cf9d9bc6817b372ce8b0370dcb42337a616fa",
-            },
-            "public-beta.16": {
-                "suiteVersion": "0.1.1-beta.16",
-                "sourceRevisions": [
-                    "4840482ec0e06a2ebd478120833d4fae1f30889e",
-                    "05548c8d9ffdf0d37962d6e423e2a0dc21b8cd91",
-                    "package:0.1.1-beta.16",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "f08b4ec613f248fda62d7dec9865ea46a846fa2e91b2723a186adc0ab0bffc41",
-            },
-            "public-beta.16.1": {
-                "suiteVersion": "0.1.1-beta.16.1",
-                "sourceRevisions": [
-                    "3b35049af69aba57784376e916f50146d61eb411",
-                    "65c8d8bf72a674a35c5bb8ae85d0fff21b4e5cb6",
-                    "package:0.1.1-beta.16.1",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "46f72fd02b00dbe34326dbbdf6e95556e7e35641a4d597c5281bc2beed94a974",
-            },
-            "public-beta.16.2": {
-                "suiteVersion": "0.1.1-beta.16.2",
-                "sourceRevisions": [
-                    "bd1224ba92fbf279666abe362ff5cf7a165da096",
-                    "e07853b54f018ab694572c7502297e0f17752220",
-                    "package:0.1.1-beta.16.2",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "79c61d5e048c669c9eb27ebaad21987327892089daea501d0cf4185150a26f9e",
-            },
-            "public-beta.16.3": {
-                "suiteVersion": "0.1.1-beta.16.3",
-                "sourceRevisions": [
-                    "1a13d6be7d5b4bc9aa03590b77b6531aefcad497",
-                    "494fa69b9e348fa595eb4d55d2e11b4aa2fd4470",
-                    "package:0.1.1-beta.16.3",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "9d8cca435b465c52b0ff21d7a6780f90251a805dc1d1e72b78473ca2a8338a88",
-            },
-            "public-beta.16.4": {
-                "suiteVersion": "0.1.1-beta.16.4",
-                "sourceRevisions": [
-                    "64b9369559b0de2ffdc1faf1c563326c8173035c",
-                    "aec6c0a3266d71f6a5f9cfa17562d8bec0ce9b17",
-                    "package:0.1.1-beta.16.4",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "bc60b476803f72d5604e592647db7f50c1f00723b986ae87e7730cba79779d34",
-            },
-            "public-beta.16.5": {
-                "suiteVersion": "0.1.1-beta.16.5",
-                "sourceRevisions": [
-                    "8b34d030a303aa35d6033923c8f3c38c4c25b29b",
-                    "1d7a00b2742fb4d479774a4f722c6c2ef96d0601",
-                    "package:0.1.1-beta.16.5",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "a090b82858c554f02d44030755f779b2827ae51e55bca750b7163d5b330472dd",
-            },
-            "public-beta.16.5.1": {
-                "suiteVersion": "0.1.1-beta.16.5.1",
-                "sourceRevisions": [
-                    "20108270fb408cf562e0117de19e56978ca529a8",
-                    "a5302f11398b785c24d783d07ee22f657b2d9970",
-                    "package:0.1.1-beta.16.5.1",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "a4a0b43a04603a9b40354df1498e74b4b42e55158c1d3f9d68c9460db30802cf",
-            },
             "public-0.2.0": {
                 "suiteVersion": "0.2.0",
                 "sourceRevisions": [
@@ -640,6 +461,12 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "84d6499023df94b9824c66055319243e48d0d06c2636561188ba6ddb8641442a",
             },
+            "source-1.0.1-ecaa9ae": {
+                "suiteVersion": "1.0.1",
+                "sourceRevisions": ["ecaa9ae2d8f58f0fe3e23eac93e432d334b2ff86"],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "f59f9e7e36ca19a9311ba8a44a0dc0640c40774e4362a3d6a444b496d117bc9d",
+            },
             "public-1.0.0": {
                 "suiteVersion": "1.0.0",
                 "sourceRevisions": [
@@ -745,6 +572,7 @@ class PackageReleaseTests(unittest.TestCase):
                         "source-1.0.1-be07e8e", "source-1.0.1-891f1f9",
                         "source-1.0.1-7d9786a",
                         "source-1.0.1-2173d56",
+                        "source-1.0.1-ecaa9ae",
                         "source-1.0.0-6215b14", "source-1.0.0-8f70f57",
                         "source-1.0.0-e1fa990", "source-1.0.0-17cb0fb",
                         "source-1.0.0-dcb8639", "source-1.0.0-e49711a",
@@ -803,10 +631,8 @@ class PackageReleaseTests(unittest.TestCase):
         self.assertNotEqual(
             states["public-0.0.1"]["pluginDigests"], current_digests
         )
-        self.assertNotIn(
-            "package:0.1.1-beta.12",
-            states["public-beta.12"]["sourceRevisions"],
-        )
+        self.assertFalse(any(identity.startswith(("public-beta.", "source-beta."))
+                             or identity == "step-5-tip" for identity in states))
 
         aur_check = (ROOT / "scripts/check-aur-package").read_text(
             encoding="utf-8"

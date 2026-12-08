@@ -273,16 +273,18 @@ Beta.16.3 was published on 2026-10-10 as a GitHub prerelease from
 predecessor for Beta.16.4; [`release-predecessor.json`](../tests/fixtures/release-predecessor.json)
 recorded Beta.16.4 during Beta.16.5 preparation and Beta.16.5 for the hotfix.
 The current 0.2.5 selection is recorded above.
-That exact tag checkout and the source-installation integration merge
-`494fa69b9e348fa595eb4d55d2e11b4aa2fd4470` (PR #77) are admitted by
+At the time of this historical snapshot, that exact tag checkout and the
+source-installation integration merge
+`494fa69b9e348fa595eb4d55d2e11b4aa2fd4470` (PR #77) were admitted by
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json),
 with the unchanged Beta.16.3 payload digest
 `9d8cca435b465c52b0ff21d7a6780f90251a805dc1d1e72b78473ca2a8338a88`.
 All 24 archived plugin digests match the published pins. The integration merge
 changes documentation and its regression, not plugin payloads; its complete Git
-tree is not identical to the release tag. Older exact identities remain admitted;
-a version string alone never authorizes recovery or replacement. Installation
-remains source-based; OPR packaging is planned, not AUR publication.
+tree is not identical to the release tag. Historical beta identities have since
+been removed from install admission; a version string alone never authorizes
+recovery or replacement. Installation remains source-based; OPR packaging is
+planned, not AUR publication.
 
 ## Historical Beta.16.4 evidence and outstanding gates at that snapshot
 
