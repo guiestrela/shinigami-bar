@@ -912,29 +912,80 @@ Panel {
 
   property string settingsError: ""
 
+  function configuredEntry(config, id) {
+    if (!config || typeof config !== "object") return null
+    var barConfig = config.bar && typeof config.bar === "object" ? config.bar : config
+    var layout = barConfig.layout
+    var sections = ["left", "center", "right"]
+    if (!layout || typeof layout !== "object") return null
+    for (var s = 0; s < sections.length; s++) {
+      var entries = layout[sections[s]]
+      if (!Array.isArray(entries)) continue
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i] && String(entries[i].id || "") === id) return entries[i]
+      }
+    }
+    return null
+  }
+
+  function copyEntry(source) {
+    var copy = ({})
+    if (source && typeof source === "object") {
+      for (var key in source) copy[key] = source[key]
+    }
+    return copy
+  }
+
+  function sameValue(left, right) {
+    if (left === right) return true
+    if (left === null || right === null || typeof left !== "object"
+        || typeof right !== "object") return false
+    if (Array.isArray(left) !== Array.isArray(right)) return false
+    var leftKeys = Object.keys(left).sort()
+    var rightKeys = Object.keys(right).sort()
+    if (leftKeys.length !== rightKeys.length) return false
+    for (var i = 0; i < leftKeys.length; i++) {
+      if (leftKeys[i] !== rightKeys[i]
+          || !sameValue(left[leftKeys[i]], right[rightKeys[i]])) return false
+    }
+    return true
+  }
+
   function persist(key, value) {
     var api = root.bar ? root.bar.shell : null
     if (!api || typeof api.updateEntryInline !== "function") {
       root.settingsError = "Cannot save settings: the Omarchy plugin API is unavailable."
       return false
     }
-    var entry = ({})
-    for (var name in root.settings) entry[name] = root.settings[name]
+    // Start from the host's current public entry rather than the panel's
+    // potentially stale settings snapshot. updateEntryInline replaces the
+    // whole entry, so stale fields here could silently undo another edit.
+    var currentEntry = configuredEntry(api.barConfig, root.moduleName)
+    if (!currentEntry) {
+      root.settingsError = "Cannot save settings: this widget is missing from the active Omarchy bar."
+      return false
+    }
+    var entry = copyEntry(currentEntry)
     entry.id = root.moduleName
     if (key && typeof key === "object") {
       for (var update in key) entry[update] = key[update]
     } else {
       entry[key] = value
     }
-    // The host returns false for an unchanged entry, not just a rejected write.
-    if (JSON.stringify(entry) === JSON.stringify(root.settings)) {
+    if (sameValue(entry, currentEntry)) {
       root.settingsError = ""
       return true
     }
     try {
       if (!api.updateEntryInline(root.moduleName, entry)) {
-        root.settingsError = "Omarchy rejected the wallpaper settings."
-        return false
+        // Omarchy returns false both when it cannot find an entry and when a
+        // concurrent update already produced the requested value. Read back
+        // its public config before presenting this as a failed save.
+        var savedEntry = configuredEntry(api.barConfig, root.moduleName)
+        if (!savedEntry || !sameValue(savedEntry, entry)) {
+          root.settingsError = "Omarchy did not save the wallpaper settings. The active bar configuration was left unchanged."
+          return false
+        }
       }
     } catch (error) {
       root.settingsError = "Could not save wallpaper settings."
