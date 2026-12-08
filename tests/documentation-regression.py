@@ -103,13 +103,19 @@ def verify_source_install_commands(commands: list[str]) -> None:
             encoding="utf-8",
         )
         sudo_stub.chmod(0o755)
-        suite_stub = root / "scripts/shinigami-suite"
-        suite_stub.parent.mkdir()
-        suite_stub.write_text(
+        suite_stub_content = (
             '#!/usr/bin/env bash\nprintf "suite:%s\\n" "$*" >> "$SHINIGAMI_DOC_LOG"\n',
+        )
+        git_stub = bin_dir / "git"
+        git_stub.write_text(
+            '#!/usr/bin/env bash\nprintf "git:%s\\n" "$*" >> "$SHINIGAMI_DOC_LOG"\n'
+            'mkdir -p shinigami-bar/scripts\n'
+            'cat > shinigami-bar/scripts/shinigami-suite <<\'EOF\'\n'
+            + suite_stub_content[0]
+            + 'EOF\nchmod +x shinigami-bar/scripts/shinigami-suite\n',
             encoding="utf-8",
         )
-        suite_stub.chmod(0o755)
+        git_stub.chmod(0o755)
         environment = {
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "SHINIGAMI_DOC_LOG": str(log_path),
@@ -130,11 +136,12 @@ def verify_source_install_commands(commands: list[str]) -> None:
             )
         calls = log_path.read_text(encoding="utf-8").splitlines()
         if calls != [
-            "sudo:" + commands[0].removeprefix("sudo "),
+            "git:clone https://github.com/guiestrela/shinigami-bar.git",
+            "sudo:" + commands[1].removeprefix("sudo "),
             "suite:install --dry-run",
             "suite:install",
         ]:
-            fail("README source install must install dependencies, preview, then confirm installation")
+            fail("README source install must clone, install dependencies, preview, then confirm installation")
 
 
 def main() -> None:
@@ -359,11 +366,14 @@ def main() -> None:
             block.strip()
             for block in bash_pattern.findall(source.split("\n### ", 1)[0])
         ]
-        if len(commands) != 3 or commands[1:] != [
+        if len(commands) != 4 or commands[0].splitlines() != [
+            "git clone https://github.com/guiestrela/shinigami-bar.git",
+            "cd shinigami-bar",
+        ] or commands[2:] != [
             "./scripts/shinigami-suite install --dry-run",
             "./scripts/shinigami-suite install",
         ]:
-            fail("source installation must show dependencies, dry run, and interactive install")
+            fail("source installation must show Git clone, dependencies, dry run, and interactive install")
         source_commands.append(commands)
     if source_commands[0] != source_commands[1]:
         fail("README and install guide source commands have drifted")
@@ -382,7 +392,7 @@ def main() -> None:
     packages = json.loads(
         (REPO_ROOT / "contracts/package-runtime-v1.json").read_text(encoding="utf-8")
     )["requiredPackages"]
-    dependency_command = source_commands[0][0].split()
+    dependency_command = source_commands[0][1].split()
     # These packages are part of Omarchy 4.6's official ISO package manifest,
     # so the source-install command only needs to install the remaining runtime
     # dependencies on the supported Omarchy desktop.

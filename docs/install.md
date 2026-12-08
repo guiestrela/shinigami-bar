@@ -40,11 +40,15 @@ route.
 
 ## Install from source
 
-To install directly from Git, clone with
-`git clone https://github.com/guiestrela/shinigami-bar.git`, then enter it with
-`cd shinigami-bar`. Run lifecycle commands from that checkout root and keep its
-Git metadata intact. Source install is the supported route while the package
-remains unpublished.
+To install directly from Git, run:
+
+```bash
+git clone https://github.com/guiestrela/shinigami-bar.git
+cd shinigami-bar
+```
+
+Run lifecycle commands from that checkout root and keep its Git metadata intact.
+Source install is the supported route while the package remains unpublished.
 
 **Recovery caution:** `--dry-run` skips the requested operation's writes, not
 startup recovery. An eligible unfinished transaction can still be recovered

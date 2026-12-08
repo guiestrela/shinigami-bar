@@ -72,10 +72,14 @@ local package scaffold; `shinigami-shell` is not yet published in the Omarchy
 package repository, so `omarchy pkg add shinigami-shell` is not a valid install
 command yet.
 
-To install directly from Git, first run
-`git clone https://github.com/guiestrela/shinigami-bar.git` and
-`cd shinigami-bar`. Then run the commands below from that directory; keep the
-Git metadata intact.
+To install directly from Git, run:
+
+```bash
+git clone https://github.com/guiestrela/shinigami-bar.git
+cd shinigami-bar
+```
+
+Then run the commands below from that directory; keep the Git metadata intact.
 
 Run lifecycle commands from a terminal in an unlocked Omarchy desktop session.
 Plain SSH cannot reach the compositor for the shell restart. Use a clean
