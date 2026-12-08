@@ -160,8 +160,8 @@ rg -q 'onClicked: panel\.refreshDisplayState\(\)' "$panel" \
   || fail "display refresh button bypasses the tested action path"
 rg -Fq 'contentWidth: fittedContentWidth(Commons.Style.space(380))' "$panel" \
   || fail "display panel drifted from the documented 380 px width"
-rg -Fq 'displayContent && displayContent.expandedSelectCount > 0' "$panel" \
-  || fail "display panel does not grow for an expanded Rise select"
+rg -Fq 'Commons.Style.space(720)' "$panel" \
+  || fail "display panel is not height-capped while a Rise select is expanded"
 rg -Fq 'function ensureControlVisible(control)' "$panel" \
   || fail "display panel cannot scroll an expanded Rise select into view"
 rg -Fq 'onExpandedChanged: {' "$content" \

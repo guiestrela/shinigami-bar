@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import qs.Commons as Commons
 import qs.Ui as Ui
 
@@ -758,19 +759,35 @@ Item {
     property int currentIndex: 0
     signal activated(int index)
     property bool expanded: false
+    readonly property real maxOptionsHeight: Commons.Style.space(208)
     readonly property string currentText: model && currentIndex >= 0
       && currentIndex < model.length ? String(model[currentIndex]) : ""
     onExpandedChanged: {
       if (selectField.expanded) {
         content.registerExpandedSelect(selectField)
         content.ensureControlVisible(selectField)
+        Qt.callLater(function() { selectField.ensureSelectedOptionVisible() })
       } else {
         content.unregisterExpandedSelect(selectField)
       }
     }
+    onCurrentIndexChanged: if (expanded)
+      Qt.callLater(function() { selectField.ensureSelectedOptionVisible() })
+
+    function ensureSelectedOptionVisible() {
+      if (!expanded || !optionsViewport.interactive) return
+      const rowHeight = Commons.Style.space(26)
+      const top = Math.max(0, currentIndex) * rowHeight
+      const bottom = top + rowHeight
+      if (top < optionsViewport.contentY)
+        optionsViewport.contentY = top
+      else if (bottom > optionsViewport.contentY + optionsViewport.height)
+        optionsViewport.contentY = bottom - optionsViewport.height
+    }
+
     implicitWidth: Commons.Style.space(120)
     implicitHeight: closedRow.height
-      + (expanded ? optionColumn.height + Commons.Style.space(2) : 0)
+      + (expanded ? optionsViewport.height + Commons.Style.space(2) : 0)
     z: expanded ? 20 : 1
 
     Rectangle {
@@ -816,46 +833,61 @@ Item {
       }
     }
 
-    Column {
-      id: optionColumn
+    Flickable {
+      id: optionsViewport
       anchors.top: closedRow.bottom
       anchors.topMargin: Commons.Style.space(2)
       width: parent.width
+      height: selectField.expanded
+        ? Math.min(optionColumn.implicitHeight, selectField.maxOptionsHeight) : 0
+      contentWidth: width
+      contentHeight: optionColumn.implicitHeight
+      boundsBehavior: Flickable.StopAtBounds
+      flickableDirection: Flickable.VerticalFlick
+      interactive: contentHeight > height
+      clip: true
       visible: selectField.expanded
-      Repeater {
-        model: selectField.model
-        delegate: Rectangle {
-          required property var modelData
-          required property int index
-          width: parent.width
-          height: Commons.Style.space(26)
-          radius: panel.controlRadius
-          color: optionMouse.containsMouse ? panel.controlHoverFillColor
-            : panel.renderedSurfaceColor
-          border.width: panel.controlBorderWidth
-          border.color: panel.controlBorderColor
-          Text {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Commons.Style.space(8)
-            anchors.verticalCenter: parent.verticalCenter
-            text: String(modelData)
-            textFormat: Text.PlainText
-            color: panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
-          }
-          MouseArea {
-            id: optionMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-              selectField.currentIndex = index
-              selectField.expanded = false
-              selectField.activated(index)
+
+      ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+      Column {
+        id: optionColumn
+        width: optionsViewport.width
+        Repeater {
+          model: selectField.model
+          delegate: Rectangle {
+            required property var modelData
+            required property int index
+            width: parent.width
+            height: Commons.Style.space(26)
+            radius: panel.controlRadius
+            color: optionMouse.containsMouse ? panel.controlHoverFillColor
+              : panel.renderedSurfaceColor
+            border.width: panel.controlBorderWidth
+            border.color: panel.controlBorderColor
+            Text {
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.leftMargin: Commons.Style.space(8)
+              anchors.verticalCenter: parent.verticalCenter
+              text: String(modelData)
+              textFormat: Text.PlainText
+              color: panel.controlForeground
+              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+              font.pixelSize: Commons.Style.font.caption
+              elide: Text.ElideRight
+              renderType: Text.NativeRendering
+            }
+            MouseArea {
+              id: optionMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: {
+                selectField.currentIndex = index
+                selectField.expanded = false
+                selectField.activated(index)
+              }
             }
           }
         }

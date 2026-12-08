@@ -17,11 +17,10 @@ ShinigamiPanel {
   open: ownerWidget.opened && monitorService && monitorService.ready
   focusTarget: keyCatcher
   contentWidth: fittedContentWidth(Commons.Style.space(380))
-  // A Rise select expands its option list in place. Give the panel enough
-  // vertical room to show it before falling back to the internal scroller.
+  // Expanded option lists scroll inside their fields. Keep the panel's height
+  // capped independently so a display with many modes cannot grow it offscreen.
   contentHeight: fittedContentHeight(contentColumn.implicitHeight,
-    displayContent && displayContent.expandedSelectCount > 0
-      ? Commons.Style.space(980) : Commons.Style.space(720))
+    Commons.Style.space(720))
 
   function refreshDisplayState() {
     return monitorService && typeof monitorService.refresh === "function"
