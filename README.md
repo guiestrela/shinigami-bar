@@ -93,7 +93,8 @@ eligible interrupted transaction can be recovered before that preview. Use
 [state and recovery](docs/install.md#state-and-recovery).
 
 1. In an unlocked Omarchy desktop session, open a terminal at the checkout
-   root and install the dependencies.
+   root. Run the commands below in order. Review the dry-run output, then
+   confirm the interactive install prompt.
 
    Omarchy 4.6 already includes Git, Quickshell, NetworkManager, jq, the Omarchy
    power profiles daemon, JetBrains Mono Nerd Font, and wl-clipboard. Install
@@ -101,20 +102,12 @@ eligible interrupted transaction can be recovered before that preview. Use
 
    ```bash
    sudo pacman -S --needed python python-dbus iputils glib2 systemd curl upower xdg-utils libnotify ttf-material-symbols-variable noto-fonts-cjk adwaita-fonts
-   ```
-
-2. Preview the targets and check that the command succeeds.
-
-   ```bash
    ./scripts/shinigami-suite install --dry-run
-   ```
-
-3. Install as your desktop user and confirm the prompt. The installer switches
-   from the current bar to Shinigami and restarts the Omarchy shell automatically.
-
-   ```bash
    ./scripts/shinigami-suite install
    ```
+
+   The installer switches from the current bar to Shinigami and restarts the
+   Omarchy shell automatically.
 
 To install the suite without replacing the active bar, use
 `./scripts/shinigami-suite install --no-activate --keep-layout --yes`.
