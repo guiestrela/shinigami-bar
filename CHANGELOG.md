@@ -15,6 +15,8 @@
 
 - Battery reports discharging from the battery's own UPower state, including
   when a connected adapter cannot keep up with system load.
+- Keep the exact `1.0.2` source checkout eligible for a transactional update to
+  `1.0.3`.
 - Control Center Health enables **Update bar** only when an update is available.
 - Wallpaper Manager saves settings against the current public bar entry so a
   stale panel snapshot cannot overwrite newer settings.
