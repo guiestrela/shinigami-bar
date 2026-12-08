@@ -27,7 +27,7 @@ from unittest.mock import Mock, patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CURRENT_VERSION = (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
-CURRENT_ID = f"public-{CURRENT_VERSION.split('-', 1)[-1]}"
+CURRENT_ID = f"public-{CURRENT_VERSION}"
 LEGACY_PACKAGE_REVISION = "5424415d3846f8171b6490e540b814d94d2b4f0a"
 PUBLISHED_1_0_1_REVISION = "5bcdfd78769c8c12d6543b7ccf67a9fff809dda7"
 PUBLISHED_1_0_0_REVISION = "401084f5f8f19613cd4642a45be5957a35b8b54b"
@@ -1350,7 +1350,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             command_install(self.args(), published, self.paths, self.runtime), 0
         )
         self.assertEqual(
-            preflight_lifecycle_state(self.paths, published), "public-beta.15.2"
+            preflight_lifecycle_state(self.paths, published), "current-release"
         )
         (spec.source / "manifest.json").write_bytes((spec.source / "manifest.json").read_bytes() + b"\n")
         self.assertNotEqual(health_digest(spec.source), digests[-1])
