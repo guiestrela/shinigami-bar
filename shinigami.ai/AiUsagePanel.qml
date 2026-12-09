@@ -182,7 +182,9 @@ ShinigamiPanel {
 
     const invocation = cli === "opencode"
       ? cli + " mini --prompt " + shellQuote(prompt)
-      : cli + " " + shellQuote(prompt)
+      : cli === "copilot"
+        ? cli + " -i " + shellQuote(prompt)
+        : cli + " " + shellQuote(prompt)
     panel.bar.run("omarchy-launch-terminal " + invocation)
     panel.ownerWidget.close()
     return true
