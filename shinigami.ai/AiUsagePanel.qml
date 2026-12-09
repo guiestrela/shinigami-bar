@@ -162,6 +162,33 @@ ShinigamiPanel {
       ? aiService.displayPercent(providerValue, value) : Number(value)
   }
 
+  function shellQuote(value) {
+    return "'" + String(value).replace(/'/g, "'\\''") + "'"
+  }
+
+  function startCreation(kind) {
+    const cli = panel.ownerWidget
+      ? panel.ownerWidget.interactiveCliForProvider(panel.provider
+        ? panel.provider.providerId : "") : ""
+    if (!cli || !panel.bar || typeof panel.bar.run !== "function") return false
+
+    const prompts = {
+      theme: "Use the omarchy-make-theme workflow if it is available. Help me create a new Omarchy desktop theme: ask what visual style I want, then build and validate the theme in the appropriate local theme directory.",
+      plugin: "Use the omarchy-make-plugin workflow if it is available. Help me create a new Omarchy Quickshell plugin: ask what it should do, then build and validate the plugin in the appropriate local plugin directory.",
+      app: "Use the omarchy-make-app workflow if it is available. Help me create a new desktop app for Omarchy: ask what it should do, then build and validate the app in the appropriate local app directory.",
+      game: "Use the omarchy-make-game workflow if it is available. Help me create a small browser game for Omarchy: ask what kind of game I want, then build and validate it as a standalone local game."
+    }
+    const prompt = prompts[String(kind || "")]
+    if (!prompt) return false
+
+    const invocation = cli === "opencode"
+      ? cli + " mini --prompt " + shellQuote(prompt)
+      : cli + " " + shellQuote(prompt)
+    panel.bar.run("omarchy-launch-terminal " + invocation)
+    panel.ownerWidget.close()
+    return true
+  }
+
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
@@ -316,6 +343,46 @@ ShinigamiPanel {
           width: parent.width
           height: 1
           color: panel.dividerColor
+        }
+
+        Column {
+          width: parent.width
+          spacing: Commons.Style.space(6)
+
+          Text {
+            width: parent.width
+            text: "MAKE SOMETHING COOL"
+            color: panel.controlMutedHigh
+            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+            font.pixelSize: Commons.Style.font.caption
+            font.letterSpacing: 1
+            renderType: Text.NativeRendering
+          }
+
+          Grid {
+            id: creationActions
+            width: parent.width
+            columns: 2
+            columnSpacing: Commons.Style.space(6)
+            rowSpacing: Commons.Style.space(6)
+
+            Repeater {
+              model: [
+                {id: "theme", label: "Theme", icon: "palette"},
+                {id: "plugin", label: "Plugin", icon: "extension"},
+                {id: "app", label: "App", icon: "web_asset"},
+                {id: "game", label: "Game", icon: "sports_esports"}
+              ]
+
+              delegate: CreationAction {
+                required property var modelData
+                width: Math.floor((creationActions.width - creationActions.columnSpacing) / 2)
+                actionId: modelData.id
+                label: modelData.label
+                icon: modelData.icon
+              }
+            }
+          }
         }
 
         Text {
@@ -541,6 +608,50 @@ ShinigamiPanel {
       panel: panel
       visible: iconAction.tooltip !== "" && actionMouse.containsMouse
       text: iconAction.tooltip
+    }
+  }
+
+  component CreationAction: Ui.CursorSurface {
+    id: creationAction
+    required property string actionId
+    required property string label
+    required property string icon
+    implicitHeight: Commons.Style.space(40)
+    radius: panel.renderedSurfaceRadius
+    foreground: panel.controlForeground
+    accent: panel.controlAccent
+    Row {
+      anchors.fill: parent
+      anchors.leftMargin: Commons.Style.space(12)
+      anchors.rightMargin: Commons.Style.space(8)
+      spacing: Commons.Style.space(8)
+
+      Ui.OpticalGlyph {
+        anchors.verticalCenter: parent.verticalCenter
+        text: creationAction.icon
+        color: creationAction.accent
+        fontFamily: "Material Symbols Rounded"
+        fontSize: Math.round(Commons.Style.font.body)
+      }
+
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        text: creationAction.label
+        color: creationAction.foreground
+        font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+        font.pixelSize: Commons.Style.font.bodySmall
+        font.weight: Font.DemiBold
+        renderType: Text.NativeRendering
+      }
+    }
+
+    MouseArea {
+      id: creationMouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onContainsMouseChanged: creationAction.hasCursor = containsMouse
+      onClicked: panel.startCreation(creationAction.actionId)
     }
   }
 
