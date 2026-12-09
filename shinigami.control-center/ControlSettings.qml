@@ -910,7 +910,9 @@ Item {
 
             Loader {
               id: pageLoader
-              asynchronous: true
+              // Keep the current detail surface from flashing empty while a
+              // navigation change replaces its page component.
+              asynchronous: false
               width: parent.width
               height: item ? item.implicitHeight : 1
               visible: root.settingsQuery.trim() === ""
