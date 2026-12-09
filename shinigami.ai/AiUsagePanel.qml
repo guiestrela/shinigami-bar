@@ -537,12 +537,16 @@ ShinigamiPanel {
         }
 
         Rectangle {
+          visible: !(panel.provider
+            && String(panel.provider.providerId || "") === "hermes")
           width: parent.width
           height: 1
           color: panel.dividerColor
         }
 
         Column {
+          visible: !(panel.provider
+            && String(panel.provider.providerId || "") === "hermes")
           width: parent.width
           spacing: Commons.Style.space(6)
 
