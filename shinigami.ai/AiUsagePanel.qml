@@ -626,8 +626,13 @@ ShinigamiPanel {
     foreground: panel.controlForeground
     accent: panel.controlAccent
     bordered: true
-    fill: panel.controlHoverFillColor
+    fill: Commons.Util.alpha(panel.controlAccent, 0.12)
     currentFill: panel.controlActiveFillColor
+    borderSpec: hasCursor
+      ? Commons.Border.flat(panel.controlAccent,
+          Math.max(1, Commons.Style.space(1)))
+      : Commons.Border.controlSpec("normal", panel.controlForeground,
+          panel.controlAccent)
     Row {
       anchors.centerIn: parent
       spacing: Commons.Style.space(8)
@@ -635,7 +640,8 @@ ShinigamiPanel {
       Ui.OpticalGlyph {
         anchors.verticalCenter: parent.verticalCenter
         text: creationAction.icon
-        color: creationAction.accent
+        color: creationAction.hasCursor
+          ? panel.controlAccent : creationAction.foreground
         fontFamily: "Material Symbols Rounded"
         fontSize: Math.round(Commons.Style.font.body)
       }
@@ -643,7 +649,8 @@ ShinigamiPanel {
       Text {
         anchors.verticalCenter: parent.verticalCenter
         text: creationAction.label
-        color: creationAction.foreground
+        color: creationAction.hasCursor
+          ? panel.controlAccent : creationAction.foreground
         font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: Commons.Style.font.bodySmall
         font.weight: Font.DemiBold
