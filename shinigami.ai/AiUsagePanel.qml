@@ -98,8 +98,7 @@ ShinigamiPanel {
   open: ownerWidget.opened
   focusTarget: keyCatcher
   contentWidth: fittedContentWidth(Commons.Style.space(380))
-  contentHeight: fittedContentHeight(contentColumn.implicitHeight,
-    Commons.Style.space(640))
+  contentHeight: fittedContentHeight(contentColumn.implicitHeight)
 
   function moveProvider(direction) {
     if (aiService) aiService.cycleTool(direction)
@@ -345,46 +344,6 @@ ShinigamiPanel {
           color: panel.dividerColor
         }
 
-        Column {
-          width: parent.width
-          spacing: Commons.Style.space(6)
-
-          Text {
-            width: parent.width
-            text: "MAKE SOMETHING COOL"
-            color: panel.controlMutedHigh
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-            font.letterSpacing: 1
-            renderType: Text.NativeRendering
-          }
-
-          Grid {
-            id: creationActions
-            width: parent.width
-            columns: 2
-            columnSpacing: Commons.Style.space(6)
-            rowSpacing: Commons.Style.space(6)
-
-            Repeater {
-              model: [
-                {id: "theme", label: "Theme", icon: "palette"},
-                {id: "plugin", label: "Plugin", icon: "extension"},
-                {id: "app", label: "App", icon: "web_asset"},
-                {id: "game", label: "Game", icon: "sports_esports"}
-              ]
-
-              delegate: CreationAction {
-                required property var modelData
-                width: Math.floor((creationActions.width - creationActions.columnSpacing) / 2)
-                actionId: modelData.id
-                label: modelData.label
-                icon: modelData.icon
-              }
-            }
-          }
-        }
-
         Text {
           visible: panel.providerEmptyStateText !== "" && !panel.balance
           width: parent.width
@@ -574,6 +533,52 @@ ShinigamiPanel {
             entry: modelData
           }
         }
+
+        Rectangle {
+          width: parent.width
+          height: 1
+          color: panel.dividerColor
+        }
+
+        Column {
+          width: parent.width
+          spacing: Commons.Style.space(6)
+
+          Text {
+            width: parent.width
+            text: "MAKE SOMETHING COOL"
+            color: panel.controlMutedHigh
+            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+            font.pixelSize: Commons.Style.font.caption
+            font.letterSpacing: 1
+            renderType: Text.NativeRendering
+          }
+
+          Grid {
+            id: creationActions
+            width: parent.width
+            columns: 2
+            columnSpacing: Commons.Style.space(6)
+            rowSpacing: Commons.Style.space(6)
+
+            Repeater {
+              model: [
+                {id: "theme", label: "Theme", icon: "palette"},
+                {id: "plugin", label: "Plugin", icon: "extension"},
+                {id: "app", label: "App", icon: "web_asset"},
+                {id: "game", label: "Game", icon: "sports_esports"}
+              ]
+
+              delegate: CreationAction {
+                required property var modelData
+                width: Math.floor((creationActions.width - creationActions.columnSpacing) / 2)
+                actionId: modelData.id
+                label: modelData.label
+                icon: modelData.icon
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -620,10 +625,11 @@ ShinigamiPanel {
     radius: panel.renderedSurfaceRadius
     foreground: panel.controlForeground
     accent: panel.controlAccent
+    bordered: true
+    fill: panel.controlHoverFillColor
+    currentFill: panel.controlActiveFillColor
     Row {
-      anchors.fill: parent
-      anchors.leftMargin: Commons.Style.space(12)
-      anchors.rightMargin: Commons.Style.space(8)
+      anchors.centerIn: parent
       spacing: Commons.Style.space(8)
 
       Ui.OpticalGlyph {
