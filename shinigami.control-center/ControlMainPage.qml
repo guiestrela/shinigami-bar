@@ -320,107 +320,113 @@ Column {
     border.color: root.headlineStatus() === "error"
       ? root.statusColor("error") : root.controller.controlBorderColor
 
-    Row {
+    Column {
       id: summaryContent
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       anchors.leftMargin: Commons.Style.space(12)
       anchors.rightMargin: Commons.Style.space(12)
-      spacing: Commons.Style.space(10)
+      spacing: Commons.Style.space(4)
 
-      Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        width: Commons.Style.space(34)
-        height: width
-        radius: width / 2
-        color: "transparent"
-        border.width: 1
-        border.color: root.statusColor(root.headlineStatus())
+      Row {
+        id: summaryControls
+        width: parent.width
+        spacing: Commons.Style.space(10)
 
-        Text {
-          anchors.centerIn: parent
-          text: root.busy ? "…" : root.statusGlyph(root.headlineStatus())
-          color: root.statusColor(root.headlineStatus())
-          font.family: root.controller.marketFont
-          font.pixelSize: Commons.Style.space(18) * root.uiScale
-          font.weight: Font.DemiBold
+        Rectangle {
+          anchors.verticalCenter: parent.verticalCenter
+          width: Commons.Style.space(34)
+          height: width
+          radius: width / 2
+          color: "transparent"
+          border.width: 1
+          border.color: root.statusColor(root.headlineStatus())
+
+          Text {
+            anchors.centerIn: parent
+            text: root.busy ? "…" : root.statusGlyph(root.headlineStatus())
+            color: root.statusColor(root.headlineStatus())
+            font.family: root.controller.marketFont
+            font.pixelSize: Commons.Style.space(18) * root.uiScale
+            font.weight: Font.DemiBold
+          }
+        }
+
+        Column {
+          anchors.verticalCenter: parent.verticalCenter
+          width: parent.width - parent.spacing * 4
+            - Commons.Style.space(34) - runChecks.width - checkUpdates.width
+            - updateBar.width
+          spacing: Commons.Style.space(2)
+
+          Text {
+            width: parent.width
+            text: root.overallLabel()
+            color: root.foreground
+            elide: Text.ElideRight
+            font.family: root.controller.marketFont
+            font.pixelSize: Commons.Style.font.body * root.uiScale
+            font.weight: Font.DemiBold
+          }
+        }
+
+        CompactSettingChoice {
+          id: runChecks
+          anchors.verticalCenter: parent.verticalCenter
+          width: Commons.Style.space(94)
+          controller: root.controller
+          label: root.busy && !root.controller.healthFetching
+            ? "Checking …" : "Run checks"
+          enabled: !root.busy
+          primary: true
+          foreground: root.foreground
+          accent: root.accent
+          uiScale: root.uiScale
+          onClicked: root.controller.runHealthChecks(false)
+        }
+
+        CompactSettingChoice {
+          id: checkUpdates
+          anchors.verticalCenter: parent.verticalCenter
+          width: Commons.Style.space(108)
+          controller: root.controller
+          label: root.busy && root.controller.healthFetching
+            ? "Fetching …" : "Check updates"
+          enabled: !root.busy
+          badge: root.packageUpdatePending
+          foreground: root.foreground
+          accent: root.accent
+          uiScale: root.uiScale
+          onClicked: root.controller.runHealthChecks(true)
+        }
+
+        CompactSettingChoice {
+          id: updateBar
+          anchors.verticalCenter: parent.verticalCenter
+          visible: root.report.installOrigin === "checkout"
+          width: visible
+            ? Commons.Style.space(root.sourceUpdatePending ? 124 : 96) : 0
+          controller: root.controller
+          label: root.controller.healthUpdating ? "Updating …"
+            : root.sourceUpdatePending ? "Update available" : "Update bar"
+          enabled: !root.busy && root.sourceUpdatePending
+          badge: root.sourceUpdatePending
+          foreground: root.foreground
+          accent: root.accent
+          uiScale: root.uiScale
+          onClicked: root.controller.updateBarFromGit()
         }
       }
 
-      Column {
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - parent.spacing * 4
-          - Commons.Style.space(34) - runChecks.width - checkUpdates.width
-          - updateBar.width
-        spacing: Commons.Style.space(2)
-
-        Text {
-          width: parent.width
-          text: root.overallLabel()
-          color: root.foreground
-          elide: Text.ElideRight
-          font.family: root.controller.marketFont
-          font.pixelSize: Commons.Style.font.body * root.uiScale
-          font.weight: Font.DemiBold
-        }
-
-        Text {
-          width: parent.width
-          text: root.summaryLabel() + "  ·  " + root.generatedLabel()
-          color: root.foreground
-          opacity: 0.56
-          elide: Text.ElideRight
-          font.family: root.controller.marketFont
-          font.pixelSize: Commons.Style.font.caption * root.uiScale
-        }
-      }
-
-      CompactSettingChoice {
-        id: runChecks
-        anchors.verticalCenter: parent.verticalCenter
-        width: Commons.Style.space(94)
-        controller: root.controller
-        label: root.busy && !root.controller.healthFetching
-          ? "Checking …" : "Run checks"
-        enabled: !root.busy
-        primary: true
-        foreground: root.foreground
-        accent: root.accent
-        uiScale: root.uiScale
-        onClicked: root.controller.runHealthChecks(false)
-      }
-
-      CompactSettingChoice {
-        id: checkUpdates
-        anchors.verticalCenter: parent.verticalCenter
-        width: Commons.Style.space(108)
-        controller: root.controller
-        label: root.busy && root.controller.healthFetching
-          ? "Fetching …" : "Check updates"
-        enabled: !root.busy
-        badge: root.packageUpdatePending
-        foreground: root.foreground
-        accent: root.accent
-        uiScale: root.uiScale
-        onClicked: root.controller.runHealthChecks(true)
-      }
-
-      CompactSettingChoice {
-        id: updateBar
-        anchors.verticalCenter: parent.verticalCenter
-        visible: root.report.installOrigin === "checkout"
-        width: visible
-          ? Commons.Style.space(root.sourceUpdatePending ? 124 : 96) : 0
-        controller: root.controller
-        label: root.controller.healthUpdating ? "Updating …"
-          : root.sourceUpdatePending ? "Update available" : "Update bar"
-        enabled: !root.busy && root.sourceUpdatePending
-        badge: root.sourceUpdatePending
-        foreground: root.foreground
-        accent: root.accent
-        uiScale: root.uiScale
-        onClicked: root.controller.updateBarFromGit()
+      Text {
+        width: parent.width
+        text: root.summaryLabel() + "  ·  " + root.generatedLabel()
+        color: root.foreground
+        opacity: 0.56
+        elide: Text.ElideRight
+        font.family: root.controller.marketFont
+        font.pixelSize: Commons.Style.font.caption * root.uiScale
       }
     }
   }
