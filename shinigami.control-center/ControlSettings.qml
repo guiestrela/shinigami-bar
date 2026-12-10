@@ -910,9 +910,9 @@ Item {
 
             Loader {
               id: pageLoader
-              // Incubate detail pages without blocking navigation while a
-              // page's controls and models are created.
-              asynchronous: true
+              // Keep the current detail surface from flashing empty while a
+              // navigation change replaces its page component.
+              asynchronous: false
               width: parent.width
               height: item ? item.implicitHeight : 1
               visible: root.settingsQuery.trim() === ""
