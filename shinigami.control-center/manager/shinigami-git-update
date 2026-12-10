@@ -383,6 +383,10 @@ def run() -> tuple[str, str]:
     if not REVISION.fullmatch(installed_revision):
         raise UpdateError("The installed source revision is invalid.")
     root = prepare_remote_source()
+    # Admission must be checked by the latest verified official main checkout.
+    # An older managed checkout may not contain the exact predecessor identity
+    # needed to admit the installed payload.
+    advance_remote_source(root)
     status_ok, status_diagnostic = suite_command(root, "status", timeout=180)
     if not status_ok:
         detail = f" Details: {status_diagnostic}" if status_diagnostic else ""
@@ -390,17 +394,9 @@ def run() -> tuple[str, str]:
             "The official GitHub source rejected the installed suite identity; "
             f"no plugin files were changed.{detail}"
         )
-    advance_remote_source(root)
     head = git(root, ["rev-parse", "HEAD"])
     if not REVISION.fullmatch(head):
         raise UpdateError("The official source revision is invalid.")
-    status_ok, status_diagnostic = suite_command(root, "status", timeout=180)
-    if not status_ok:
-        detail = f" Details: {status_diagnostic}" if status_diagnostic else ""
-        raise UpdateError(
-            "The official GitHub source rejected the installed suite identity; "
-            f"no plugin files were changed.{detail}"
-        )
     if head == installed_revision:
         return "error", "GitHub main has no newer commit than the installed source revision."
 

@@ -45,6 +45,34 @@ class UpdateStatusFileTests(unittest.TestCase):
         self.environment.stop()
         self.temp.cleanup()
 
+    def test_run_advances_official_checkout_before_installed_identity_status(self) -> None:
+        events: list[str] = []
+        root = Path("/tmp/shinigami-managed-source")
+        state = {
+            "installOrigin": "checkout",
+            "sourceRevision": "1" * 40,
+        }
+
+        def suite_command(_root: Path, *arguments: str, timeout: float) -> tuple[bool, str]:
+            self.assertEqual(_root, root)
+            self.assertEqual(timeout, 900 if "--yes" in arguments else 180)
+            events.append(arguments[0])
+            return True, ""
+
+        with (
+            patch.object(UPDATER, "read_json", return_value=state),
+            patch.object(UPDATER, "prepare_remote_source", return_value=root),
+            patch.object(UPDATER, "advance_remote_source", side_effect=lambda _root: events.append("advance")),
+            patch.object(UPDATER, "suite_command", side_effect=suite_command),
+            patch.object(UPDATER, "git", return_value="2" * 40),
+        ):
+            status, _message = UPDATER.run()
+
+        self.assertEqual(status, "updated")
+        self.assertEqual(events[0], "advance")
+        self.assertEqual(events[1], "status")
+        self.assertEqual(events[2], "update")
+
     def test_suite_command_returns_bounded_preflight_diagnostic(self) -> None:
         result = subprocess.CompletedProcess(
             args=[], returncode=1, stdout="fallback output", stderr="Rejected: host inventory drift\n"

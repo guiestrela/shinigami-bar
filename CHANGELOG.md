@@ -21,6 +21,10 @@
   when a connected adapter cannot keep up with system load.
 - Keep the exact `1.0.2` source checkout eligible for a transactional update to
   `1.0.3`.
+- Advance the clean managed checkout to verified official `main` before
+  checking whether the installed source identity is admitted.
+- Admit the exact `1.0.4` source checkout for update to `1.0.5`; historical
+  `0.2.x` package and checkout identities are no longer admitted.
 - Control Center Health enables **Update bar** only when an update is available.
 - Wallpaper Manager saves settings against the current public bar entry so a
   stale panel snapshot cannot overwrite newer settings.

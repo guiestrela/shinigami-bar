@@ -149,7 +149,9 @@ SHINIGAMI_REMOTE_BOOTSTRAP_ROOT="$shinigami_update_tmpdir/source" python3 "$shin
 
 Control Center **Health → Check updates** queries GitHub without reading the
 original source checkout. When an update is available, **Update bar** uses the
-same remote updater. The remote-managed checkout is stored under
+same remote updater. It advances the clean managed checkout to verified
+official `main` before running the read-only suite `status` check, so admission
+uses the current candidate contract. The remote-managed checkout is stored under
 `$XDG_DATA_HOME/shinigami/source-checkout` (normally
 `~/.local/share/shinigami/source-checkout`). If the remote suite status rejects
 the installed identity, the updater leaves the installed plugins untouched and
@@ -199,6 +201,9 @@ The 1.0.5 source explicitly admits the exact 1.0.4 managed checkout at
 `4d83718c2958383190a9821ccd5bf41db7f21752` (`source-1.0.4-4d83718`). Its
 recorded plugin digests must still match the installed payload; this entry does
 not accept another 1.0.4 revision or modified plugin files.
+Historical 0.2.x package and source-checkout identities are no longer admitted
+for install, update, or repair. Their release records remain historical
+documentation and do not grant lifecycle compatibility.
 Tag `v0.1.1-beta.14` was never published and is not a supported predecessor.
 For a source checkout that fails the rolling ancestry and payload checks, follow
 [supervised recovery](#supervised-recovery). Do not bypass admission by manually

@@ -15,7 +15,8 @@ predecessor `source-1.0.4-4d83718` (commit
 `4d83718c2958383190a9821ccd5bf41db7f21752`) so installations from that checkout
 can be evaluated for an update. Admission remains bound to its recorded
 27-plugin payload digests; this compatibility entry is not a release or package
-publication claim.
+publication claim. Historical 0.2.x package and source-checkout identities are
+excluded from current lifecycle admission.
 
 ## Historical 1.0.3 status
 

@@ -112,122 +112,8 @@ class PackageReleaseTests(unittest.TestCase):
             )
         )
         states = {item["id"]: item for item in contract["states"]}
+        self.assertFalse(any(item["suiteVersion"].startswith("0.2.") for item in states.values()))
         expected = {
-            "public-0.2.0": {
-                "suiteVersion": "0.2.0",
-                "sourceRevisions": [
-                    "795eae8608e0cff691880e26f159bbc3dc779a8f",
-                    "fe7da3042582b9ab0deea4540db16f6b856a4a51",
-                    "5c14ced12cc3c64c4be23dd8082a9ab467b7ee4c",
-                    "package:0.2.0",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "700b94610f999ec50c1c39c06ee82e9083b4dc1f1749f775955c801848f1af43",
-            },
-            "public-0.2.1": {
-                "suiteVersion": "0.2.1",
-                "sourceRevisions": ["package:0.2.1"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "f9e16a5577dd1f3e9648fab4f6c7b308c34026a5d271208a3bd3a8a318fa4a9d",
-            },
-            "source-0.2.1": {
-                "suiteVersion": "0.2.1",
-                "sourceRevisions": [
-                    "29a588a9d3ec82a5d5c75cc76e8f745f5c9ae629",
-                    "5698d93d55bce8ec0494a95c98e9882265615354",
-                    "cab07a0897df090c6d8de32e6073912109a7beca",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "f9e16a5577dd1f3e9648fab4f6c7b308c34026a5d271208a3bd3a8a318fa4a9d",
-            },
-            "public-0.2.2": {
-                "suiteVersion": "0.2.2",
-                "sourceRevisions": ["package:0.2.2"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "b2abbef69091df607c6b540c4a0edb8a37cd76a402d4c9efd862b5dab3cd602f",
-            },
-            "source-0.2.2": {
-                "suiteVersion": "0.2.2",
-                "sourceRevisions": [
-                    "5380c0db9aaf076c985835bb2eea31df8ec2652a",
-                    "d20f0526b12684453252fe2d722e996fedfe5eab",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "b2abbef69091df607c6b540c4a0edb8a37cd76a402d4c9efd862b5dab3cd602f",
-            },
-            "public-0.2.3": {
-                "suiteVersion": "0.2.3",
-                "sourceRevisions": ["package:0.2.3"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "97bdf62db126f34b1dafe576e8eeb6889227c100a4f5ec91d0053bdcfb7b8432",
-            },
-            "source-0.2.3": {
-                "suiteVersion": "0.2.3",
-                "sourceRevisions": [
-                    "a8fc782b6c10cd65c64ab8e3a8d8e1a3157b04f3",
-                    "41002a830027faaac2a8436eea6f6aae0dcca4b5",
-                    "80fe4cd99062e5b29e001e6a57c6f55c78cc0709",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "97bdf62db126f34b1dafe576e8eeb6889227c100a4f5ec91d0053bdcfb7b8432",
-            },
-            "public-0.2.4": {
-                "suiteVersion": "0.2.4",
-                "sourceRevisions": ["package:0.2.4"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "685e88c5bddf448be0f0e1b4f092edfa747c487d4c7993f1fc20af11c7a59496",
-            },
-            "source-0.2.4": {
-                "suiteVersion": "0.2.4",
-                "sourceRevisions": [
-                    "12763c6874a9af02fa8e038ab520a409c60f8dc2",
-                    "700180efd0660186c160343392979111fd924542",
-                ],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "685e88c5bddf448be0f0e1b4f092edfa747c487d4c7993f1fc20af11c7a59496",
-            },
-            "public-0.2.5": {
-                "suiteVersion": "0.2.5",
-                "sourceRevisions": ["package:0.2.5"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "183f0a6d0308fbeb5ddb76ca227651dbc8c97d6f57fe0846e05300d18a310468",
-            },
-            "source-0.2.5": {
-                "suiteVersion": "0.2.5",
-                "sourceRevisions": ["9b8f1ad55a8975672c6f40e53d48c5ed5da3bc94"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "546fb54b2ec28ff00dfe00ddbf12b2868e9e1f2d0ddd9d8cd2a1c26016531c84",
-            },
-            "source-0.2.5-6263322": {
-                "suiteVersion": "0.2.5",
-                "sourceRevisions": ["6263322d6082c9c07b0e122cdadaada2b3005413"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "ae28a41ccb563b8efb854e8e35c55cecf663982c66bef566ee6d45f2848bf286",
-            },
-            "source-0.2.5-8c4364c": {
-                "suiteVersion": "0.2.5",
-                "sourceRevisions": ["8c4364c428c48229ec215ad4c5c0736b5e428f48"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "971aac28b1547e5b27da6c9fbe53f296c5765b5bc3da06a67916b401da45aff0",
-            },
-            "source-0.2.5-d60e07e": {
-                "suiteVersion": "0.2.5",
-                "sourceRevisions": ["d60e07efbae6f7dd140d43e2dd497a33ec857970"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "c94b5a2f2b49680c969dd99ab5db122617bac5d3f56c7e45c33e3a78669677be",
-            },
-            "source-0.2.5-c11aa04": {
-                "suiteVersion": "0.2.5",
-                "sourceRevisions": ["c11aa04e499266a6f3e19ccc61077e8337be0e59"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "0f75cf10be7ba7fa5e8ac2aba91b342c1c4528f6b9744f1f9beab3556b4d95cf",
-            },
-            "source-0.2.5-1cd9035": {
-                "suiteVersion": "0.2.5",
-                "sourceRevisions": ["1cd90352523596ca055afd1a548cd5f8a8370495"],
-                "settingsStorageVersion": 1,
-                "payloadDigest": "96dc3154fcb2a1548673f71fc9d5a320b723e9b23f8509869206472247ac18d9",
-            },
             "source-0.0.1-9d436cd": {
                 "suiteVersion": "0.0.1",
                 "sourceRevisions": ["9d436cd105cb7993b32c22e7e09f937fcb19e0dc"],
@@ -336,7 +222,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "1.0.5",
                 "sourceRevisions": ["package:1.0.5"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "25b34fe21868f4502188f5ab2dabdd9227a94949737e6ecb382d249e5ab4ae93",
+                "payloadDigest": "858fefa73ba34bd24c993518ddc0b5e54a1762c546fb8323bf63decf53616b06",
             },
             "source-1.0.4-4d83718": {
                 "suiteVersion": "1.0.4",
@@ -596,8 +482,7 @@ class PackageReleaseTests(unittest.TestCase):
                     self.assertEqual(state[field], value)
                 expected_roster_size = (
                     27
-                    if pinned["suiteVersion"] == "0.2.5"
-                    or identity_id in {
+                    if identity_id in {
                         "source-0.0.1-9d436cd", "source-0.0.1-774ae8a",
                         "source-0.0.1-14787a8", "source-0.0.1-5e0b897",
                         "source-0.0.1-2088619", "source-0.0.1-79447d2",
@@ -660,12 +545,7 @@ class PackageReleaseTests(unittest.TestCase):
 
         # Archived public releases keep the original namespace; the current
         # package identity uses the active Shinigami roster.
-        archived_roster = set(states["public-0.2.4"]["pluginIds"])
-        self.assertTrue(all(plugin.startswith("hancore.shibumi.")
-                            for plugin in archived_roster))
         current_roster = set(Suite.load(ROOT).plugins)
-        self.assertFalse(archived_roster.intersection(current_roster))
-        self.assertEqual(set(states["public-0.2.5"]["pluginIds"]), current_roster)
         self.assertEqual(
             set(states["source-0.0.1-9d436cd"]["pluginIds"]), current_roster
         )

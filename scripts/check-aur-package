@@ -42,22 +42,6 @@ jq -e '.schemaVersion == 1 and .manifestId == "shinigami.backend-boundary"' \
 jq -e '.schemaVersion == 1
   and .contractId == "hancore.shibumi.lifecycle-predecessors"
   and (.states | map(.id)) == [
-    "public-0.2.0",
-    "public-0.2.1",
-    "source-0.2.1",
-    "public-0.2.2",
-    "source-0.2.2",
-    "public-0.2.3",
-    "source-0.2.3",
-    "public-0.2.4",
-    "source-0.2.4",
-    "public-0.2.5",
-    "source-0.2.5",
-    "source-0.2.5-6263322",
-    "source-0.2.5-8c4364c",
-    "source-0.2.5-d60e07e",
-    "source-0.2.5-c11aa04",
-    "source-0.2.5-1cd9035",
     "source-0.0.1-9d436cd",
     "public-0.0.1",
     "source-0.0.1-774ae8a",

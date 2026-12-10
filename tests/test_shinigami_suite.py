@@ -2111,29 +2111,6 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         return Suite.load(self.source)
 
-    def install_supported_historical_package_for_rollback(self) -> Suite:
-        # Keep a candidate package snapshot separate from the historical
-        # payload that command_install places in the isolated runtime paths.
-        self.packaged_suite(version="0.0.1")
-        candidate_root = self.root / "rollback-candidate"
-        shutil.copytree(self.source, candidate_root)
-        candidate_suite = Suite.load(candidate_root)
-        self.assertEqual(candidate_suite.version, "0.0.1")
-        self.assertEqual(candidate_suite.revision(), "package:0.0.1")
-
-        historical_suite = self.packaged_suite(version="0.2.5")
-        self.assertEqual(historical_suite.version, "0.2.5")
-        self.assertEqual(historical_suite.revision(), "package:0.2.5")
-        self.assertEqual(
-            command_install(
-                self.args(), historical_suite, self.paths, self.runtime
-            ),
-            0,
-        )
-        self.assertEqual(
-            preflight_lifecycle_state(self.paths, candidate_suite), "public-0.2.5"
-        )
-        return candidate_suite
 
     def create_quattro_host_contract(self) -> None:
         bin_dir = self.paths.omarchy_root / "bin"
@@ -2850,45 +2827,35 @@ class SuiteLifecycleTests(unittest.TestCase):
                 with self.assertRaisesRegex(CliError, "unsupported Shinigami version"):
                     version_key(invalid)
 
-    def test_update_refuses_package_downgrade_without_mutation(self) -> None:
-        suite = self.install_supported_historical_package_for_rollback()
+
+
+    def test_legacy_0_0_1_candidate_cannot_admit_current_install(self) -> None:
+        current_suite = self.packaged_suite()
+        current_root = self.root / "current-package"
+        shutil.copytree(self.source, current_root)
+        current_suite = Suite.load(current_root)
+        candidate_suite = self.packaged_suite(version="0.0.1")
+        self.assertEqual(
+            command_install(self.args(), current_suite, self.paths, self.runtime), 0
+        )
+
         state_path = self.paths.state_dir / "install.json"
         state_before = state_path.read_bytes()
         config_before = self.paths.config_file.read_bytes()
         plugins_before = self.tree_snapshot(self.paths.plugin_dir)
-
-        error = io.StringIO()
-        with redirect_stderr(error):
+        activity_before = list(self.runtime.events)
+        output = io.StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
             result = self.run_packaged_cli_main_isolated(
-                ["update", "--dry-run"], suite
+                ["update", "--allow-downgrade", "--yes"], candidate_suite
             )
 
         self.assertEqual(result, 1)
-        self.assertIn("refusing downgrade from 0.2.5 to 0.0.1", error.getvalue())
+        self.assertIn("identity is not one of the contract-supported identities", output.getvalue())
         self.assertEqual(state_path.read_bytes(), state_before)
         self.assertEqual(self.paths.config_file.read_bytes(), config_before)
         self.assertEqual(self.tree_snapshot(self.paths.plugin_dir), plugins_before)
-        self.assertEqual(
-            preflight_lifecycle_state(self.paths, suite), "public-0.2.5"
-        )
-
-    def test_explicit_package_rollback_stages_older_payload_transactionally(self) -> None:
-        suite = self.install_supported_historical_package_for_rollback()
-
-        self.assertEqual(
-            self.run_packaged_cli_main_isolated(
-                ["update", "--allow-downgrade", "--yes"], suite
-            ),
-            0,
-        )
-
-        rolled_back = load_install_state(self.paths, suite)
-        self.assertEqual(rolled_back["suiteVersion"], "0.0.1")
-        self.assertEqual(rolled_back["packageVersion"], "0.0.1")
-        self.assertEqual(rolled_back["sourceRevision"], "package:0.0.1")
-        self.assertEqual(
-            preflight_lifecycle_state(self.paths, suite), "public-0.0.1"
-        )
+        self.assertEqual(self.runtime.events, activity_before)
 
     def test_rescan_uses_shell_ipc_contract(self) -> None:
         runtime = OmarchyRuntime()
@@ -5101,261 +5068,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertTrue((self.paths.plugin_dir / plugin_id).is_dir())
         self.assertEqual(command_status(self.suite, self.paths), 0)
 
-    def test_verified_626_predecessor_default_repair_refuses_candidate_downgrade(
-        self,
-    ) -> None:
-        identity = next(
-            item for item in supported_install_identities(self.suite)
-            if item["id"] == "source-0.2.5-6263322"
-        )
-        revision = identity["sourceRevisions"][0]
-        self.assertEqual(revision, "6263322d6082c9c07b0e122cdadaada2b3005413")
-        archive = subprocess.run(
-            [
-                "git", "--no-replace-objects", "-C", str(REPO_ROOT),
-                "archive", revision, "--", *identity["pluginIds"],
-            ],
-            check=True,
-            stdout=subprocess.PIPE,
-        ).stdout
-        historical_root = self.root / "verified-626-payload"
-        historical_root.mkdir()
-        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
-            bundle.extractall(historical_root, filter="data")
-        historical_digests = {
-            plugin_id: self.suite.plugins[plugin_id].payload_digest(
-                historical_root / plugin_id
-            )
-            for plugin_id in identity["pluginIds"]
-        }
-        self.assertEqual(historical_digests, identity["pluginDigests"])
-        self.assertEqual(
-            suite_payload_digest(historical_digests), identity["payloadDigest"]
-        )
 
-        historical_layout = {
-            "left": list(self.suite.profile("default").layout["left"]),
-            "center": list(self.suite.profile("default").layout["center"]),
-            "right": [
-                "shinigami.media",
-                "shinigami.quick-access",
-                "shinigami.wallpaper-manager",
-                "shinigami.onedrive",
-                "shinigami.network",
-                "shinigami.power-profile",
-                "shinigami.battery",
-                "shinigami.display-manager",
-                "shinigami.bluetooth",
-                "shinigami.temperature",
-                "shinigami.gpu",
-                "shinigami.storage",
-            ],
-        }
-        self.install()
-        config = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
-        by_id = {
-            entry_id(entry): copy.deepcopy(entry)
-            for region in ("left", "center", "right")
-            for entry in config["bar"]["layout"][region]
-        }
-        by_id["shinigami.wallpaper-manager"] = {
-            "id": "shinigami.wallpaper-manager", "displayMode": "fit"
-        }
-        for region in ("left", "center", "right"):
-            config["bar"]["layout"][region] = [
-                copy.deepcopy(by_id[plugin_id])
-                for plugin_id in historical_layout[region]
-            ]
-        config["bar"]["layout"]["right"].append(
-            copy.deepcopy(by_id["local.extra"])
-        )
-        state_settings = state_entry(config)["shinigami"]
-        state_settings["predecessorRepairPreference"] = {
-            "retain": ["settings", 5, True]
-        }
-        atomic_write(self.paths.config_file, encode_config(config))
-
-        state = load_install_state(self.paths, self.suite)
-        state["suiteVersion"] = identity["suiteVersion"]
-        state["sourceRevision"] = revision
-        state["payloadDigest"] = identity["payloadDigest"]
-        state["pluginDigests"] = copy.deepcopy(identity["pluginDigests"])
-        state["plugins"] = list(identity["pluginIds"])
-        state["sourceRoot"] = str(historical_root)
-        state["payloadRoot"] = str(historical_root)
-        activation = state["activation"]
-        activation["layout"] = copy.deepcopy(historical_layout)
-        for plugin_id in identity["pluginIds"]:
-            target = self.paths.plugin_dir / plugin_id
-            marker = json.loads(
-                (target / ".shinigami-managed.json").read_text(encoding="utf-8")
-            )
-            transaction_id = marker["transaction"]
-            shutil.rmtree(target)
-            shutil.copytree(historical_root / plugin_id, target, symlinks=True)
-            marker = {
-                "schemaVersion": 1,
-                "suiteId": "hancore.shibumi",
-                "suiteVersion": identity["suiteVersion"],
-                "pluginId": plugin_id,
-                "sourceRevision": revision,
-                "payloadDigest": identity["pluginDigests"][plugin_id],
-                "suitePayloadDigest": identity["payloadDigest"],
-                "transaction": transaction_id,
-            }
-            atomic_write(
-                target / ".shinigami-managed.json",
-                (json.dumps(marker, indent=2) + "\n").encode(),
-            )
-        atomic_write(
-            self.paths.state_dir / "install.json",
-            (json.dumps(state, indent=2) + "\n").encode(),
-        )
-        damaged_manifest = (
-            self.paths.plugin_dir / "shinigami.wallpaper-manager" / "manifest.json"
-        )
-        damaged_manifest.write_text("{}", encoding="utf-8")
-
-        candidate_suite = self.packaged_suite(version="0.0.1")
-        self.assertEqual(
-            preflight_lifecycle_state(
-                self.paths, candidate_suite, allow_payload_repair=True
-            ),
-            identity["id"],
-        )
-        state_path = self.paths.state_dir / "install.json"
-        state_before = state_path.read_bytes()
-        config_before = self.paths.config_file.read_bytes()
-        plugins_before = self.tree_snapshot(self.paths.plugin_dir)
-        activity_before = self.runtime_activity_snapshot()
-        output = io.StringIO()
-        with redirect_stdout(output), redirect_stderr(output):
-            result = self.run_packaged_cli_main_isolated(
-                ["repair", "--yes"], candidate_suite
-            )
-        self.assertEqual(result, 1)
-        self.assertIn("refusing downgrade from 0.2.5 to 0.0.1", output.getvalue())
-        self.assertEqual(state_path.read_bytes(), state_before)
-        self.assertEqual(self.paths.config_file.read_bytes(), config_before)
-        self.assertEqual(self.tree_snapshot(self.paths.plugin_dir), plugins_before)
-        self.assertEqual(self.runtime_activity_snapshot(), activity_before)
-        self.assertEqual(
-            preflight_lifecycle_state(
-                self.paths, candidate_suite, allow_payload_repair=True
-            ),
-            identity["id"],
-        )
-
-    def test_verified_8c_predecessor_default_repair_refuses_candidate_downgrade(
-        self,
-    ) -> None:
-        identity = next(
-            item for item in supported_install_identities(self.suite)
-            if item["id"] == "source-0.2.5-8c4364c"
-        )
-        revision = "8c4364c428c48229ec215ad4c5c0736b5e428f48"
-        self.assertEqual(identity["sourceRevisions"], [revision])
-        archive = subprocess.run(
-            [
-                "git", "--no-replace-objects", "-C", str(REPO_ROOT),
-                "archive", revision, "--", *identity["pluginIds"],
-            ],
-            check=True,
-            stdout=subprocess.PIPE,
-        ).stdout
-        historical_root = self.root / "verified-8c-payload"
-        historical_root.mkdir()
-        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
-            bundle.extractall(historical_root, filter="data")
-        historical_digests = {
-            plugin_id: self.suite.plugins[plugin_id].payload_digest(
-                historical_root / plugin_id
-            )
-            for plugin_id in identity["pluginIds"]
-        }
-        self.assertEqual(historical_digests, identity["pluginDigests"])
-        self.assertEqual(
-            suite_payload_digest(historical_digests), identity["payloadDigest"]
-        )
-
-        self.install()
-        config = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
-        right = config["bar"]["layout"]["right"]
-        wallpaper = next(
-            entry for entry in right
-            if entry_id(entry) == "shinigami.wallpaper-manager"
-        )
-        index = right.index(wallpaper)
-        right[index] = {**wallpaper, "displayMode": "fit"}
-        settings = state_entry(config)["shinigami"]
-        settings["predecessorRepairPreference"] = {"retain": ["8c", True]}
-        atomic_write(self.paths.config_file, encode_config(config))
-
-        state = load_install_state(self.paths, self.suite)
-        state["suiteVersion"] = identity["suiteVersion"]
-        state["sourceRevision"] = revision
-        state["payloadDigest"] = identity["payloadDigest"]
-        state["pluginDigests"] = copy.deepcopy(identity["pluginDigests"])
-        state["plugins"] = list(identity["pluginIds"])
-        state["sourceRoot"] = str(historical_root)
-        state["payloadRoot"] = str(historical_root)
-        transaction = "1-1-8c4364c0"
-        for plugin_id in identity["pluginIds"]:
-            target = self.paths.plugin_dir / plugin_id
-            shutil.rmtree(target)
-            shutil.copytree(historical_root / plugin_id, target)
-            marker = {
-                "schemaVersion": 1,
-                "suiteId": "hancore.shibumi",
-                "suiteVersion": identity["suiteVersion"],
-                "pluginId": plugin_id,
-                "sourceRevision": revision,
-                "payloadDigest": identity["pluginDigests"][plugin_id],
-                "suitePayloadDigest": identity["payloadDigest"],
-                "transaction": transaction,
-            }
-            atomic_write(
-                target / ".shinigami-managed.json",
-                (json.dumps(marker, indent=2) + "\n").encode(),
-            )
-        atomic_write(
-            self.paths.state_dir / "install.json",
-            (json.dumps(state, indent=2) + "\n").encode(),
-        )
-        damaged_manifest = (
-            self.paths.plugin_dir / "shinigami.wallpaper-manager" / "manifest.json"
-        )
-        damaged_manifest.write_text("{}", encoding="utf-8")
-
-        candidate_suite = self.packaged_suite(version="0.0.1")
-        self.assertEqual(
-            preflight_lifecycle_state(
-                self.paths, candidate_suite, allow_payload_repair=True
-            ),
-            identity["id"],
-        )
-        state_path = self.paths.state_dir / "install.json"
-        state_before = state_path.read_bytes()
-        config_before = self.paths.config_file.read_bytes()
-        plugins_before = self.tree_snapshot(self.paths.plugin_dir)
-        activity_before = self.runtime_activity_snapshot()
-        output = io.StringIO()
-        with redirect_stdout(output), redirect_stderr(output):
-            result = self.run_packaged_cli_main_isolated(
-                ["repair", "--yes"], candidate_suite
-            )
-        self.assertEqual(result, 1)
-        self.assertIn("refusing downgrade from 0.2.5 to 0.0.1", output.getvalue())
-        self.assertEqual(state_path.read_bytes(), state_before)
-        self.assertEqual(self.paths.config_file.read_bytes(), config_before)
-        self.assertEqual(self.tree_snapshot(self.paths.plugin_dir), plugins_before)
-        self.assertEqual(self.runtime_activity_snapshot(), activity_before)
-        self.assertEqual(
-            preflight_lifecycle_state(
-                self.paths, candidate_suite, allow_payload_repair=True
-            ),
-            identity["id"],
-        )
 
     def test_repair_still_rejects_symlinked_managed_plugin_root(self) -> None:
         self.install()

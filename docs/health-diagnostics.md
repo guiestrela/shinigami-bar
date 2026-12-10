@@ -140,8 +140,9 @@ visible warning band and marks the relevant update action.
 
 Source checkouts also show **Update bar**, but it is enabled only after the
 read-only check finds an available update. The action prepares a managed checkout
-of official `main`, checks the installed identity against its exact remote
-ancestor, then invokes the suite updater's dry run and transactional update. The
+of official `main`, advances it to the verified remote head, checks the
+installed identity against that current candidate, then invokes the suite
+updater's dry run and transactional update. The
 managed checkout is stored under `$XDG_DATA_HOME/shinigami/source-checkout`.
 The updater runs
 detached from Quickshell because the suite transaction must stop and restart
@@ -155,6 +156,9 @@ Run the read-only suite `status` check from the candidate source checkout and
 inspect the installed identity and payload before changing the predecessor
 contract. Only an explicitly selected exact predecessor with verified plugin
 digests may be added; never bypass the rejection by copying plugin files.
+The historical 0.2.x identities are not supported for lifecycle admission; the
+identity labels shown in a rejection are the exact versions accepted by that
+candidate source, not an update target version.
 
 ## Privacy and lifecycle
 
