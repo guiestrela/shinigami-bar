@@ -1,11 +1,11 @@
 # Shinigami release readiness
 
-## Current version: 1.0.4
+## Current version: 1.0.5
 
-`VERSION` identifies the current project source as `1.0.4`. A source version, a
+`VERSION` identifies the current project source as `1.0.5`. A source version, a
 branch push, or a working source installation does not establish a published
 release. The historical `1.0.1`, `0.2.5`, and `1.0.0` records below are not
-acceptance evidence for `1.0.4`. Use the [release runbook](development/release.md)
+acceptance evidence for `1.0.5`. Use the [release runbook](development/release.md)
 for official publication, including exact-version evidence, the pinned runtime
 matrix, separate approvals and distribution checksums. Hardware-dependent checks
 remain open until they are recorded for this version and supported host.
@@ -20,7 +20,7 @@ and branch push did not establish package publication or release acceptance.
 `VERSION` previously identified the `1.0.1` source candidate. A source version,
 branch push, or working source installation did not establish a published
 release. Its evidence is historical and does not establish acceptance for
-`1.0.4`.
+`1.0.5`.
 
 ## Historical 1.0.2 status
 

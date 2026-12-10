@@ -20,7 +20,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "shinigami.control-center"
-    implementationVersion: "1.0.4"
+    implementationVersion: "1.0.5"
     owner: root
     host: root.shell
     manifest: root.manifest

@@ -18,7 +18,7 @@ Item {
 
   SuiteRuntime.Provider {
     pluginId: "shinigami.display-manager"
-    implementationVersion: "1.0.4"
+    implementationVersion: "1.0.5"
     owner: root
     host: root.shell
     manifest: root.manifest

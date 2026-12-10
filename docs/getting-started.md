@@ -69,7 +69,7 @@ before editing JSON or suite state by hand.
 
 ## Know the release boundary
 
-The source checkout now declares the current project version, 1.0.4. A source
+The source checkout now declares the current project version, 1.0.5. A source
 version does not by itself establish package publication. Use the documented
 [source installation and update routes](install.md). Shinigami builds on the 0.2.5 stabilization work and
 supports Omarchy Quattro with horizontal Top and Bottom bars. Pinned source

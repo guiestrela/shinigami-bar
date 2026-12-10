@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.network",
   "name": "Shinigami Network",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Native Shinigami NetworkManager ownership, telemetry, actions, QR, and speed testing.",

@@ -15,7 +15,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "shinigami.bluetooth"
-    implementationVersion: "1.0.4"
+    implementationVersion: "1.0.5"
     owner: root
     host: root.shell
     manifest: root.manifest

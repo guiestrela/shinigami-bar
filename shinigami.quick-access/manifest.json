@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.quick-access",
   "name": "Shinigami Quick Access",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Shinigami theme, screenshot, and video pickers.",

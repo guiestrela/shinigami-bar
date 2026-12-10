@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "shinigami.memory",
   "name": "Shinigami Memory",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "guiestrela",
   "license": "MIT",
   "description": "Shinigami memory widget and detailed memory panel.",

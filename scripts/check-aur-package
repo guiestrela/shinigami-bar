@@ -77,6 +77,7 @@ jq -e '.schemaVersion == 1
     "public-1.0.2",
     "public-1.0.3",
     "public-1.0.4",
+    "public-1.0.5",
     "source-1.0.3-6042a3d",
     "source-1.0.3-fcb8332",
     "source-1.0.2-7e95e05",
