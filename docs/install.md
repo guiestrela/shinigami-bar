@@ -195,6 +195,10 @@ Published and package identities, plus explicitly selected source-checkout
 predecessors, are declared in
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json);
 a version range or arbitrary development checkout is not an admission rule.
+The 1.0.5 source explicitly admits the exact 1.0.4 managed checkout at
+`4d83718c2958383190a9821ccd5bf41db7f21752` (`source-1.0.4-4d83718`). Its
+recorded plugin digests must still match the installed payload; this entry does
+not accept another 1.0.4 revision or modified plugin files.
 Tag `v0.1.1-beta.14` was never published and is not a supported predecessor.
 For a source checkout that fails the rolling ancestry and payload checks, follow
 [supervised recovery](#supervised-recovery). Do not bypass admission by manually

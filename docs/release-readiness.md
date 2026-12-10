@@ -10,6 +10,13 @@ for official publication, including exact-version evidence, the pinned runtime
 matrix, separate approvals and distribution checksums. Hardware-dependent checks
 remain open until they are recorded for this version and supported host.
 
+The 1.0.5 lifecycle contract includes the exact managed source-checkout
+predecessor `source-1.0.4-4d83718` (commit
+`4d83718c2958383190a9821ccd5bf41db7f21752`) so installations from that checkout
+can be evaluated for an update. Admission remains bound to its recorded
+27-plugin payload digests; this compatibility entry is not a release or package
+publication claim.
+
 ## Historical 1.0.3 status
 
 `VERSION` previously identified the `1.0.3` source candidate. Its source version

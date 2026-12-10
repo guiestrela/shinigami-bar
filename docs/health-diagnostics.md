@@ -149,6 +149,12 @@ that shell while publishing plugin changes. It writes a private result record
 inside the user's runtime directory; the replacement shell watches that record
 to retain update progress and report success or failure. Package installs do
 not show this Git action. A successful update refreshes Health automatically.
+If Health reports that the official source rejected the installed suite
+identity, the update has not started and installed plugin files remain intact.
+Run the read-only suite `status` check from the candidate source checkout and
+inspect the installed identity and payload before changing the predecessor
+contract. Only an explicitly selected exact predecessor with verified plugin
+digests may be added; never bypass the rejection by copying plugin files.
 
 ## Privacy and lifecycle
 
