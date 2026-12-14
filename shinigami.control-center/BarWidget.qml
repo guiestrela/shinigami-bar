@@ -233,6 +233,7 @@ Ui.Panel {
 
   function iconFont(id) { return id === "omarchy" ? "omarchy" : bar.fontFamily }
   function iconSize(id) {
+    if (id === "shinigami" && !stockOmarchyHost) return 22
     if (id === "omarchy") return 15
     if (id === "arch") return 17
     if (id === "dragon") return 16
