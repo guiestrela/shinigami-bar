@@ -24,7 +24,7 @@ Item {
 
   implicitWidth: 110
   implicitHeight: 24
-  clip: false
+  clip: true
 
   Item {
     visible: root.archWordmark
@@ -68,7 +68,7 @@ Item {
     objectName: "control-center-shinigami-wordmark"
     visible: root.shinigamiWordmark
     anchors.centerIn: parent
-    width: Math.round(Math.min(parent.height * 1.2,
+    width: Math.round(Math.min(parent.height,
       parent.width / root.imageAspect) * root.imageAspect)
     height: width / root.imageAspect
     tint: root.foreground
