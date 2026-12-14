@@ -31,11 +31,23 @@ These instructions apply to the entire Shinigami Shell repository.
 - Keep runtime fixtures isolated from production. They must use exact temporary paths and dedicated service ownership, must never stop, restart, mutate, or signal the production shell, and must prove complete cleanup.
 - Reject malformed, incomplete, symlinked, or ambiguous recovery state before mutating live files or stopping the shell.
 - Do not commit runtime state, local captures, temporary wrappers, credentials, generated caches, or reports stored outside this repository.
-- Keep version metadata aligned across `VERSION`, package metadata, plugin manifests, contracts, release notes, changelog, PKGBUILD, and `.SRCINFO`.
+
+## Candidate version and package identity
+
+- Read the candidate version from `VERSION`. Keep package metadata, the suite contract, all 27 manifests, QML `suiteVersion` and `implementationVersion` literals, release notes, changelog, PKGBUILD, and `.SRCINFO` aligned with it.
+- After changing plugin files or executable bits, including QML, icons, or vendored copies, verify the final payload before proposing a commit. Use `PluginSpec.payload_digest()` and `suite_payload_digest()` from `scripts/shinigami_suite/model.py` to compare all 27 plugin digests and the suite digest with `public-<version>` in `contracts/lifecycle-predecessors-v1.json`. Matching version strings alone cannot establish package identity.
+- Investigate any mismatch against the intended changes. For an authorized, unpublished candidate, update only the affected `pluginDigests` entries and `payloadDigest` together with the expected digest in `tests/test_package_release.py`. Preserve historical identities and exact source predecessors. If the version has been published, advance the version according to `docs/development/release.md`.
 
 ## Validation
 
 Run targeted tests first, then the applicable release gates. The release runbook is `docs/development/release.md`.
+
+For version or plugin payload changes, start with these checks.
+
+```bash
+python3 tests/test_package_release.py -k test_versions_and_all_plugin_manifests_agree -k test_lifecycle_contract_pins_exact_release_identities
+python3 tests/test_shinigami_suite.py -k current_package
+```
 
 Core source gates include:
 

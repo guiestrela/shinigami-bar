@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from shinigami_suite.config import remove_suite  # noqa: E402
-from shinigami_suite.model import Suite  # noqa: E402
+from shinigami_suite.model import Suite, suite_payload_digest  # noqa: E402
 
 
 NAYUKI_NOTICE = """Third-party notice: QR Code generator library
@@ -222,7 +222,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "1.0.5",
                 "sourceRevisions": ["package:1.0.5"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "858fefa73ba34bd24c993518ddc0b5e54a1762c546fb8323bf63decf53616b06",
+                "payloadDigest": "0216030c1062e4938b6ff321fb56cce7b208bdb5ac46d3a2bf680c4605e44425",
             },
             "source-1.0.4-4d83718": {
                 "suiteVersion": "1.0.4",
@@ -545,7 +545,8 @@ class PackageReleaseTests(unittest.TestCase):
 
         # Archived public releases keep the original namespace; the current
         # package identity uses the active Shinigami roster.
-        current_roster = set(Suite.load(ROOT).plugins)
+        current_suite = Suite.load(ROOT)
+        current_roster = set(current_suite.plugins)
         self.assertEqual(
             set(states["source-0.0.1-9d436cd"]["pluginIds"]), current_roster
         )
@@ -566,11 +567,21 @@ class PackageReleaseTests(unittest.TestCase):
             states["source-0.0.1-774ae8a"]["pluginDigests"],
             states["source-0.0.1-9d436cd"]["pluginDigests"],
         )
-        current_suite = Suite.load(ROOT)
         current_digests = {
-            plugin_id: current_suite.plugins[plugin_id].payload_digest()
-            for plugin_id in current_suite.plugins
+            plugin_id: spec.payload_digest()
+            for plugin_id, spec in current_suite.plugins.items()
         }
+        current_id = f"public-{current_suite.version}"
+        current_package = states[current_id]
+        self.assertEqual(set(current_package["pluginDigests"]), current_roster)
+        for plugin_id, digest in current_digests.items():
+            with self.subTest(identity=current_id, plugin=plugin_id):
+                self.assertEqual(digest, current_package["pluginDigests"][plugin_id])
+        self.assertEqual(
+            suite_payload_digest(current_digests),
+            current_package["payloadDigest"],
+            current_id,
+        )
         self.assertNotEqual(
             states["public-0.0.1"]["pluginDigests"], current_digests
         )
