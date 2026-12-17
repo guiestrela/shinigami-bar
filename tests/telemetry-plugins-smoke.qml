@@ -27,7 +27,7 @@ ShellRoot {
   Telemetry.Service {
     id: telemetryService
     shell: fakeShell
-    manifest: ({id: "shinigami.telemetry", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.telemetry", version: "1.0.5", kinds: ["service"]})
     // Keep this fixture isolated from machine-specific hwmon inventory.
     thermalProbeEnabled: false
   }
@@ -35,7 +35,7 @@ ShellRoot {
   Cpu.Service {
     id: cpuService
     shell: fakeShell
-    manifest: ({id: "shinigami.cpu", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.cpu", version: "1.0.5", kinds: ["service"]})
     gpuProbeEnabled: false
   }
 
@@ -250,6 +250,8 @@ ShellRoot {
       if (root.attempts > 100) return root.fail("widgets did not become ready")
 
       if (!telemetryService.ready || !cpuService.ready) return
+      if (memory.usedLabel !== memory.usedGiB.toFixed(1) + "G")
+        return root.fail("memory bar must show the same one-decimal GiB value as the panel")
       if (!root.gpuFixtureParsed) {
         telemetryService.thermal.parseDetailed("55|63|90|105|44|82|90|39")
         cpuService.gpu.parse([

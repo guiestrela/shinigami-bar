@@ -36,7 +36,7 @@ Ui.Panel {
   readonly property int percent: telemetry ? telemetry.memPercent : 0
   readonly property real usedGiB: telemetry ? telemetry.memUsedGiB : 0
   readonly property real totalGiB: telemetry ? telemetry.memTotalGiB : 0
-  readonly property string usedLabel: String(Math.round(usedGiB)).padStart(2, "0") + "G"
+  readonly property string usedLabel: usedGiB.toFixed(1) + "G"
   readonly property string usageLabel: usedGiB.toFixed(1) + "/" + totalGiB.toFixed(1) + " GiB"
   property url panelSource: Qt.resolvedUrl("MemoryPanel.qml")
   property var acquiredTelemetry: null

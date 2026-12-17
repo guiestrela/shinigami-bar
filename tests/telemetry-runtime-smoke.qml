@@ -22,7 +22,7 @@ ShellRoot {
     Qt.exit(1)
     throw new Error(message)
   }
-  function manifest(id) { return {id: id, version: "1.0.0", kinds: ["service"]} }
+  function manifest(id) { return {id: id, version: "1.0.5", kinds: ["service"]} }
   component ScopedHost: QtObject {
     property string pluginId: ""
     function serviceFor(id) { root.check(false, "raw scoped lookup: " + id); return null }
@@ -43,7 +43,7 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "shinigami.state"
-    implementationVersion: "1.0.0"
+    implementationVersion: "1.0.5"
     host: stateHost
     owner: state
     manifest: root.manifest("shinigami.state")
@@ -183,13 +183,17 @@ ShellRoot {
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 42, "GPU utilization did not restore its row")
         cpu.gpu.parse("sysfs|0|61|0|0\nstatus|ok")
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 0, "observed GPU row disappeared at idle")
-        items[0].close(); items[0].open(); root.panels[0] = items[0].panelItem
-        root.check(root.panels[0] && root.panels[0].gpuUsageView.visible, "GPU activity latch lost on panel reopen")
+        items[0].close(); items[0].open()
+        root.phase = 31
+      } else if (root.phase === 31) {
+        if (!items[0].panelItem) return
+        root.panels[0] = items[0].panelItem
+        root.check(root.panels[0].gpuUsageView.visible, "GPU activity latch lost on panel reopen")
         telemetry.system.parseLoad("invalid"); root.check(telemetry.system.loadAverage.length === 0, "invalid load accepted")
         root.firstGpu = cpu.gpu
         items[0].bar = replacementBar
         cpu.shell = null; telemetry.shell = null; storage.shell = null
-        root.phase++
+        root.phase = 4
       } else if (root.phase === 4) {
         root.samePanels()
         root.check(root.panels[0].gpuUsageView && !root.panels[0].gpuUsageView.visible

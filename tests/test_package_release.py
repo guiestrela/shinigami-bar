@@ -222,7 +222,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "1.0.5",
                 "sourceRevisions": ["package:1.0.5"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "0216030c1062e4938b6ff321fb56cce7b208bdb5ac46d3a2bf680c4605e44425",
+                "payloadDigest": "114781fcb81a510415146fe77c22a78b183de5465dff71b0a6bf3f75a968d8a8",
             },
             "source-1.0.4-4d83718": {
                 "suiteVersion": "1.0.4",

@@ -69,6 +69,22 @@ if grep -Eq 'telemetry-plugins-smoke:|TypeError|ReferenceError|Binding loop|Unab
   fail "telemetry plugin QML runtime error detected"
 fi
 
+install -m 0644 "$repo_root/tests/memory-bar-value-smoke.qml" "$tmpdir/memory-value-shell.qml"
+set +e
+memory_output=$(timeout 8 env XDG_RUNTIME_DIR="$tmpdir/runtime" \
+  QML_IMPORT_PATH="$omarchy_path/shell${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
+  QML2_IMPORT_PATH="$omarchy_path/shell${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}" \
+  "$quickshell_bin" -p "$tmpdir/memory-value-shell.qml" 2>&1)
+memory_rc=$?
+set -e
+printf '%s\n' "$memory_output"
+[[ $memory_rc -eq 0 ]] || fail "memory bar value smoke exited $memory_rc"
+grep -F 'MEMORY_VALUE_PASS' <<<"$memory_output" >/dev/null \
+  || fail "memory bar value success marker missing"
+if grep -Eq 'MEMORY_RED|TypeError|ReferenceError|Binding loop|Unable to assign' <<<"$memory_output"; then
+  fail "memory bar value QML runtime error detected"
+fi
+
 install -m 0644 "$repo_root/tests/gpu-selection-state-smoke.qml" \
   "$tmpdir/state-shell.qml"
 mkdir -m 700 "$tmpdir/state-runtime"
