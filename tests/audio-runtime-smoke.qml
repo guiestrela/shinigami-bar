@@ -10,8 +10,9 @@ ShellRoot {
   property int ticks: 0
   property var savedPanel: null
   property real originalRadius: 0
+  readonly property string suiteVersion: Quickshell.env("SHINIGAMI_TEST_SUITE_VERSION")
   property var audioManifest: ({id: "shinigami.audio",
-    version: "1.0.0", kinds: ["service", "bar-widget"]})
+    version: suiteVersion, kinds: ["service", "bar-widget"]})
   function check(value, message) {
     if (value) return
     console.error("audio-runtime-smoke:", message)
@@ -48,9 +49,9 @@ ShellRoot {
   SuiteRuntime.Provider {
     id: stateProvider
     pluginId: "shinigami.state"
-    implementationVersion: "1.0.0"
+    implementationVersion: root.suiteVersion
     owner: tokenState
-    manifest: ({id: "shinigami.state", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.state", version: root.suiteVersion, kinds: ["service"]})
   }
   Fixtures.AudioRuntimeBackend { id: backend }
   Audio.Service { id: service; nativeBackendOverride: backend }

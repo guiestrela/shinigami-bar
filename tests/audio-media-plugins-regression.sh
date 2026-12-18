@@ -55,6 +55,7 @@ run_smoke() {
 
   local -a qs_fixture_env=(
     SHINIGAMI_MEDIA_QUIESCENCE="$cadence" \
+    SHINIGAMI_TEST_SUITE_VERSION="$suite_version" \
     QT_QPA_PLATFORM=offscreen \
     WAYLAND_DISPLAY= \
     XDG_RUNTIME_DIR="$smoke_root/runtime" \

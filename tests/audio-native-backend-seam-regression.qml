@@ -176,7 +176,8 @@ ShellRoot {
   Audio.Service {
     id: service
     shell: serviceHost
-    manifest: ({id: "shinigami.audio", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.audio",
+      version: Quickshell.env("SHINIGAMI_TEST_SUITE_VERSION"), kinds: ["service"]})
     nativeBackendEnabled: true
     nativeBackendOverride: fakeBackend
   }
