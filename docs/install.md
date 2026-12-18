@@ -165,6 +165,15 @@ Never add a predecessor based on a version string or supported-label list
 alone. If no exact admitted identity matches, use the supervised recovery
 procedure below.
 
+If Health still shows only the older `supported identity labels` text and no
+`Installed identity details`, the request is being handled by an older
+installed updater or managed checkout. Bootstrap the updater from a fresh
+official `main` checkout using the manual command in the [Update section of the
+README](../README.md#update). That path uses the current updater and retains the
+same read-only status and dry-run admission checks; it does not bypass identity
+validation. If it still rejects the install, use its identity summary to
+diagnose the exact revision and payload before any recovery.
+
 The `shinigami-shell` equivalents apply only to a locally built, installed
 package. No update is available through `omarchy pkg` while the package remains
 unpublished.
