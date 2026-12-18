@@ -121,7 +121,7 @@ def sources(service=None):
 
 
 def run_case(shell, service=None, expect_reject=False, timeout=25):
-    with tempfile.TemporaryDirectory(prefix="shinigami-ai-scope-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="shinigami-ai-scope-", dir="/tmp") as temporary:
         base = Path(temporary)
         for name in ("home", "config/omarchy", "state-home", "cache", "data", "run",
                      "omarchy/config/omarchy"):
@@ -136,6 +136,7 @@ def run_case(shell, service=None, expect_reject=False, timeout=25):
             "XDG_STATE_HOME": str(base / "state-home"), "XDG_CACHE_HOME": str(base / "cache"),
             "XDG_DATA_HOME": str(base / "data"), "XDG_DATA_DIRS": str(base / "data"),
             "XDG_RUNTIME_DIR": str(base / "run"), "OMARCHY_PATH": str(base / "omarchy"),
+            "SHINIGAMI_TEST_SUITE_VERSION": (ROOT / "VERSION").read_text().strip(),
             "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "QT_QPA_PLATFORM": "offscreen",
             "QT_QUICK_BACKEND": "software", "QT_FORCE_STDERR_LOGGING": "1",
             "QML_DISABLE_DISK_CACHE": "1",

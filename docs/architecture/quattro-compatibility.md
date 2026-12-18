@@ -61,6 +61,12 @@ conflating package and source claims:
   `omarchy-debug-idle`, and `omarchy-upload-log`;
 - [`omarchy-installed-source-parity-v4.6.1.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.6.1.json)
   records the full Git source tree at that same revision;
+- At official `v4.6.1`, the repository-root `version` file contains
+  `4.0.0.alpha`; the installed file has the same content even though the
+  package identities are `4.6.1-1`. Treat that file value as legacy metadata,
+  not the installed release identity. For this exact host, use the verified
+  package identities together with source revision
+  `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`; do not patch the installed file.
 - [`omarchy-installed-package-v4.5.0.json`](../../contracts/baselines/omarchy-installed-package-v4.5.0.json)
   records the package-managed `omarchy 4.5.0-3` and
   `omarchy-settings 4.5.0-3` layout;

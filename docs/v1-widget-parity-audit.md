@@ -31,7 +31,7 @@ Status values:
 | G5 | CPU widget and panel | Local compact/full widget and lazy panel; GPU detail is lifecycle-gated | Ported | Correct global panel anchoring and complete visual/runtime comparison, including systems without `nvidia-smi`. |
 | G6 | Volume widget and mixer panel | V1-style bar and lazy mixer panel over the official PipeWire state/action owner | Ported | Validate real output/input device changes, app-stream mutation, microphone meter/mute, top/bottom placement, and multi-output lifecycle on Wayland. |
 | G7 | One selected Claude, Codex, or OpenCode indicator and AI panel | One process-wide Shinigami provider service now renders a single selected provider and a local V1-style panel. Claude/Codex reuse the official provider scanners only when their local data exists; OpenCode uses one read-only, cache-free SQLite adapter. | Ported | OpenCode bar, panel, legacy IPC alias, refresh lifecycle, cleanup, and default Top/Bottom product-panel routing are accepted on the validation system. Complete real-account Claude/Codex and physical multi-output acceptance before release. |
-| G8 | Weather, clock, date, idle, DND, recording, Voxtype, Omarchy update | Local V1 weather, clock/date/calendar, active-only status, and update facades over process-wide services and official owners | Adapted, incomplete | Weather has one process-wide source, honors Quattro's saved location, and lazy-loads the V1 panel without the stock Weather poller. the validation system confirms one shared live Voxtype stream plus a real recording/transcription/idle cycle with text insertion. A real no-audio Quattro recording was detected, timed, stopped by physically clicking the visible G8 indicator, finalized as a valid MP4, and cleaned up while G8 expanded and contracted correctly. Complete mixed-scale and physical multi-output acceptance. Idle, notification, and update owners remain authoritative. |
+| G8 | Weather, clock, date, idle, DND, recording, Voxtype, Omarchy update | Local V1 weather, clock/date/calendar, active-only status, and update facades over process-wide services and official owners | Adapted, incomplete | Weather has one process-wide source, honors Quattro's saved location, and lazy-loads the V1 panel without the stock Weather poller; these implementation facts do not complete weather acceptance. Real saved-location response, cold/failed fetch, refresh, unit persistence, Top/Bottom placement, and multi-output remain open as listed below. the validation system confirms one shared live Voxtype stream plus a real recording/transcription/idle cycle with text insertion. A real no-audio Quattro recording was detected, timed, stopped by physically clicking the visible G8 indicator, finalized as a valid MP4, and cleaned up while G8 expanded and contracted correctly. Complete mixed-scale and physical multi-output acceptance. Idle, notification, and update owners remain authoritative. |
 | G9 | MPRIS controls, marquee, pulse, and player panel, including selectable FULL/muse | Local default row, lazy panel, and current V1 24-band vinyl/waveform/transport row over the official keep-loaded media service and one lazy process-wide spectrum owner | Ported | Real `mpv`, two-player source switching, the actual empty/populated Top/Bottom MediaPanel, available/unavailable/crash states, two-client/one-worker lifecycle, 20 pause/resume cycles, resource characterization, and Top/Bottom bar visuals pass on the validation system. Complete degraded/failure presentation and physical multi-output acceptance. |
 | G10 | Idle inhibitor, screenshot/video browser, theme/wallpaper picker | One V1 quick-access pill, a true surface-bound idle inhibitor, and one process-wide picker/media controller with V1-faithful Tanzaku and Hearthstone views; use Quattro's native image picker for its carousel | Ported | Basic open/close, all four modes, style persistence, focused-output routing, worker cleanup, 20-cycle closed-PSS retention, real theme/wallpaper success, controlled theme/wallpaper failure feedback, and screenshot/video copy/open/two-step trash are accepted on the validation system. Tanzaku and the revised Hearthstone wallpaper view are visually accepted; keyboard navigation, warm close cleanup, native carousel coexistence, V1 idle-inhibitor presentation, and a real 4K cold-wallpaper/warm-reopen gate pass. Complete remaining Hearthstone theme/media rendering and physical multi-output acceptance. |
 | G11 | Network state, Wi-Fi/ethernet presentation, throughput, network panel | One process-wide native `shinigami.network` owner with primitive snapshots, exact profile actions, demand-driven scanner/telemetry/reachability, Shinigami QR, Enterprise, and route-bound speed-test seams | Ported in source, acceptance incomplete | The atomic source cutover and fixture gates cover lifecycle, identities, saved profiles, action completion/failure, QR decoding, Enterprise bounds, and speed-test races. Previous host-backed live evidence does not validate this exact native commit. Validate Wi-Fi/Ethernet mutations, Open/WPA2/WPA3, QR, reachability, speed test, NetworkManager loss/full process restart, bottom placement, and physical multi-output on Machine 2; Enterprise remains physically unconfirmed. |
@@ -112,9 +112,11 @@ behavior-preserving plugin-suite migration defined in
 - Phase 2 ownership/backend foundation: substantially implemented.
 - Phase 2 V1 presentation parity: in progress. G1 is separated from the App
   Menu and its complete V1 settings contract is implemented; G3 now has local
-  package/theme Update Center presentation. G8 has accepted top-position
-  weather plus update, idle, DND, recording, and active Voxtype evidence but
-  still needs bottom and multi-output acceptance. G9 FULL/muse passes its
+  package/theme Update Center presentation. G8 has top-position evidence for
+  the weather path plus update, idle, DND, recording, and active Voxtype; this
+  is not full weather acceptance. Real saved-location response, cold/failed
+  fetch, refresh, unit persistence, Bottom placement, and multi-output remain
+  open as listed in the weather capability row. G9 FULL/muse passes its
   focused single-output implementation, visual, lifecycle, failure, and
   resource gates. Final side-by-side and action gates remain for several local
   panels.
@@ -137,9 +139,10 @@ behavior-preserving plugin-suite migration defined in
    top/bottom, mixed-scale, and multi-output acceptance remains open.**
 2. Restore group semantics and center presentation: move Omarchy update to G8,
    implement V1 status/weather facades, and correct G3. **Implemented locally;
-   top weather/update/idle/DND, recording, and active Voxtype runtime paths pass
-   on the validation system, while bottom and multi-output
-   acceptance remains open.**
+   top weather-path/update/idle/DND, recording, and active Voxtype runtime paths
+   have evidence on the validation system. Full weather acceptance (real
+   location response, cold/failure, refresh, unit persistence, Bottom, and
+   multi-output) remains open.**
 3. Implement the G7 single-provider AI facade with correct assets and OpenCode
    parity. **Implemented and accepted for OpenCode on the validation system; final
    Claude/Codex account-data and multi-output acceptance remains open.**

@@ -16,6 +16,9 @@ ShellRoot {
   readonly property bool quiescenceCheck: Quickshell.env("SHINIGAMI_MEDIA_QUIESCENCE") === "1"
   property int quietCase: 0
   property int quietTicks: 0
+  property int discretePositionWaitTicks: 0
+  property bool discretePositionPending: false
+  property var discretePositionMedia: null
   property var quietObservers: []
   property var quietMeasurements: []
   property real quietStarted: 0
@@ -67,15 +70,20 @@ ShellRoot {
     return measured
   }
 
-  function checkDiscretePosition(media) {
+  function beginDiscretePosition(media) {
     media.close()
     media.visible = true
     playerA.isPlaying = false
     playerA.length = 245
     playerA.position = 10.75
     media.toggle()
+    discretePositionMedia = media
+    discretePositionPending = true
+    discretePositionWaitTicks = 0
+  }
+
+  function checkDiscretePosition(media) {
     const panel = media.panelItem
-    if (!panel) return false
     let valid = panel.currentPosition === 10
     playerA.position = 20.75
     valid = valid && panel.currentPosition === 20
@@ -135,6 +143,20 @@ ShellRoot {
 
   function checkQuiescence(media) {
     if (!media) return
+    if (quietCase >= quietCases.length) {
+      if (!discretePositionPending || !discretePositionMedia) return
+      if (!discretePositionMedia.panelLoaded) {
+        if (++discretePositionWaitTicks > 40)
+          return fail("media panel did not finish loading for position check")
+        return
+      }
+      const valid = checkDiscretePosition(discretePositionMedia)
+      discretePositionPending = false
+      if (!valid) return fail("discrete position contract failed")
+      console.log("media quiescence smoke passed")
+      Qt.quit()
+      return
+    }
     const scenario = quietCases[quietCase]
     if (quietTicks === 0) {
       media.close()
@@ -215,9 +237,8 @@ ShellRoot {
     console.log("MEDIA_CADENCE", JSON.stringify({ scenario: scenario, seconds: seconds,
       surfaces: rows, positionReads: reads, valid: valid }))
     if (++quietCase < quietCases.length) { quietTicks = 0; return }
-    if (quietFailures.length !== 0 || !checkDiscretePosition(media)) return fail("media cadence/stop/position contract: " + JSON.stringify(quietFailures))
-    console.log("media quiescence smoke passed")
-    Qt.quit()
+    if (quietFailures.length !== 0) return fail("media cadence/stop contract: " + JSON.stringify(quietFailures))
+    beginDiscretePosition(media)
   }
 
   function fail(message) {

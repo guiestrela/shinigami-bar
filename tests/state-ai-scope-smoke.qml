@@ -60,7 +60,8 @@ ShellRoot {
     id: state
     omarchyPath: Quickshell.env("OMARCHY_PATH")
     shell: fakeShell
-    manifest: ({id: "shinigami.state", version: "1.0.1", kinds: ["service"]})
+    manifest: ({id: "shinigami.state",
+      version: Quickshell.env("SHINIGAMI_TEST_SUITE_VERSION"), kinds: ["service"]})
   }
 
   function attempt() {

@@ -8,6 +8,7 @@ source "$repo_root/tests/lib/qs-runner.sh"
 shinigami_load_omarchy_baseline
 omarchy_path=$OMARCHY_PATH
 quickshell_bin=${QUICKSHELL_BIN:-/usr/bin/quickshell}
+suite_version=$(<"$repo_root/VERSION")
 tmpdir=$(mktemp -d /tmp/shinigami-audio-media.XXXXXX)
 trap 'rm -rf -- "$tmpdir"' EXIT
 
@@ -102,6 +103,7 @@ run_spectrum_smoke() {
 
   local -a qs_fixture_env=(
     PATH="$smoke_root/bin:/usr/bin:/bin" \
+    SHINIGAMI_TEST_SUITE_VERSION="$suite_version" \
     SHINIGAMI_CAVA_TEST_MODE="$mode" \
     QT_QPA_PLATFORM=offscreen \
     WAYLAND_DISPLAY= \

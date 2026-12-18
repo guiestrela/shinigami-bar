@@ -19,7 +19,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - OneDrive sync verification parses the client's explicit `Overall status` values (`IN SYNC`, `NOT IN SYNC`, and `INDETERMINATE`) and preserves supported legacy text output. Verification remains a manual point-in-time check; recent-file activity reflects local modification times and must not imply upload completion.
 - Control Center Health enables **Update bar** only after its read-only availability check reports an update.
 - Do not modify `/usr/share/omarchy` during routine Shinigami development. For an explicitly user-authorized host-integration fix, make the corresponding source-level change in Omarchy when its source checkout is available and keep any installed-system patch reproducible in this repository. Installed host edits require explicit user authorization and do not count as compatibility evidence. Compatibility claims must remain revision-bound to the pinned host baselines.
-- Before **every Omarchy-related project edit or update**—including implementation, UI/QML, packaging, host integration, compatibility changes, and fixes—verify and record the target machine's currently installed Omarchy version from that host (check both the installed package identity, such as `pacman -Q omarchy omarchy-settings`, and `/usr/share/omarchy/version`). Perform this check during the current task before editing; never rely on a version remembered from an earlier task or reported by a container, runner, or another machine. For changes depending on host behavior or source, also verify the exact official Omarchy source commit corresponding to the installed package; a matching release label alone is insufficient. If the target version cannot be read, the package/version-file evidence conflicts, or the exact source revision cannot be established, do not prepare or apply a host-dependent change and do not claim compatibility—report the mismatch and obtain the target host's version/revision first.
+- Before **every Omarchy-related project edit or update**—including implementation, UI/QML, packaging, host integration, compatibility changes, and fixes—verify and record the target machine's currently installed Omarchy version from that host (check both the installed package identity, such as `pacman -Q omarchy omarchy-settings`, and `/usr/share/omarchy/version`). Perform this check during the current task before editing; never rely on a version remembered from an earlier task or reported by a container, runner, or another machine. For changes depending on host behavior or source, also verify the exact official Omarchy source commit corresponding to the installed package; a matching release label alone is insufficient. If the package identity and version-file text differ, compare the file with `version` at that exact official source commit. When package identity and source revision are verified and the installed file exactly matches the official commit, record the marker as non-authoritative legacy metadata and use the package identity plus source revision for baseline selection; do not edit `/usr/share/omarchy/version`. If package identity cannot be established, the file differs from the official source, or the exact source revision cannot be established, do not prepare or apply a host-dependent change and do not claim compatibility—report the mismatch and obtain the target host's version/revision first.
 
 ## Source changes
 
@@ -118,6 +118,15 @@ regressions, for example:
 SHINIGAMI_OMARCHY_BASELINE_PROFILE=installed-package \
   SHINIGAMI_OMARCHY_BASELINE_VERSION=4.6.1 \
   ./tests/network-plugin-regression.sh
+```
+
+The same snapshot also supports the isolated panel-geometry gate; this synthetic
+component check does not establish physical Wayland or multi-monitor acceptance:
+
+```bash
+SHINIGAMI_OMARCHY_BASELINE_PROFILE=installed-package \
+  SHINIGAMI_OMARCHY_BASELINE_VERSION=4.6.1 \
+  ./tests/panel-window-geometry-regression.sh
 ```
 
 This workstation baseline does not replace the release compatibility pins or

@@ -21,6 +21,8 @@ keyboard_panel_sha=96245f2da8d38baa0017caa285d596c485bd19a3a4d2cd1675bee9d84ffba
 if [[ $SHINIGAMI_OMARCHY_SOURCE_REVISION == 50d687a1f27063513cf42e6f33c3a4fcb17c24ed \
    || $SHINIGAMI_OMARCHY_SOURCE_REVISION == e71a816e9032f040225e086c7256f73e8080ae45 ]]; then
   keyboard_panel_sha=e509278a51a7e9b45fa3a6fa630bedcd671a0f34202bfb7413a5b6a2f88d7e22
+elif [[ $SHINIGAMI_OMARCHY_SOURCE_REVISION == 9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c ]]; then
+  keyboard_panel_sha=083480613764e8342c254cfab8a4efd7e882b835e3b3717292b96e79989fda82
 elif [[ $SHINIGAMI_OMARCHY_SOURCE_REVISION == 4c1b4cb3a94447aff39af98e2fcc0490a9fb32e7 ]]; then
   keyboard_panel_sha=b7243c0397608a0a2a2dc2a3202a88c1e4b4b35d8da37895a1db8993422ce36f
 elif [[ $SHINIGAMI_OMARCHY_SOURCE_REVISION == 76e11b4f4c031cc9c5291dd5c7115eb2815b765f \
@@ -41,6 +43,12 @@ fi
 printf 'PINNED_KEYBOARD_PANEL source=%s sha256=%s\n' \
   "$SHINIGAMI_OMARCHY_SOURCE_REVISION" "$keyboard_panel_sha"
 
+keyboard_layer_lines=8
+if [[ $SHINIGAMI_OMARCHY_SOURCE_REVISION == 9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c ]]; then
+  # The 4.6.1 KeyboardPanel has six removable layer-shell declarations.
+  keyboard_layer_lines=6
+fi
+
 /usr/bin/python3 -I - "$repo_root" <<'PY'
 import hashlib
 import re
@@ -49,11 +57,11 @@ from pathlib import Path
 
 repo = Path(sys.argv[1])
 expected = {
-    "shinigami.ai/AiUsagePanel.qml": "adb7e154226a79de1aea92070517c775d2f51144c3c6fef0a38f750c249a7284",
+    "shinigami.ai/AiUsagePanel.qml": "391b3bed229056e9268efb3108c09d1e96df67530ef52ed8ac91b42f9a34c29a",
     "shinigami.audio/AudioPanel.qml": "fedbe78ccc91b1e86764eaa5234f64b1f2519555b47cc6043ded86e6127d7d4e",
     "shinigami.battery/BatteryPanel.qml": "206ca91629a5ffba449566fdf0c278287eaf6e7adaac9ddbc11dd91834594720",
     "shinigami.bluetooth/BluetoothPanel.qml": "44a5f3dd0346cf31ec470f783a46b97fd7dffbc4aa2e97cc6f8fabee533988fa",
-    "shinigami.display-manager/BrightnessPanel.qml": "35ee4885b8d42864c096881818b06b74f51cdef044b131ce1e6bfde981fde635",
+    "shinigami.display-manager/BrightnessPanel.qml": "7bbdffd1f238b0058eb67e52a61be1d7b14e582cbe6a904b0a1d7eb6e6f91968",
     "shinigami.center/CalendarPanel.qml": "4c4b6cd37c2284166e5f06bd037d1173952a855c6a8be91e45b9c359c8cd18f2",
     "shinigami.center/WeatherPanel.qml": "4946234427c56d54fbc5e7f884802ef5b800e7ccd5567c3ffb4fe1b8fc8294dd",
     "shinigami.control-center/ControlCenterPanel.qml": "c94871647554290ab86a21b2184c95525934be5cacf5b8e28ebcde7645323f26",
@@ -126,7 +134,7 @@ rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
   "$repo_root/shinigami.bar/core/BarPanel.qml" \
   || fail 'BarPanel source is not bar-width'
 
-tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/shinigami-panel-geometry.XXXXXX")
+tmpdir=$(mktemp -d /tmp/shinigami-panel-geometry.XXXXXX)
 trap 'rm -rf -- "$tmpdir"' EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
@@ -143,7 +151,7 @@ cp -- "$repo_root/tests/fixtures/FixturePanelWindow.qml" \
 cp -- "$repo_root/shared/presentation/ShinigamiPanel.qml" "$base/shared/"
 cp -- "$repo_root/tests/panel-window-geometry-smoke.qml" "$base/shell.qml"
 
-/usr/bin/python3 -I - "$base" <<'PY'
+/usr/bin/python3 -I - "$base" "$keyboard_layer_lines" <<'PY'
 import re
 import sys
 from pathlib import Path
@@ -200,7 +208,7 @@ def platform_stub(path, expected_windows, expected_edges, expected_layer_lines):
         raise SystemExit(f"layer-shell line count drifted in {path}: {removed}")
     path.write_text("".join(filtered), encoding="utf-8")
 
-platform_stub(base / "Ui/KeyboardPanel.qml", 2, 2, 8)
+platform_stub(base / "Ui/KeyboardPanel.qml", 2, 2, int(sys.argv[2]))
 platform_stub(base / "shared/ShinigamiPanel.qml", 1, 1, 6)
 for directory in (base / "Ui", base / "shared"):
     (directory / "FixturePanelWindow.qml").write_bytes(fixture.read_bytes())
@@ -226,6 +234,9 @@ run_case() {
     "$root/home/.local/share" "$root/home/.cache" "$root/run" \
     "$root/tmp" "$root/data" "$root/bin"
   chmod 700 "$root/home" "$root/run" "$root/tmp"
+  local runtime_dir
+  runtime_dir=$(mktemp -d "$tmpdir/r.XXXXXX")
+  chmod 700 "$runtime_dir"
   printf '#!/bin/sh\nexit 97\n' > "$root/bin/hyprctl"
   cp "$root/bin/hyprctl" "$root/bin/fc-match"
   chmod 700 "$root/bin/hyprctl" "$root/bin/fc-match"
@@ -263,7 +274,7 @@ PY
     XDG_STATE_HOME="$root/home/.local/state" \
     XDG_DATA_HOME="$root/home/.local/share" \
     XDG_CACHE_HOME="$root/home/.cache" XDG_DATA_DIRS="$root/data" \
-    XDG_RUNTIME_DIR="$root/run" TMPDIR="$root/tmp" PATH="$root/bin" \
+    XDG_RUNTIME_DIR="$runtime_dir" TMPDIR="$root/tmp" PATH="$root/bin" \
     DBUS_SESSION_BUS_ADDRESS="unix:path=$root/run/no-session" \
     DBUS_SYSTEM_BUS_ADDRESS="unix:path=$root/run/no-system" \
     HYPRLAND_INSTANCE_SIGNATURE= WAYLAND_DISPLAY= DISPLAY= \

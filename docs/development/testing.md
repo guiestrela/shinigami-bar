@@ -57,6 +57,17 @@ SHINIGAMI_OMARCHY_BASELINE_PROFILE=installed-package \
   ./tests/network-plugin-regression.sh
 ```
 
+The same exact workstation baseline can run the isolated panel geometry gate:
+
+```bash
+SHINIGAMI_OMARCHY_BASELINE_PROFILE=installed-package \
+  SHINIGAMI_OMARCHY_BASELINE_VERSION=4.6.1 \
+  ./tests/panel-window-geometry-regression.sh
+```
+
+This gate verifies pinned panel geometry and an offscreen synthetic component;
+it is not physical Wayland, multi-monitor, mixed-scale, or hotplug acceptance.
+
 The installed-source-parity job requires an explicit clean Git checkout of the
 official `v4.5.0` source revision `ac2690cd7be4f47e4a255f5e2e78d904d436b068`:
 

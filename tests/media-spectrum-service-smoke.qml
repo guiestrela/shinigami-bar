@@ -48,7 +48,9 @@ ShellRoot {
   Media.Service {
     id: spectrum
     shell: fakeShell
-    manifest: ({id: "shinigami.media", version: "1.0.0", kinds: ["service", "bar-widget"]})
+    manifest: ({id: "shinigami.media",
+      version: Quickshell.env("SHINIGAMI_TEST_SUITE_VERSION"),
+      kinds: ["service", "bar-widget"]})
   }
 
   Timer {
