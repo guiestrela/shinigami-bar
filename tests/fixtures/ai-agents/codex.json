@@ -16,6 +16,10 @@
   "totalPrompts": 69089,
   "totalSessions": 136,
   "activeDays": 31,
+  "costToday": 1.25,
+  "cost5h": 0.4,
+  "cost7d": 2.75,
+  "costCurrency": "USD",
   "todayTokensByModel": {"gpt-test": 1031649},
   "modelUsage": {
     "gpt-test": {

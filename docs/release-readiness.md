@@ -1,16 +1,16 @@
 # Shinigami release readiness
 
-## Current version: 1.0.5
+## Current version: 1.0.6
 
-`VERSION` identifies the current project source as `1.0.5`. A source version, a
+`VERSION` identifies the current project source as `1.0.6`. A source version, a
 branch push, or a working source installation does not establish a published
 release. The historical `1.0.1`, `0.2.5`, and `1.0.0` records below are not
-acceptance evidence for `1.0.5`. Use the [release runbook](development/release.md)
+acceptance evidence for `1.0.6`. Use the [release runbook](development/release.md)
 for official publication, including exact-version evidence, the pinned runtime
 matrix, separate approvals and distribution checksums. Hardware-dependent checks
 remain open until they are recorded for this version and supported host.
 
-The 1.0.5 lifecycle contract includes the exact managed source-checkout
+The 1.0.6 lifecycle contract includes the exact managed source-checkout
 predecessor `source-1.0.4-4d83718` (commit
 `4d83718c2958383190a9821ccd5bf41db7f21752`) so installations from that checkout
 can be evaluated for an update. Admission remains bound to its recorded
@@ -28,7 +28,7 @@ and branch push did not establish package publication or release acceptance.
 `VERSION` previously identified the `1.0.1` source candidate. A source version,
 branch push, or working source installation did not establish a published
 release. Its evidence is historical and does not establish acceptance for
-`1.0.5`.
+`1.0.6`.
 
 ## Historical 1.0.2 status
 

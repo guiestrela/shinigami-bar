@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.5] - Unreleased
+## [1.0.6] - Unreleased
 
 ### Changed
 
@@ -12,6 +12,8 @@
   scroll lists so opening them does not keep growing the panel.
 - OneDrive labels recent files as local modifications; that list does not claim
   the files have completed cloud sync.
+- AI usage now preserves Codex cost totals and their currency when emitted by
+  the usage source, while leaving absent or malformed values unavailable.
 
 ### Fixed
 

@@ -9,6 +9,16 @@ function nonNegativeNumber(value) {
   return Math.max(0, finiteNumber(value, 0))
 }
 
+function optionalCost(value) {
+  return typeof value === "number" && isFinite(value) && value >= 0
+    ? value : -1
+}
+
+function optionalCurrency(value) {
+  return typeof value === "string" && /^[A-Z]{3}$/.test(value)
+    ? value : ""
+}
+
 function boundedString(value, fallback) {
   var text = String(value === undefined || value === null
     ? fallback || "" : value)
@@ -101,6 +111,9 @@ function hasDisplayData(record, limits) {
     || nonNegativeNumber(record.activeDays) > 0
     || (Array.isArray(record.accounts) && record.accounts.length > 0)
     || balanceSnapshot(record.balance) !== null
+    || optionalCost(record.costToday) >= 0
+    || optionalCost(record.cost5h) >= 0
+    || optionalCost(record.cost7d) >= 0
     || (record.ready === true && boundedString(record.tierLabel, "") !== "")
 }
 
@@ -194,6 +207,10 @@ function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
     totalPrompts: nonNegativeNumber(record.totalPrompts),
     totalSessions: nonNegativeNumber(record.totalSessions),
     activeDays: nonNegativeNumber(record.activeDays),
+    costToday: optionalCost(record.costToday),
+    cost5h: optionalCost(record.cost5h),
+    cost7d: optionalCost(record.cost7d),
+    costCurrency: optionalCurrency(record.costCurrency),
     windowTokens: 0,
     hourlyTokens: 0,
     balance: balance,

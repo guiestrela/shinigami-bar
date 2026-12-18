@@ -331,6 +331,10 @@ ShellRoot {
       totalPrompts: 69089,
       totalSessions: 136,
       activeDays: 31,
+      costToday: 1.25,
+      cost5h: 0.4,
+      cost7d: 2.75,
+      costCurrency: "USD",
       modelUsage: { "gpt-test": { inputTokens: 700000 } }
     })
   }
@@ -343,22 +347,56 @@ ShellRoot {
     record.modelUsage["gpt-test"].costLabel = "$7.50"
     agentsService.applyAgentRecord("codex", JSON.stringify(record))
     const provider = agentsService.providerFor("codex")
+    const providerSnapshot = agentsService.providerSnapshot(
+      agentsService.agentRecords.codex)
     const panelProvider = provider ? Object.assign({}, provider, { backend: "fixture" }) : null
     agentsService.providerOverrides = panelProvider ? [panelProvider] : []
     agentsService.providerRevision++
     const visible = provider && provider.balance
       && provider.balance.remaining === 12.5
       && provider.balance.spent === 7.5
+      && provider.costToday === 1.25
+      && provider.cost5h === 0.4
+      && provider.cost7d === 2.75
+      && provider.costCurrency === "USD"
+      && providerSnapshot.costToday === 1.25
+      && providerSnapshot.cost5h === 0.4
+      && providerSnapshot.cost7d === 2.75
       && provider.models.length === 1
       && provider.models[0].costLabel === "$7.50"
       && emptyAgentsPanel.balanceVisible
       && emptyAgentsPanel.balanceDetail === "$7.50 spent of $20.00 funded"
       && !emptyAgentsPanel.codexSpendUnavailable
+    const absentRecord = JSON.parse(codexStatusRecord(true, true))
+    delete absentRecord.costToday
+    delete absentRecord.cost5h
+    delete absentRecord.cost7d
+    delete absentRecord.costCurrency
+    agentsService.applyAgentRecord("codex", JSON.stringify(absentRecord))
+    const absentProvider = agentsService.providerFor("codex")
+    const absentUnavailable = absentProvider
+      && absentProvider.costToday === -1
+      && absentProvider.cost5h === -1
+      && absentProvider.cost7d === -1
+      && absentProvider.costCurrency === ""
+
+    const malformedRecord = JSON.parse(codexStatusRecord(true, true))
+    malformedRecord.costToday = "1.25"
+    malformedRecord.cost5h = -0.4
+    malformedRecord.cost7d = null
+    malformedRecord.costCurrency = "usd"
+    agentsService.applyAgentRecord("codex", JSON.stringify(malformedRecord))
+    const malformedProvider = agentsService.providerFor("codex")
+    const malformedUnavailable = malformedProvider
+      && malformedProvider.costToday === -1
+      && malformedProvider.cost5h === -1
+      && malformedProvider.cost7d === -1
+      && malformedProvider.costCurrency === ""
     agentsService.providerOverrides = previousOverrides
     agentsService.providerRevision++
     agentsService.agentRecords.codex = previousRecord
     agentsService.providerRevision++
-    return !!visible
+    return !!visible && !!absentUnavailable && !!malformedUnavailable
   }
 
   function codexStaleLimitsContract() {

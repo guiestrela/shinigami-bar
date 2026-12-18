@@ -28,7 +28,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "shinigami.bar"
-    implementationVersion: "1.0.5"
+    implementationVersion: "1.0.6"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest

@@ -52,6 +52,12 @@ It owns density, typography, pill/chrome geometry, motion durations, and
 theme-derived colors. Runtime services and widget behavior must not depend on
 the active style.
 
+The G7 AI usage panel remains a shared feature surface across bar styles. Its
+provider data, refresh lifecycle, and availability rules belong to
+`shinigami.ai`, not to a style package. Optional Codex spend rows use the
+shared panel/detail-row treatment and appear only for valid values supplied by
+the host record; styles must not fabricate costs or change their availability.
+
 To add a style:
 
 1. Add its directory and all four contract files listed above.

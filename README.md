@@ -20,6 +20,7 @@ styles and independently configurable widgets.</p>
 ## What’s in Shinigami
 
 - **Bar styles** include V1 and the V2 Full, Fit, Dock, and Notch layouts. The Control Center manages the active style and widget placement.
+- **AI usage** brings Claude, Codex, and OpenCode usage into one provider-aware widget and panel. Optional Codex spend totals for today, 5 hours, and 7 days appear only when the host usage record supplies valid amounts; missing data is not estimated.
 - **Launcher:** the bar's high-resolution wordmark is 20 px tall. Open **Control Center → Configure → Logo** to select **Icon** and choose **Shinigami**; the transparent mark follows the launcher's icon size, alignment, and foreground color.
 - **Display Manager** combines monitor configuration, scaling, text size, and brightness. Resolution, scale, rotation, and text-size menus scroll within a bounded panel; scroll over the widget to adjust brightness.
 - **Shinigami Wallpapers** opens a folder-backed wallpaper panel with per-display settings. Middle-click advances wallpapers across displays. Video posters in Single mode are prepared one at a time.

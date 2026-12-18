@@ -863,7 +863,15 @@ Current Phase 2 foundation:
   record paths process-wide while G7 is active; disabled G7/providers own no
   collector, record watcher, legacy provider, or OpenCode worker. On the
   pinned older Quattro baselines, the
-  legacy `omarchy.model-usage` providers remain an exclusive fallback;
+  legacy `omarchy.model-usage` providers remain an exclusive fallback.
+  Codex records may additionally carry optional `costToday`, `cost5h`, and
+  `cost7d` non-negative numeric amounts and a three-letter uppercase
+  `costCurrency`. Parsing and provider snapshots preserve only valid values;
+  absent or malformed fields remain unavailable. The panel displays each
+  period only when its own amount is available and never derives spend from
+  token totals. This is a pass-through contract, not a claim that every host
+  collector emits these fields; emission must be verified for the pinned host
+  revision.
 - OpenCode is supplied by one plugin-local read-only SQLite adapter because the
   consumed Agents record set does not publish an OpenCode record. It runs at
   activation and every five minutes while OpenCode data exists, writes no
@@ -872,10 +880,12 @@ Current Phase 2 foundation:
   summon/hide routing, real Wayland panel mapping, and the complete pinned
   Quattro contract suite remain the acceptance boundary. Real Claude/Codex
   account-data on the current Agents host and multi-output acceptance remain
-  gates. The consumed Agents manifest, update command, collectors, and record
-  schema are revision-bound to Omarchy `v4.0.0` (`f0020448`) by a
-  repository-owned compatibility contract rather than inferred from mutable
-  installed files.
+  gates. Host Agents schema and collector compatibility is bound to explicit
+  revisioned contracts (including Omarchy `v4.0.0` at
+  `f0020448ca87329199de7cb12f2015ebc4a3e5e7` and `v4.5.0` at
+  `ac2690cd7be4f47e4a255f5e2e78d904d436b068`), not inferred from mutable
+  installed files. A source contract or fixture pass does not substitute for
+  the applicable runtime or account-data acceptance gates.
 - G9 replaces only the official media presentation. The keep-loaded
   `omarchy.media` service remains the MPRIS/PipeWire selection and transport-action
   owner while Shinigami views supply the default row, FULL/muse row, lazy panel,

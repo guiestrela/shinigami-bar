@@ -197,7 +197,7 @@ Published and package identities, plus explicitly selected source-checkout
 predecessors, are declared in
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json);
 a version range or arbitrary development checkout is not an admission rule.
-The 1.0.5 source explicitly admits the exact 1.0.4 managed checkout at
+The 1.0.6 source explicitly admits the exact 1.0.4 managed checkout at
 `4d83718c2958383190a9821ccd5bf41db7f21752` (`source-1.0.4-4d83718`). Its
 recorded plugin digests must still match the installed payload; this entry does
 not accept another 1.0.4 revision or modified plugin files.

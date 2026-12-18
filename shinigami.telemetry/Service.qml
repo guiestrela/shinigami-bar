@@ -15,7 +15,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "shinigami.telemetry"
-    implementationVersion: "1.0.5"
+    implementationVersion: "1.0.6"
     owner: root
     host: root.shell
     manifest: root.manifest
