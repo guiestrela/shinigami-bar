@@ -883,7 +883,9 @@ ShinigamiPanel {
                   }
 
                   Text {
-                    width: parent.width - x - expandIcon.width - parent.spacing
+                    width: parent.width - x - expandIcon.width
+                      - parent.spacing
+                      - (qrButton.visible ? qrButton.width + parent.spacing : 0)
                     anchors.verticalCenter: parent.verticalCenter
                     text: String(networkRow.modelData.ssid || "Hidden network")
                     color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
@@ -892,6 +894,18 @@ ShinigamiPanel {
                     font.weight: networkRow.modelData.connected ? Font.Medium : Font.Normal
                     elide: Text.ElideRight
                     renderType: Text.NativeRendering
+                  }
+
+                  PanelButton {
+                    id: qrButton
+                    objectName: "networkQrAction:" + networkRow.key
+                    visible: networkRow.modelData.connected === true
+                      && networkRow.modelData.canShare === true
+                    width: Commons.Style.space(76)
+                    label: "QR Code"
+                    enabled: !panel.networkService.busy
+                      && !panel.restartRequired()
+                    onClicked: panel.activateQrButton(networkRow.modelData)
                   }
 
                   Presentation.IconText {
@@ -951,7 +965,6 @@ ShinigamiPanel {
                     id: primaryButton
                     objectName: "networkPrimaryAction:" + networkRow.key
                     width: parent.width
-                      - (qrButton.visible ? qrButton.width + parent.spacing : 0)
                       - (forgetButton.visible
                         ? forgetButton.width + parent.spacing : 0)
                     label: networkRow.actionRunning
@@ -963,18 +976,6 @@ ShinigamiPanel {
                       && !panel.restartRequired()
                       && panel.canRunPrimary(networkRow.modelData)
                     onClicked: panel.runPrimary(networkRow.modelData)
-                  }
-
-                  PanelButton {
-                    id: qrButton
-                    objectName: "networkQrAction:" + networkRow.key
-                    visible: networkRow.modelData.connected === true
-                      && networkRow.modelData.canShare === true
-                    width: Commons.Style.space(92)
-                    label: "QR Code"
-                    enabled: !panel.networkService.busy
-                      && !panel.restartRequired()
-                    onClicked: panel.activateQrButton(networkRow.modelData)
                   }
 
                   PanelButton {
