@@ -332,6 +332,10 @@ The release targets Omarchy 4.5.0-3 with source parity and Agents at v4.5.0;
 the installed-package gate pins 4.5.0-3.
 Pinned configuration is not a physical-acceptance claim.
 
+An additional exact Omarchy 4.6.1-1 package/source snapshot is available for
+current workstation regressions. It does not change the release target,
+compatibility pins, or physical acceptance status.
+
 | Component | Required identity |
 | --- | --- |
 | Omarchy | `omarchy 4.5.0-3` |

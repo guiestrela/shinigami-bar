@@ -156,7 +156,14 @@ shinigami_validate_omarchy_baseline_schema() {
   ' "$manifest" >/dev/null \
     || shinigami_baseline_fail \
       "baseline profile is unsupported: $manifest" || return
-  jq -e '.repository == "https://github.com/basecamp/omarchy"' \
+  jq -e '
+    if .id == "installed-package-v4.6.1"
+        or .id == "installed-source-parity-v4.6.1" then
+      .repository == "https://github.com/omacom/omarchy"
+    else
+      .repository == "https://github.com/basecamp/omarchy"
+    end
+  ' \
     "$manifest" >/dev/null \
     || shinigami_baseline_fail \
       "baseline repository is not authoritative: $manifest" || return
@@ -170,7 +177,10 @@ shinigami_validate_omarchy_baseline_schema() {
     || shinigami_baseline_fail \
       "baseline provenance must be an object: $manifest" || return
   jq -e '
-    if .id == "installed-package-v4.5.0"
+    if .id == "installed-package-v4.6.1"
+        or .id == "installed-source-parity-v4.6.1" then
+      .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-15"}
+    elif .id == "installed-package-v4.5.0"
         or .id == "installed-package-v4.0.6"
         or .id == "installed-source-parity-v4.0.6"
         or .id == "forward-compat-246f33a2"
@@ -261,7 +271,8 @@ shinigami_validate_omarchy_baseline_schema() {
   case $profile in
     installed-package)
       jq -e '
-        if .id == "installed-package-v4.5.0"
+        if .id == "installed-package-v4.6.1"
+            or .id == "installed-package-v4.5.0"
             or .id == "installed-package-v4.0.6"
             or .id == "installed-package-v4.0.4"
             or .id == "installed-package-v4.0.3"
@@ -281,7 +292,9 @@ shinigami_validate_omarchy_baseline_schema() {
           and (.provenance.subtreeOwners | type == "object")
           and (.provenance.subtreeOwners | keys | sort
             == ["bin", "config", "shell"])
-          and (if .id == "installed-package-v4.5.0" then
+          and (if .id == "installed-package-v4.6.1" then
+            .provenance.subtreeOwners.bin == ["omarchy", "omarchy-settings"]
+          elif .id == "installed-package-v4.5.0" then
             .provenance.subtreeOwners.bin == ["omarchy", "omarchy-settings"]
           else .provenance.subtreeOwners.bin == "omarchy" end)
           and .provenance.subtreeOwners.config == "omarchy-settings"
@@ -571,7 +584,8 @@ shinigami_validate_installed_package_provenance() {
     shinigami_validate_omarchy_baseline_schema "$requested_manifest" || return
   fi
   [[ $(jq -r '.profile' "$requested_manifest") == installed-package \
-      && ( $(jq -r '.id' "$requested_manifest") == installed-package-v4.5.0 \
+      && ( $(jq -r '.id' "$requested_manifest") == installed-package-v4.6.1 \
+        || $(jq -r '.id' "$requested_manifest") == installed-package-v4.5.0 \
         || $(jq -r '.id' "$requested_manifest") == installed-package-v4.0.6 \
         || $(jq -r '.id' "$requested_manifest") == installed-package-v4.0.4 \
         || $(jq -r '.id' "$requested_manifest") == installed-package-v4.0.3 \
@@ -778,6 +792,8 @@ shinigami_load_omarchy_baseline() {
     installed-package)
       requested_path=/usr/share/omarchy
       case $baseline_version in
+        4.6.1)
+          manifest="$shinigami_baseline_repo_root/contracts/baselines/omarchy-installed-package-v4.6.1.json" ;;
         4.5.0)
           manifest="$shinigami_baseline_repo_root/contracts/baselines/omarchy-installed-package-v4.5.0.json" ;;
         4.0.6)
@@ -800,6 +816,8 @@ shinigami_load_omarchy_baseline() {
         || shinigami_baseline_fail \
           'OMARCHY_PATH is required for installed-source-parity' || return
       case $baseline_version in
+        4.6.1)
+          manifest="$shinigami_baseline_repo_root/contracts/baselines/omarchy-installed-source-parity-v4.6.1.json" ;;
         4.5.0)
           manifest="$shinigami_baseline_repo_root/contracts/baselines/omarchy-installed-source-parity-v4.5.0.json" ;;
         4.0.6)

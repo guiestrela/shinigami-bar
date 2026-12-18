@@ -48,6 +48,15 @@ baseline jobs. The installed-package job defaults to the package-managed host:
 ./tests/omarchy-installed-package-contract-regression.sh
 ```
 
+For a network regression against the exact Omarchy 4.6.1 workstation snapshot,
+select its installed package identity explicitly:
+
+```bash
+SHINIGAMI_OMARCHY_BASELINE_PROFILE=installed-package \
+  SHINIGAMI_OMARCHY_BASELINE_VERSION=4.6.1 \
+  ./tests/network-plugin-regression.sh
+```
+
 The installed-source-parity job requires an explicit clean Git checkout of the
 official `v4.5.0` source revision `ac2690cd7be4f47e4a255f5e2e78d904d436b068`:
 
@@ -122,6 +131,16 @@ Every host-bound test both imports `tests/lib/baselines.sh` and invokes its
 loader. The complete-host jobs select three repository-owned manifests with
 non-overlapping claims; the Agents job selects its separate narrower manifest:
 
+- `contracts/baselines/omarchy-installed-package-v4.6.1.json` binds the
+  installed `omarchy 4.6.1-1` and `omarchy-settings 4.6.1-1` packages, including
+  their package-owned `bin/`, `shell/`, and `config/` inventories and the
+  installed Quickshell `0.3.2.r7.g2b4501a-15` identity;
+- `contracts/baselines/omarchy-installed-source-parity-v4.6.1.json` binds the
+  official `v4.6.1` source revision
+  `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`;
+- `scripts/generate-installed-package-baseline.py` recreates the package
+  manifest only when the installed Pacman versions/owners and a clean checkout
+  of the canonical Omarchy repository at that exact revision all match;
 - `contracts/baselines/omarchy-installed-package-v4.5.0.json` binds the
   package-managed `omarchy 4.5.0-3`, `omarchy-settings 4.5.0-3` layout;
 - `contracts/baselines/omarchy-installed-source-parity-v4.5.0.json` binds the

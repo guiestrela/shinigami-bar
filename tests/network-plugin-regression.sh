@@ -1175,9 +1175,9 @@ rg -Fq 'function qrShareEligible(' "$native_model" \
   || fail "secured QR action lacks persisted-profile eligibility"
 rg -Fq 'adapter.savedProfileCatalogAvailable !== true' "$service" \
   || fail "secured QR secret dispatch accepts an incomplete profile catalog"
-rg -Fq 'onClicked: panel.activateQrButton(networkRow.modelData)' \
+rg -Fq 'onClicked: panel.activateQrButton(' \
   "$repo_root/shinigami.network/NetworkPanel.qml" \
-  || fail "adjacent QR button bypasses explicit gesture activation"
+  || fail "header QR action bypasses explicit gesture activation"
 if rg -q 'nmcli|omarchy|subprocess|shell=True|/bin/(sh|bash)' \
     "$qr_secret_helper"; then
   fail "Wi-Fi QR secret helper crosses its exact D-Bus boundary"
@@ -1271,12 +1271,27 @@ rg -Fq 'endTrafficConsumer(root)' "$widget" \
   || fail "Ethernet bar does not release demand-driven telemetry"
 rg -Fq 'id: trafficRetry' "$widget" \
   || fail "Ethernet telemetry has no transient authority retry"
-rg -Fq 'objectName: "networkQrAction:" + networkRow.key' \
+rg -Fq 'objectName: "networkQrAction"' \
   "$repo_root/shinigami.network/NetworkPanel.qml" \
-  || fail "native connected row has no adjacent Shinigami QR action"
-rg -Fq 'label: "QR Code"' \
+  || fail "native Network header has no Shinigami QR action"
+rg -Fq 'icon: "qr_code_2"' \
   "$repo_root/shinigami.network/NetworkPanel.qml" \
-  || fail "native connected row does not label its adjacent QR action"
+  || fail "native Network header does not use the Wi-Fi QR icon"
+rg -Fq 'tooltip: "Share Wi-Fi as QR code"' \
+  "$repo_root/shinigami.network/NetworkPanel.qml" \
+  || fail "native Network header does not explain the QR action"
+rg -Fq 'activeFocusOnTab: true' \
+  "$repo_root/shinigami.network/NetworkPanel.qml" \
+  || fail "native Network header QR action is not keyboard-focusable"
+rg -Fq 'Accessible.onPressAction: action.activate()' \
+  "$repo_root/shinigami.network/NetworkPanel.qml" \
+  || fail "native Network header QR action has no assistive activation route"
+rg -Fq 'Keys.onReturnPressed: function(event)' \
+  "$repo_root/shinigami.network/NetworkPanel.qml" \
+  || fail "native Network header QR action has no keyboard activation route"
+rg -Fq 'Keys.onSpacePressed: function(event)' \
+  "$repo_root/shinigami.network/NetworkPanel.qml" \
+  || fail "native Network header QR action cannot activate with Space"
 rg -Fq 'Accessible.onPressAction: button.activate()' \
   "$repo_root/shinigami.network/NetworkPanel.qml" \
   || fail "native panel actions have no assistive press route"

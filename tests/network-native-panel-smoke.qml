@@ -222,8 +222,7 @@ ShellRoot {
       if (root.phase === 2) {
         const secure = service.networks[0]
         panel.expandedKey = secure.entryKey
-        const qr = root.findNamed(panel,
-          "networkQrAction:" + secure.entryKey)
+        const qr = root.findNamed(panel, "networkQrAction")
         const keyCatcher = root.findNamed(
           panel, "shinigamiNetworkPanelKeyCatcher")
         const qrCanvas = root.findNamed(panel, "shinigamiNetworkQrCanvas")
@@ -234,7 +233,11 @@ ShellRoot {
         if (service.qrGestureCalls !== 0 || service.qrSecretCalls !== 0
             || qrCanvas.visible)
           return root.fail("presentation route authorized a saved-secret read")
-        if (!qr.activate() || service.qrGestureCalls !== 1
+        if (!qr.visible || qr.icon !== "qr_code_2")
+          return root.fail("header QR action was not visible")
+        if (!qr.activate())
+          return root.fail("header QR action did not activate")
+        if (service.qrGestureCalls !== 1
             || service.qrSecretCalls !== 1 || !service.qrOwner)
           return root.fail("explicit QR button did not authorize one secret read")
         const evidence = { requestToken: service.qrRequestToken }
@@ -251,31 +254,29 @@ ShellRoot {
         const connected = root.connectedForLayout
         const primary = root.findNamed(panel,
           "networkPrimaryAction:" + connected.entryKey)
-        const qr = root.findNamed(panel,
-          "networkQrAction:" + connected.entryKey)
-        if (!primary || !qr || qr.parent !== primary.parent
-            || primary.parent.children.indexOf(primary)
-              >= primary.parent.children.indexOf(qr)
-            || qr.visible !== true || qr.label !== "QR Code")
-          return root.fail("QR Code was not placed beside Disconnect"
+        const qr = root.findNamed(panel, "networkQrAction")
+        if (!primary || !qr || qr.parent === primary.parent
+            || qr.visible !== true || qr.icon !== "qr_code_2"
+            || qr.tooltip !== "Share Wi-Fi as QR code")
+          return root.fail("QR action was not placed in the panel header"
             + " primary=" + !!primary + " qr=" + !!qr
-            + " sibling=" + !!(primary && qr && qr.parent === primary.parent)
-            + " ordered=" + !!(primary && qr
-              && primary.parent.children.indexOf(primary)
-                < primary.parent.children.indexOf(qr))
             + " visible=" + !!(qr && qr.visible)
-            + " label=" + (qr ? qr.label : "missing"))
+            + " icon=" + (qr ? qr.icon : "missing"))
         const keyCatcher = root.findNamed(
           panel, "shinigamiNetworkPanelKeyCatcher")
-        if (!qr.activeFocusOnTab || !keyCatcher
-            || !panel.focusQrAction(1))
-          return root.fail("QR Code action lost keyboard reachability")
+        const focusRequested = panel.focusQrAction(1)
+        if (!keyCatcher || !focusRequested || !qr.activeFocusOnTab)
+          return root.fail("QR action focus failed requested=" + focusRequested
+            + " tabFocusable=" + qr.activeFocusOnTab + " enabled=" + qr.enabled
+            + " visible=" + qr.visible + " keyCatcher=" + !!keyCatcher)
         keyCatcher.textKey("q", Qt.NoModifier)
         const qrCanvas = root.findNamed(panel, "shinigamiNetworkQrCanvas")
         if (!qrCanvas || qrCanvas.visible || service.qrSecretCalls !== 0)
           return root.fail("QR shortcut read a secret without button activation")
-        if (!qr.activate() || !qrCanvas.visible)
-          return root.fail("explicit QR Code button did not open presentation")
+        if (!qr.activate())
+          return root.fail("header QR action did not activate")
+        if (!qrCanvas.visible)
+          return root.fail("header QR action did not open presentation")
         if (panel.openPassword(service.networks[1]) === false)
           return root.fail("credential cleanup setup was rejected")
         panel.passwordText = "clear-on-recovery"

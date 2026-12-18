@@ -1348,7 +1348,7 @@
       "sourceRevisions": [
         "package:1.0.6"
       ],
-      "payloadDigest": "c8a140d1b0146e38ceeb14ed83f686a3fb3e3aeaf7a0c4abc73b530b7c6c3005",
+      "payloadDigest": "1707b6c419418df7c520b1f8c6795df6fd75e154ac644ece2003261529ae775e",
       "pluginDigests": {
         "shinigami.bar": "6f837f2b3c89e9ffbd766c8bb6111ffb70cb26ef40dd787511a12c49b5a913e9",
         "shinigami.state": "28d0e4904bd3f08038fa275c61ed37c9846ab3b5edf75f5ac402be8344fec80a",
@@ -1367,7 +1367,7 @@
         "shinigami.media": "d5cdfebb965fa2c13259e223ff9848078319bd46f498d6f99db018050f14f89e",
         "shinigami.quick-access": "2425e61795cf48e94183de36832b93f02c99de0da5b7138a83a11fa74b119fc0",
         "shinigami.onedrive": "4e35995daa90321c967a76aae3a06984f043dfaa223ddae258a91c00a01780b7",
-        "shinigami.network": "d3fa35b53f31d2efccf9f013a466a32d37885e697037e5538463908287b9ab6d",
+        "shinigami.network": "d3b63013cb3c61970376c91416cde551082ee417bfa43a308d819cc4c1dd37db",
         "shinigami.battery": "c27f0934886f51ba9de2c1db2bcbeb5c3b4d61f6f70b24f90cc4470205882a19",
         "shinigami.display-manager": "e901930056da03026482c32862122aa209f2c218fc1ccd85c40d4f9de8711398",
         "shinigami.power-profile": "0863e2d30e50a7c2eb9282ae585be8c6149b51e838d151714b9b2b557f1193f3",

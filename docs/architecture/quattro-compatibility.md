@@ -10,8 +10,10 @@ by this evidence.
 
 The development branch retains official Omarchy 4.5.0 source and Agents contracts,
 pins the installed 4.5.0-3 package gate, and advances
-the forward reference to 551dc629. These pins are not
-physical release acceptance. The historical Beta.13 physical host acceptance
+the forward reference to 551dc629. A separate 4.6.1 installed-package and
+source-parity snapshot supports current workstation regression runs; it does
+not replace the release compatibility pins or constitute physical acceptance.
+The historical Beta.13 physical host acceptance
 below applies to its recorded single-output Omarchy 4.0.3 setup:
 
 | Component | Observed value |
@@ -47,9 +49,18 @@ The package-managed baseline records these authoritative production anchors:
 | `shell/plugins/bar/BarModel.js` | `908f30edce60dcba46d2039ba3d501fd0faa35fa1f90b7dbda69439288f8a8d0` |
 
 The table is a human-readable set of important anchors, not the complete
-machine identity. Three separate manifests bind every file or symlink below the
-consumed `shell`, `bin`, and `config` subtrees without conflating their claims:
+machine identity. The separately revisioned manifests bind every file or
+symlink below the consumed `shell`, `bin`, and `config` subtrees without
+conflating package and source claims:
 
+- [`omarchy-installed-package-v4.6.1.json`](../../contracts/baselines/omarchy-installed-package-v4.6.1.json)
+  records the installed `omarchy 4.6.1-1` and `omarchy-settings 4.6.1-1`
+  package tree, with source identity tied to official `v4.6.1` at
+  `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`; the packaged `bin/` has 686
+  absolute links, omitting the three source-only tools `omarchy-debug`,
+  `omarchy-debug-idle`, and `omarchy-upload-log`;
+- [`omarchy-installed-source-parity-v4.6.1.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.6.1.json)
+  records the full Git source tree at that same revision;
 - [`omarchy-installed-package-v4.5.0.json`](../../contracts/baselines/omarchy-installed-package-v4.5.0.json)
   records the package-managed `omarchy 4.5.0-3` and
   `omarchy-settings 4.5.0-3` layout;

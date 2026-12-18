@@ -363,7 +363,7 @@ def main() -> None:
         install_guide.split("\n## Install from source\n", 1)[1].split("\n## ", 1)[0],
     ):
         commands = [
-            block.strip()
+            "\n".join(line.strip() for line in block.strip().splitlines())
             for block in bash_pattern.findall(source.split("\n### ", 1)[0])
         ]
         if len(commands) != 1 or commands[0].splitlines() != [
@@ -381,14 +381,15 @@ def main() -> None:
     for block in bash_pattern.findall(readme_install + install_guide):
         if "omarchy pkg add shinigami-shell" in block:
             fail("documentation must not provide an unpublished omarchy pkg install command")
-    for command in (
-        "./scripts/shinigami-suite update --dry-run",
-        "./scripts/shinigami-suite update --yes",
+    for update_contract in (
         "./scripts/shinigami-suite status",
         "./scripts/shinigami-suite uninstall --dry-run",
+        "shinigami-git-update",
+        "Control Center **Health → Check updates**",
+        "**Update bar**",
     ):
-        if command not in readme:
-            fail(f"README landing page is missing lifecycle command: {command}")
+        if update_contract not in readme:
+            fail(f"README landing page is missing lifecycle guidance: {update_contract}")
     packages = json.loads(
         (REPO_ROOT / "contracts/package-runtime-v1.json").read_text(encoding="utf-8")
     )["requiredPackages"]

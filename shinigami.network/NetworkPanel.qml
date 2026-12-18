@@ -1339,6 +1339,14 @@ ShinigamiPanel {
     property string tooltip: ""
     property bool accentAction: false
     signal clicked()
+    function activate() {
+      if (!action.enabled) return false
+      action.clicked()
+      return true
+    }
+
+    activeFocusOnTab: true
+    hasCursor: activeFocus || actionMouse.containsMouse
     implicitWidth: Commons.Style.space(28)
     implicitHeight: Commons.Style.space(28)
     radius: panel.controlRadius
@@ -1361,9 +1369,22 @@ ShinigamiPanel {
       hoverEnabled: true
       enabled: action.enabled
       cursorShape: action.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
+      onClicked: action.activate()
     }
+
+    Keys.onReturnPressed: function(event) {
+      event.accepted = action.activate()
+    }
+    Keys.onEnterPressed: function(event) {
+      event.accepted = action.activate()
+    }
+    Keys.onSpacePressed: function(event) {
+      event.accepted = action.activate()
+    }
+
+    Accessible.role: Accessible.Button
+    Accessible.name: action.tooltip
+    Accessible.onPressAction: action.activate()
 
     Presentation.ShinigamiPanelToolTip {
       panel: panel

@@ -5,9 +5,11 @@ set -euo pipefail
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 helper="$repo_root/tests/lib/baselines.sh"
 installed_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.5.0.json"
+current_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.6.1.json"
 retained_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.0.6.json"
 installed_source_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.0.6.json"
 source_parity_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.5.0.json"
+current_source_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.6.1.json"
 native_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.0.4.json"
 native_source_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.0.4.json"
 previous_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.0.3.json"
@@ -37,6 +39,8 @@ command -v sha256sum >/dev/null 2>&1 || fail 'sha256sum is required'
 [[ -r $helper ]] || fail 'central test baseline helper is missing'
 [[ -r $installed_package_baseline ]] \
   || fail 'installed-package Omarchy baseline is missing'
+[[ -r $current_package_baseline && -r $current_source_baseline ]] \
+  || fail 'Omarchy 4.6.1 installed-package/source baselines are missing'
 [[ -r $installed_source_baseline ]] \
   || fail 'installed-source-parity Omarchy baseline is missing'
 [[ -r $previous_package_baseline && -r $previous_source_baseline ]] \
@@ -71,9 +75,11 @@ command -v sha256sum >/dev/null 2>&1 || fail 'sha256sum is required'
 source "$helper"
 for manifest in \
   "$installed_package_baseline" \
+  "$current_package_baseline" \
   "$retained_package_baseline" \
   "$installed_source_baseline" \
   "$source_parity_baseline" \
+  "$current_source_baseline" \
   "$repo_root/contracts/baselines/omarchy-forward-compat-0d8edf38.json" \
   "$native_package_baseline" \
   "$native_source_baseline" \
@@ -89,6 +95,43 @@ for manifest in \
     || fail "$(basename "$manifest") does not satisfy the central schema"
 done
 
+jq -e '
+  .id == "installed-package-v4.6.1"
+  and .profile == "installed-package"
+  and .repository == "https://github.com/omacom/omarchy"
+  and .sourceRevision == "9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c"
+  and .provenance.kind == "package"
+  and ([.provenance.packages[] | [.name, .version]] | sort) == ([
+    ["omarchy", "4.6.1-1"],
+    ["omarchy-settings", "4.6.1-1"]
+  ] | sort)
+  and .provenance.subtreeOwners == {
+    "bin": ["omarchy", "omarchy-settings"],
+    "config": "omarchy-settings",
+    "shell": "omarchy"
+  }
+  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-15"}
+  and ([.subtrees[] | select(.path == "bin" and .entryPolicy == "absolute-symlinks")] | length) == 1
+  and all(.subtrees[] | select(.path != "bin"); .entryPolicy == "regular-files")
+' "$current_package_baseline" >/dev/null \
+  || fail 'installed-package 4.6.1 identity or provenance is invalid'
+[[ $(sha256sum "$current_package_baseline" | awk '{print $1}') \
+    == 64fddfd267b019fe048228064d2ac4f60851dd071a01674def3499a822c0d4dd ]] \
+  || fail 'Omarchy 4.6.1 installed-package manifest bytes drifted'
+jq -e '
+  .id == "installed-source-parity-v4.6.1"
+  and .profile == "installed-source-parity"
+  and .repository == "https://github.com/omacom/omarchy"
+  and .sourceRevision == "9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c"
+  and .provenance.kind == "git"
+  and .provenance.revision == .sourceRevision
+  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-15"}
+  and all(.subtrees[]; .entryPolicy == "regular-files")
+' "$current_source_baseline" >/dev/null \
+  || fail 'Omarchy 4.6.1 source-parity identity or provenance is invalid'
+[[ $(sha256sum "$current_source_baseline" | awk '{print $1}') \
+    == 9edf3d2a57f3abcc345d86e88a31d080af4ca158a6d45ffc83c9a18cae35cfb0 ]] \
+  || fail 'Omarchy 4.6.1 source-parity manifest bytes drifted'
 jq -e '
   .id == "installed-package-v4.5.0"
   and .profile == "installed-package"
@@ -210,6 +253,12 @@ jq -e '
 ' "$compat_source_baseline" >/dev/null \
   || fail 'Omarchy 4.0.2 compatibility source identity drifted'
 for parity_subtree in shell config; do
+  package_row=$(jq -c --arg path "$parity_subtree" \
+    '.subtrees[] | select(.path == $path)' "$current_package_baseline")
+  source_row=$(jq -c --arg path "$parity_subtree" \
+    '.subtrees[] | select(.path == $path)' "$current_source_baseline")
+  [[ $package_row == "$source_row" ]] \
+    || fail "Omarchy 4.6.1 package/source parity drifted: $parity_subtree"
   package_row=$(jq -c --arg path "$parity_subtree" \
     '.subtrees[] | select(.path == $path)' "$retained_package_baseline")
   source_row=$(jq -c --arg path "$parity_subtree" \

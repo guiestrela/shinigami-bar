@@ -11,6 +11,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - Preserve both supported presentations: V1 (`shinigami`) and V2 (`full`, `fit`, `dock`, and `notch`).
 - Do not change established colors, geometry, typography, icons, or animations unless the task explicitly requests a visual redesign.
 - Keep Audio and Network IPC ownership unique. Hidden official backend components must never expose a duplicate visible bar or panel surface.
+- Header icon actions in Shinigami panels must remain tab-focusable and provide keyboard plus assistive-technology activation; keyboard focus must use the shared cursor styling.
 - Keep panel, popout, and connected-surface ownership output-local; do not replace physical multi-output evidence with fixture claims.
 - Quick Access Videos includes the standard Videos location and folders configured for active Wallpaper Manager displays. Read those folders from the public bar configuration; do not reach into another plugin's private state.
 - Display Manager resolution, scale, rotation, and text-size option lists stay bounded and scroll within the panel.
@@ -18,7 +19,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - OneDrive sync verification parses the client's explicit `Overall status` values (`IN SYNC`, `NOT IN SYNC`, and `INDETERMINATE`) and preserves supported legacy text output. Verification remains a manual point-in-time check; recent-file activity reflects local modification times and must not imply upload completion.
 - Control Center Health enables **Update bar** only after its read-only availability check reports an update.
 - Do not modify `/usr/share/omarchy` during routine Shinigami development. For an explicitly user-authorized host-integration fix, make the corresponding source-level change in Omarchy when its source checkout is available and keep any installed-system patch reproducible in this repository. Installed host edits require explicit user authorization and do not count as compatibility evidence. Compatibility claims must remain revision-bound to the pinned host baselines.
-- Before diagnosing, preparing, applying, or claiming a fix for an Omarchy host, always verify the target machine's currently installed Omarchy version from that host (for example, the installed package version and `/usr/share/omarchy/version`) and record the evidence. Do not use the version reported by a container, runner, or another machine as a substitute. Match the patch against the exact official Omarchy source revision for that installed version; a matching release label alone is insufficient. If the target version cannot be read or sources disagree, do not apply the patch or claim it is compatible—report the mismatch and obtain the target machine's version/revision first.
+- Before **every Omarchy-related project edit or update**—including implementation, UI/QML, packaging, host integration, compatibility changes, and fixes—verify and record the target machine's currently installed Omarchy version from that host (check both the installed package identity, such as `pacman -Q omarchy omarchy-settings`, and `/usr/share/omarchy/version`). Perform this check during the current task before editing; never rely on a version remembered from an earlier task or reported by a container, runner, or another machine. For changes depending on host behavior or source, also verify the exact official Omarchy source commit corresponding to the installed package; a matching release label alone is insufficient. If the target version cannot be read, the package/version-file evidence conflicts, or the exact source revision cannot be established, do not prepare or apply a host-dependent change and do not claim compatibility—report the mismatch and obtain the target host's version/revision first.
 
 ## Source changes
 
@@ -107,6 +108,20 @@ Native catalog resource validation separately retains v4.0.4 (`c668141e`), suppl
 through `SHINIGAMI_NATIVE_CATALOG_OMARCHY_PATH`; do not substitute the stable 4.5.0 checkout.
 Source parity and Agents pin `ac2690cd7be4f47e4a255f5e2e78d904d436b068`;
 the installed-package gate pins Omarchy and Omarchy Settings 4.5.0-3.
+The exact Omarchy 4.6.1 workstation snapshot is separately pinned at
+`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` with package identities
+`omarchy 4.6.1-1`, `omarchy-settings 4.6.1-1`, and
+`quickshell 0.3.2.r7.g2b4501a-15`. Use it only for matching current-host
+regressions, for example:
+
+```bash
+SHINIGAMI_OMARCHY_BASELINE_PROFILE=installed-package \
+  SHINIGAMI_OMARCHY_BASELINE_VERSION=4.6.1 \
+  ./tests/network-plugin-regression.sh
+```
+
+This workstation baseline does not replace the release compatibility pins or
+establish physical acceptance for Omarchy 4.6.1.
 
 Live acceptance must record what was actually exercised and must not claim unavailable hardware, credentials, multi-monitor, nested-compositor, or clean-chroot evidence as passed. Physical hardware gates require raw setup details, relevant command output, screenshots or video, and sanitized logs; fixtures cannot replace them.
 
