@@ -1348,11 +1348,11 @@
       "sourceRevisions": [
         "package:1.0.6"
       ],
-      "payloadDigest": "fa4e00d53432eea78d2dfeb93d354bf49bcc679a0b867d3a203fe33d27095aef",
+      "payloadDigest": "0359b636c35bd48fb40d1a9d9cbdc8d1673cfdabac62faf61e902a1d34dabcec",
       "pluginDigests": {
         "shinigami.bar": "6f837f2b3c89e9ffbd766c8bb6111ffb70cb26ef40dd787511a12c49b5a913e9",
         "shinigami.state": "28d0e4904bd3f08038fa275c61ed37c9846ab3b5edf75f5ac402be8344fec80a",
-        "shinigami.control-center": "10b0a2693c3082327c7bf37ed5e694d3d33d8ada119a1cf32f5693b02715a0cf",
+        "shinigami.control-center": "61dacf51abe33e7613d6b1626f0c5c3704a8971454d28c39fa05d5ff80436808",
         "shinigami.reactor": "1679282abf95ef8afca4b9fcbc79284d7f69b7410dc400825d63449c05c662aa",
         "shinigami.telemetry": "83e134a7d5c389ea9ed4b7bd32ebfcc5ddbd7c4e605e5404d5fcdbe0ce238e3a",
         "shinigami.power-state": "6486da6468424d26146284f5ad3b5361fb6d7086c56f54d0c6b7bd9faec323a2",
