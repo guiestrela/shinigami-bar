@@ -24,6 +24,8 @@ from shinigami_suite.admission import (  # noqa: E402
     UnsupportedInstallIdentity,
     JOURNAL_SCHEMA_VERSION,
     MAX_PREDECESSOR_STATES,
+    _rolling_source_checkout_identity,
+    _source_checkout_identity_at_revision,
     classify_install_state,
     inventory_transactions,
     preflight_lifecycle_state,
@@ -129,6 +131,35 @@ class LifecycleAdmissionTests(unittest.TestCase):
             with self.subTest(identity=identity["id"]), self.assertRaisesRegex(
                     AdmissionError, "revision/digest identity"):
                 classify_install_state(state, self.suite, self.identities)
+
+    def test_rolling_source_admission_is_not_blocked_by_candidate_version(self) -> None:
+        revision = "4d83718c2958383190a9821ccd5bf41db7f21752"
+        identity = _source_checkout_identity_at_revision(self.suite, revision)
+        self.assertIsNotNone(identity)
+        assert identity is not None
+        self.assertEqual(identity["suiteVersion"], "1.0.4")
+        self.assertNotEqual(identity["suiteVersion"], self.suite.version)
+
+        state = self.state_for(identity, revision)
+        self.assertEqual(
+            _rolling_source_checkout_identity(state, self.suite), identity
+        )
+        package_state = copy.deepcopy(state)
+        package_state["installOrigin"] = "package"
+        self.assertIsNone(
+            _rolling_source_checkout_identity(package_state, self.suite)
+        )
+        self.assertIsNone(
+            _source_checkout_identity_at_revision(self.suite, "0" * 40)
+        )
+
+        incompatible_candidate = copy.copy(self.suite)
+        incompatible_candidate.settings_storage_version = 0
+        self.assertIsNone(
+            _source_checkout_identity_at_revision(
+                incompatible_candidate, revision
+            )
+        )
 
     def write_state(self, state: dict[str, object]) -> None:
         (self.paths.state_dir / "install.json").write_text(

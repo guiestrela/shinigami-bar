@@ -341,7 +341,12 @@ def _load_predecessors(suite: Suite) -> list[dict[str, Any]]:
 def _source_checkout_identity_at_revision(
     suite: Suite, revision: str
 ) -> dict[str, Any] | None:
-    """Recompute a same-version source predecessor from its exact Git tree."""
+    """Recompute a source predecessor from its exact Git tree.
+
+    The predecessor's suite version may differ from the candidate's. Its exact
+    archived identity remains bound to the installed state, while settings
+    storage, default plugin roster, and every payload digest must match.
+    """
     if not SOURCE_REVISION_PATTERN.fullmatch(revision):
         return None
     try:
@@ -460,8 +465,7 @@ def _source_checkout_identity_at_revision(
 
             predecessor = Suite.load(source_root)
             if (
-                predecessor.version != suite.version
-                or predecessor.settings_storage_version
+                predecessor.settings_storage_version
                 != suite.settings_storage_version
                 or tuple(predecessor.profile("default").install)
                 != tuple(plugin_ids)

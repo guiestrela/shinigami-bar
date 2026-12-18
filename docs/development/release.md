@@ -35,9 +35,13 @@ permission to change a host; each operation needs separate maintainer approval.
 - Current-candidate expectations in the package, suite-lifecycle, and shared
   runtime-import Python tests read `VERSION`; package-origin strings follow it.
 - Lifecycle admission retains exact stable package identities and explicitly
-  selected source-checkout predecessors. Historical beta/prerelease identities
-  remain in release history but are intentionally excluded from install
-  admission. Never use a version range or relabel an old payload.
+  selected source-checkout predecessors. Historical beta/prerelease package
+  identities remain in release history but are intentionally excluded from
+  install admission. Rolling source-checkout admission may cross suite-version
+  labels only for an exact official-main ancestor with matching settings-
+  storage version, default plugin roster, and recomputed payload digests; the
+  old state remains bound to its archived suite version and revision. Never
+  use a version range or relabel an old payload.
 - Negative, downgrade, SemVer, and inert-fixture versions describe their own
   scenarios. Do not globally replace version strings across tests.
 - Plugin manifests and code-bound QML `implementationVersion` literals remain

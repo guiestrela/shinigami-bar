@@ -197,13 +197,16 @@ exact revision, plugin-digest, payload-digest, activation, marker, and journal
 identities declared by the lifecycle predecessor contract. For a source-checkout
 beta/development install, an older commit can also be verified directly from the
 verified official `main` history without adding a new identity for every commit:
-it must be an ancestor of the remote-managed checkout, preserve the suite
-version, settings-storage version, and default plugin roster, and its archived
-plugin payload digests must exactly match the install state, live markers, and
-plugin files. This exception applies only to the clean managed checkout at
+it must be an ancestor of the remote-managed checkout, preserve the settings-
+storage version and default plugin roster, and its archived plugin payload
+digests must exactly match the install state, live markers, and plugin files.
+The archived suite version may differ from the candidate; the installed state
+must still match the exact version and revision in the archived source tree.
+This exception applies only to the clean managed checkout at
 `$XDG_DATA_HOME/shinigami/source-checkout`; it does not admit package installs,
-cross-version predecessors, foreign revisions, or modified payloads. A shared
-version string or install-state digest alone is not sufficient. Step-6 Power
+foreign revisions, incompatible settings storage or plugin rosters, or modified
+payloads. A shared version string or install-state digest alone is not
+sufficient. Step-6 Power
 registration or journal metadata, mixed live markers, multiple public journals,
 and unknown states fail closed before recovery or mutation. One fully admitted
 interrupted journal may be recovered before the lifecycle checks live payload
@@ -215,11 +218,14 @@ predecessors, are declared in
 a version range or arbitrary development checkout is not an admission rule.
 The 1.0.6 source explicitly admits the exact 1.0.4 managed checkout at
 `4d83718c2958383190a9821ccd5bf41db7f21752` (`source-1.0.4-4d83718`). Its
-recorded plugin digests must still match the installed payload; this entry does
-not accept another 1.0.4 revision or modified plugin files.
-Historical 0.2.x package and source-checkout identities are no longer admitted
-for install, update, or repair. Their release records remain historical
-documentation and do not grant lifecycle compatibility.
+recorded plugin digests must still match the installed payload; as a static
+identity this entry does not accept another 1.0.4 revision or modified plugin
+files. A source checkout at another exact official-main ancestor can qualify
+through rolling admission when its archived settings-storage version, default
+plugin roster, revision, and payload match the installed state. Historical
+0.2.x package identities are not statically admitted; source checkouts are
+eligible only if they independently pass those rolling checks. Their release
+records alone do not grant lifecycle compatibility.
 Tag `v0.1.1-beta.14` was never published and is not a supported predecessor.
 For a source checkout that fails the rolling ancestry and payload checks, follow
 [supervised recovery](#supervised-recovery). Do not bypass admission by manually
