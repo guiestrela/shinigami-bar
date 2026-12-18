@@ -331,6 +331,52 @@ def advance_remote_source(root: Path) -> None:
         raise UpdateError("The managed Git source checkout changed during update preparation.")
 
 
+def status_identity_summary(output: str) -> str | None:
+    marker = "shinigami-suite: identity diagnostic:"
+    if marker not in output:
+        return None
+    payload = output.rsplit(marker, 1)[1].strip()
+    try:
+        diagnostic = json.loads(payload)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(diagnostic, dict):
+        return None
+
+    version = diagnostic.get("suiteVersion")
+    revision = diagnostic.get("sourceRevision")
+    digest = diagnostic.get("suitePayloadDigest")
+    storage_version = diagnostic.get("settingsStorageVersion")
+    profile = diagnostic.get("profile")
+    plugin_ids = diagnostic.get("pluginIds")
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9A-Za-z.+-]{1,64}", version):
+        return None
+    if not isinstance(revision, str) or not REVISION.fullmatch(revision):
+        return None
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return None
+    if type(storage_version) is not int or storage_version < 0:
+        return None
+    if not isinstance(profile, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", profile):
+        return None
+    if (
+        not isinstance(plugin_ids, list)
+        or len(plugin_ids) > 128
+        or any(
+            not isinstance(plugin_id, str)
+            or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", plugin_id)
+            for plugin_id in plugin_ids
+        )
+    ):
+        return None
+    return (
+        "Installed identity details: "
+        f"suiteVersion={version} sourceRevision={revision} "
+        f"suitePayloadDigest={digest} settingsStorageVersion={storage_version} "
+        f"profile={profile} pluginCount={len(plugin_ids)}"
+    )
+
+
 def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, str]:
     command = root / "scripts/shinigami-suite"
     if not command.is_file() or command.is_symlink():
@@ -349,13 +395,20 @@ def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, st
         raise UpdateError("The Shinigami suite updater timed out.") from error
     except OSError as error:
         raise UpdateError("The Shinigami suite updater could not be started.") from error
-    diagnostic = " ".join((result.stderr or result.stdout or "").split())
+    raw_diagnostic = result.stderr or result.stdout or ""
+    identity_summary = (
+        status_identity_summary(raw_diagnostic)
+        if arguments and arguments[0] == "status" else None
+    )
+    diagnostic = identity_summary or " ".join(raw_diagnostic.split())
     # The status is rendered in the control-center UI; keep it bounded and free
-    # of terminal control characters while preserving the useful preflight cause.
+    # of terminal control characters. The validated identity summary needs more
+    # than the generic limit so its full revision and suite digest survive.
+    diagnostic_limit = 384 if identity_summary else 180
     diagnostic = "".join(
         character for character in diagnostic
         if character.isprintable() and character not in "\x1b"
-    )[:180]
+    )[:diagnostic_limit]
     return result.returncode == 0, diagnostic
 
 

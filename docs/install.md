@@ -155,8 +155,15 @@ uses the current candidate contract. The remote-managed checkout is stored under
 `$XDG_DATA_HOME/shinigami/source-checkout` (normally
 `~/.local/share/shinigami/source-checkout`). If the remote suite status rejects
 the installed identity, the updater leaves the installed plugins untouched and
-shows the rejection reason in Health. Do not retry blindly or copy files into
-installed plugin roots; diagnose the exact rejection first.
+shows the rejection reason in Health, including a redaction-safe summary of the
+installed suite version, source revision, payload digest, settings-storage
+version, and plugin count. The full read-only diagnostic is also available by
+running `scripts/shinigami-suite status` from the managed source checkout. Do
+not retry blindly or copy files into installed plugin roots; compare that exact
+identity with the lifecycle contract and recomputed payload evidence first.
+Never add a predecessor based on a version string or supported-label list
+alone. If no exact admitted identity matches, use the supervised recovery
+procedure below.
 
 The `shinigami-shell` equivalents apply only to a locally built, installed
 package. No update is available through `omarchy pkg` while the package remains

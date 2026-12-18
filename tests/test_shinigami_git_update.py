@@ -96,6 +96,44 @@ class UpdateStatusFileTests(unittest.TestCase):
         self.assertEqual(len(diagnostic), 180)
         self.assertTrue(diagnostic.isprintable())
 
+    def test_status_identity_rejection_preserves_safe_identity_fields(self) -> None:
+        identity = {
+            "suiteVersion": "0.8.1",
+            "sourceRevision": "1" * 40,
+            "suitePayloadDigest": "a" * 64,
+            "pluginIds": ["shinigami.ai", "shinigami.bar"],
+            "pluginDigests": {"shinigami.ai": "b" * 64},
+            "settingsStorageVersion": 1,
+            "profile": "default",
+            "activeBar": {"id": "shinigami.bar", "path": "/home/private"},
+        }
+        stderr = (
+            "shinigami-suite: installed identity is unsupported\n"
+            "shinigami-suite: supported identity labels: public-1.0.6\n"
+            "shinigami-suite: diagnostic is read-only and is not authorization; "
+            "no recovery or mutation was attempted\n"
+            "shinigami-suite: identity diagnostic:\n"
+            + json.dumps(identity, sort_keys=True)
+            + "\n"
+        )
+        result = subprocess.CompletedProcess(
+            args=[], returncode=1, stdout="", stderr=stderr
+        )
+        with patch.object(UPDATER.subprocess, "run", return_value=result):
+            succeeded, diagnostic = UPDATER.suite_command(
+                REPOSITORY, "status", timeout=180
+            )
+
+        self.assertFalse(succeeded)
+        self.assertIn("suiteVersion=0.8.1", diagnostic)
+        self.assertIn("sourceRevision=" + "1" * 40, diagnostic)
+        self.assertIn("suitePayloadDigest=" + "a" * 64, diagnostic)
+        self.assertIn("settingsStorageVersion=1", diagnostic)
+        self.assertIn("profile=default", diagnostic)
+        self.assertIn("pluginCount=2", diagnostic)
+        self.assertNotIn("/home/private", diagnostic)
+        self.assertNotIn("pluginDigests", diagnostic)
+
     def test_status_path_is_bound_to_the_user_runtime_directory(self) -> None:
         self.assertEqual(UPDATER.update_status_path(), self.status)
 
