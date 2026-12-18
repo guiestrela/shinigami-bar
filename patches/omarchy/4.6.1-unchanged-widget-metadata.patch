@@ -1,0 +1,20 @@
+diff --git a/shell/shell.qml b/shell/shell.qml
+--- a/shell/shell.qml
++++ b/shell/shell.qml
+@@ -1593,11 +1593,14 @@
+-      // If the component URL is unchanged, just refresh the metadata in
+-      // place. We can't skip this even when the URL matches: manifests can
+-      // change schema, defaults, or sourceDir between rescans, and the
+-      // settings panel reads metadata from the registry.
++      // If the component URL is unchanged, refresh metadata only when its
++      // public snapshot actually changed. Re-registering an identical
++      // component increments BarWidgetRegistry.revision and emits `changed`;
++      // shell config writes can resync every plugin, so that would fan out
++      // redundant catalog work across every bar widget.
+       if (existing && existing.url === url && shell.barWidgetRegistry.has(registryKey)) {
+-        shell.barWidgetRegistry.register(registryKey, existing.component, meta)
++        var registeredMetadata = shell.barWidgetRegistry.metadataFor(registryKey)
++        if (JSON.stringify(registeredMetadata) !== JSON.stringify(meta))
++          shell.barWidgetRegistry.register(registryKey, existing.component, meta)
+         continue
+       }

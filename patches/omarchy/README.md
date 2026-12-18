@@ -1,19 +1,20 @@
-# Omarchy restart cover patch
+# Omarchy host patches
 
-## No-op widget registry updates (Omarchy 4.5.0)
+## No-op widget registry updates
 
-`4.5.0-unchanged-widget-metadata.patch` prevents settings-only shell config
-writes from re-registering every unchanged bar widget. Omarchy emits a registry
-change for each registration; Shinigami settings updates can otherwise fan out
-redundant widget/catalog work on the single Quickshell event loop and briefly
-stall the Media marquee.
+`4.5.0-unchanged-widget-metadata.patch` targets the pinned Omarchy 4.5.0
+source revision `ac2690cd7be4f47e4a255f5e2e78d904d436b068`.
+`4.6.1-unchanged-widget-metadata.patch` targets Omarchy 4.6.1-1's source
+revision `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`. Both patches prevent
+settings-only shell config writes from re-registering unchanged bar widgets.
+Omarchy emits a registry change for each registration; on the single
+Quickshell event loop this fans out redundant widget/catalog work and can
+briefly stall the Media marquee.
 
-The patch targets the pinned Omarchy source revision
-`ac2690cd7be4f47e4a255f5e2e78d904d436b068`. Apply it to a matching source tree
-or reproduce it as a package patch; do not edit `/usr/share/omarchy` during
-routine development. Re-evaluate applicability on other Omarchy revisions.
-
-This patch has not been applied to an installed host.
+Apply only to a source/package tree matching the exact target revision, or
+reproduce it as a package patch. Do not apply to a different installed version
+or treat patch preparation as evidence of a live fix. The 4.6.1-1 patch has not
+been applied to the installed host.
 
 ## Restart cover patch
 
