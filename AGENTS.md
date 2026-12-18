@@ -42,6 +42,11 @@ These instructions apply to the entire Shinigami Shell repository.
 
 Run targeted tests first, then the applicable release gates. The release runbook is `docs/development/release.md`.
 
+- Before any test run, run the independent `client-agent` first. It simulates a user against available user-facing surfaces, reports usability and UI defects to the team leader, and does not implement fixes. If there is no user-facing surface or it is inaccessible, it reports that limitation before other tests begin.
+- Run tests in an isolated sandbox or project-supported fixture whenever available; never use production state as a test environment. Iterate through test, diagnose, fix, and rerun the relevant checks until they pass or a concrete blocker is identified.
+- After validation, tell the user which checks passed and which were not run; do not imply unrun checks passed.
+- After a project modification passes validation, review and update this `AGENTS.md` with any project guidance or constraints changed by the work. Do not create an `AGENTS.md` where none exists unless asked.
+
 For version or plugin payload changes, start with these checks.
 
 ```bash
