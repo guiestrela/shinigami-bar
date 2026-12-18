@@ -248,23 +248,11 @@ ShinigamiPanel {
     return count === 1 ? result : null
   }
 
-  function findNamedItem(item, name) {
-    if (!item) return null
-    if (item.objectName === name) return item
-    const children = item.children || []
-    for (let index = 0; index < children.length; index++) {
-      const found = findNamedItem(children[index], name)
-      if (found) return found
-    }
-    return null
-  }
-
   function focusQrAction(direction) {
     if (direction < 0 || restartRequired()) return false
     const row = connectedShareableNetwork()
-    if (!row || expandedKey !== entryKey(row)) return false
-    const action = findNamedItem(panel,
-      "networkQrAction:" + entryKey(row))
+    if (!row) return false
+    const action = headerQrAction
     if (!action || !action.visible || !action.enabled) return false
     action.forceActiveFocus()
     return true
@@ -274,8 +262,6 @@ ShinigamiPanel {
     if (restartRequired()) return false
     const row = connectedShareableNetwork()
     if (!row) return false
-    savedOnly = false
-    expandedKey = entryKey(row)
     Qt.callLater(function() { panel.focusQrAction(1) })
     return true
   }
@@ -554,6 +540,18 @@ ShinigamiPanel {
                 && panel.networkService.wifiEnabled
                 && !panel.restartRequired()
               onClicked: panel.networkService.refresh(true)
+            }
+
+            IconAction {
+              id: headerQrAction
+              objectName: "networkQrAction"
+              visible: panel.connectedShareableNetwork() !== null
+              icon: "qr_code_2"
+              tooltip: "Share Wi-Fi as QR code"
+              enabled: !panel.networkService.busy
+                && !panel.restartRequired()
+              onClicked: panel.activateQrButton(
+                panel.connectedShareableNetwork())
             }
 
             IconAction {
@@ -858,6 +856,17 @@ ShinigamiPanel {
               foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
               accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
 
+              MouseArea {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: Commons.Style.space(34)
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: panel.cursorIndex = networkRow.index
+                onClicked: panel.toggleExpanded(networkRow.modelData)
+              }
+
               Column {
                 id: rowColumn
                 anchors.left: parent.left
@@ -883,9 +892,7 @@ ShinigamiPanel {
                   }
 
                   Text {
-                    width: parent.width - x - expandIcon.width
-                      - parent.spacing
-                      - (qrButton.visible ? qrButton.width + parent.spacing : 0)
+                    width: parent.width - x - expandIcon.width - parent.spacing
                     anchors.verticalCenter: parent.verticalCenter
                     text: String(networkRow.modelData.ssid || "Hidden network")
                     color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
@@ -894,18 +901,6 @@ ShinigamiPanel {
                     font.weight: networkRow.modelData.connected ? Font.Medium : Font.Normal
                     elide: Text.ElideRight
                     renderType: Text.NativeRendering
-                  }
-
-                  PanelButton {
-                    id: qrButton
-                    objectName: "networkQrAction:" + networkRow.key
-                    visible: networkRow.modelData.connected === true
-                      && networkRow.modelData.canShare === true
-                    width: Commons.Style.space(76)
-                    label: "QR Code"
-                    enabled: !panel.networkService.busy
-                      && !panel.restartRequired()
-                    onClicked: panel.activateQrButton(networkRow.modelData)
                   }
 
                   Presentation.IconText {
@@ -1159,16 +1154,6 @@ ShinigamiPanel {
                 }
               }
 
-              MouseArea {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: Commons.Style.space(34)
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: panel.cursorIndex = networkRow.index
-                onClicked: panel.toggleExpanded(networkRow.modelData)
-              }
             }
           }
 
