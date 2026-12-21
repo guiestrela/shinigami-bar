@@ -807,10 +807,15 @@ Panel {
 
   property int poolSize: -1
   property bool oweAvailable: false
+  property var poolSizes: ({})
   property var screenPicks: ({})
   property var nextPicks: ({})
+  property string primaryScreen: ""
 
   property int skipped: 0
+  property bool statusRefreshPending: false
+  property bool statusRefreshPendingQuiet: true
+  property string statusOutput: ""
 
   // PluginBarApi deliberately exposes a scoped PluginShellApi, not the host's
   // registry. Read the local manifest instead of traversing a private API that
@@ -895,13 +900,19 @@ Panel {
   readonly property string statusLine: {
     if (settingsError !== "") return settingsError
     if (current.folder === "") return "No folder set — using the default backgrounds."
-    if (poolSize < 0) return "Scanning…"
-    if (poolSize === 0)
+    var count = poolSize
+    if (perDisplayConfig && poolSizes && poolSizes[editingKey] !== undefined)
+      count = Number(poolSizes[editingKey])
+    else if (!perDisplayConfig && primaryScreen && poolSizes
+        && poolSizes[primaryScreen] !== undefined)
+      count = Number(poolSizes[primaryScreen])
+    if (count < 0) return "Scanning…"
+    if (count === 0)
       return skipped > 0
         ? "No usable images — " + skipped + (skipped === 1 ? " file" : " files")
           + " could not be decoded."
         : "No images found in that folder."
-    var line = poolSize + (poolSize === 1 ? " image" : " images") + " found."
+    var line = count + (count === 1 ? " image" : " images") + " found."
     if (skipped > 0)
       line += " " + skipped + (skipped === 1 ? " image was" : " images were")
         + " skipped as undecodable; rescan to retry."
@@ -1003,9 +1014,45 @@ Panel {
   // panel, and resetting it there would flash "Scanning…" over a count that
   // was already correct.
   function refreshStatus(quiet) {
-    if (statusProc.running) return
-    if (quiet !== true) root.poolSize = -1
+    var isQuiet = quiet === true
+    if (!isQuiet) root.poolSize = -1
+    if (statusProc.running) {
+      // Keep one follow-up query when a refresh races a settings/display
+      // change. The in-flight response describes the old state; do not let it
+      // become the final status or the hover preview for the newly selected
+      // display.
+      root.statusRefreshPending = true
+      root.statusRefreshPendingQuiet = root.statusRefreshPendingQuiet && isQuiet
+      return
+    }
+    root.statusRefreshPendingQuiet = true
     statusProc.running = true
+  }
+
+  function finishStatusRequest() {
+    if (statusRefreshPending) {
+      var quiet = statusRefreshPendingQuiet
+      statusRefreshPending = false
+      statusRefreshPendingQuiet = true
+      // Process.onExited runs after `running` becomes false. Defer to the next
+      // event turn so the replacement query starts reliably.
+      Qt.callLater(function() { root.refreshStatus(quiet) })
+      return
+    }
+
+    var raw = String(statusOutput || "").trim()
+    if (raw === "") return
+    var data = null
+    try { data = JSON.parse(raw) } catch (e) { return }
+    if (!data || data.poolSize === undefined) return
+    root.poolSize = Number(data.poolSize)
+    root.primaryScreen = String(data.primaryScreen || "")
+    root.poolSizes = data.poolSizes && typeof data.poolSizes === "object"
+      ? data.poolSizes : ({})
+    root.oweAvailable = data.oweAvailable === true
+    root.skipped = Number(data.skipped || 0)
+    root.screenPicks = data.screens || ({})
+    root.nextPicks = data.next || ({})
   }
 
   // No -q here: the omarchy-shell wrapper's quiet mode suppresses stdout
@@ -1016,20 +1063,10 @@ Panel {
   Process {
     id: statusProc
     command: ["omarchy-shell", "background", "status"]
+    onExited: Qt.callLater(function() { root.finishStatusRequest() })
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: {
-        var raw = String(text || "").trim()
-        if (raw === "") return
-        var data = null
-        try { data = JSON.parse(raw) } catch (e) { return }
-        if (!data || data.poolSize === undefined) return
-        root.poolSize = Number(data.poolSize)
-        root.oweAvailable = data.oweAvailable === true
-        root.skipped = Number(data.skipped || 0)
-        root.screenPicks = data.screens || ({})
-        root.nextPicks = data.next || ({})
-      }
+      onStreamFinished: root.statusOutput = String(text || "")
     }
   }
 
@@ -1117,6 +1154,7 @@ Panel {
   onCurrentChanged: {
     if (!folderEdited && folderField) folderField.text = current.folder
     if (!current || current.mode !== "single") clearQueuedPickerPosters()
+    refreshTimer.restart()
   }
 
   onTabChanged: if (tab !== "displays") clearQueuedPickerPosters()

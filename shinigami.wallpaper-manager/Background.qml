@@ -1839,12 +1839,21 @@ Item {
     }
 
     function status(): string {
+      var poolSizes = ({})
+      var names = screenNames()
+      for (var i = 0; i < names.length; i++) {
+        var name = names[i]
+        var key = root.poolKeyFor(name)
+        poolSizes[name] = key === "" ? 0 : root.usablePoolFor(key).length
+      }
       return JSON.stringify({
         folder: root.folder,
+        primaryScreen: root.primaryScreenName(),
         recursive: configFor(root.primaryScreenName()).recursive,
         perDisplay: root.perDisplay,
         intervalSec: root.intervalSec,
         poolSize: root.usablePool().length,
+        poolSizes: poolSizes,
         skipped: Object.keys(root.badImages).length,
         queued: (root.dealQueues[root.poolKeyFor(root.primaryScreenName())] || []).length,
         screens: root.displayedMap,
