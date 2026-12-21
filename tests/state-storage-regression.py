@@ -74,7 +74,9 @@ def main():
 
 
 def run_case(sources, service, marker, expected_failure=""):
-    with tempfile.TemporaryDirectory(prefix="shinigami-state-storage-") as temporary:
+    # Quickshell nests an IPC socket beneath the isolated runtime directory;
+    # avoid inheriting a TMPDIR too long for a Unix-domain socket path.
+    with tempfile.TemporaryDirectory(prefix="shinigami-state-", dir="/tmp") as temporary:
         base = Path(temporary)
         materialize(sources, base)
         for name in ("home", "config/omarchy", "state-home", "cache", "data", "run", "omarchy/config/omarchy"):

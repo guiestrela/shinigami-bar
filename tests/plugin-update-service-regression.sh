@@ -88,6 +88,7 @@ ln -s "$tmpdir/control/manager/shinigami-plugin-updates" \
 set +e
 output=$(timeout 8 env \
   HOME="$tmpdir/home" \
+  SHINIGAMI_TEST_SUITE_VERSION="$(<"$repo_root/VERSION")" \
   SHINIGAMI_PLUGIN_UPDATE_TEST_STATE="$state_file" \
   QT_QPA_PLATFORM=offscreen \
   WAYLAND_DISPLAY= \

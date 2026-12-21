@@ -50,11 +50,11 @@ ShellRoot {
   Shared.Provider {
     id: stateProvider
     pluginId: "shinigami.state"
-    implementationVersion: "1.0.0"
+    implementationVersion: Shared.Runtime.suiteVersion
     owner: stateOwner
     host: stateHost
     manifest: ({ id: "shinigami.state",
-      version: "1.0.0", kinds: ["service"] })
+      version: Shared.Runtime.suiteVersion, kinds: ["service"] })
   }
 
   QtObject {
@@ -77,11 +77,11 @@ ShellRoot {
       }
       Shared.Provider {
         pluginId: "shinigami.bar"
-        implementationVersion: "1.0.0"
+        implementationVersion: Shared.Runtime.suiteVersion
         owner: owner
         host: owner.providerHost
         manifest: ({ id: "shinigami.bar",
-          version: "1.0.0", kinds: ["bar"] })
+          version: Shared.Runtime.suiteVersion, kinds: ["bar"] })
       }
     }
   }

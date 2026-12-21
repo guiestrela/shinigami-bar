@@ -67,10 +67,10 @@ ShellRoot {
   SuiteRuntime.Provider {
     id: stateProvider
     pluginId: "shinigami.state"
-    implementationVersion: "1.0.0"
+    implementationVersion: SuiteRuntime.Runtime.suiteVersion
     owner: stateService
     host: stateHost
-    manifest: ({ id: "shinigami.state", version: "1.0.0",
+    manifest: ({ id: "shinigami.state", version: SuiteRuntime.Runtime.suiteVersion,
       kinds: ["service"] })
   }
 
@@ -92,7 +92,7 @@ ShellRoot {
     id: fakePluginRegistry
     property string pluginId: "shinigami.bar"
     property var manifest: ({ id: "shinigami.bar",
-      version: "1.0.0", kinds: ["bar"] })
+      version: SuiteRuntime.Runtime.suiteVersion, kinds: ["bar"] })
     property bool enabled: true
     property var _entryPointUrl: null
     readonly property var installedPlugins: {
@@ -138,11 +138,11 @@ ShellRoot {
       property int catalogReadSerial: currentObservation ? currentObservation.serial : 0
       property int catalogGeneration: currentObservation ? currentObservation.generation : 0
       property var providerManifest: ({ id: "shinigami.control-center",
-        version: "1.0.0", kinds: ["service"] })
+        version: SuiteRuntime.Runtime.suiteVersion, kinds: ["service"] })
       QtObject { id: serviceHost; property string pluginId: "shinigami.control-center" }
       SuiteRuntime.Provider {
         pluginId: "shinigami.control-center"
-        implementationVersion: "1.0.0"
+        implementationVersion: SuiteRuntime.Runtime.suiteVersion
         owner: service
         host: serviceHost
         manifest: service.providerManifest
@@ -192,7 +192,7 @@ ShellRoot {
         root.bar = barFactory.createObject(root, {
           omarchyPath: "/fixture/omarchy",
           shell: scopedBarHost,
-          manifest: ({ id: "shinigami.bar", version: "1.0.0",
+          manifest: ({ id: "shinigami.bar", version: SuiteRuntime.Runtime.suiteVersion,
             kinds: ["bar"] }),
           pluginRegistry: fakePluginRegistry,
           barWidgetRegistry: fakeWidgetRegistry,

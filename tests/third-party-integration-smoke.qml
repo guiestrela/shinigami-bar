@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "owners/shinigami.state/runtime" as TestRuntime
 import Quickshell.Io
 import "owners/audio" as AudioOwner
 import "owners/shinigami.state" as StateOwner
@@ -38,14 +39,14 @@ ShellRoot {
   AudioOwner.Service {
     shell: fakeShell
     nativeBackendEnabled: false // Controlled peak stub; this fixture tests IPC.
-    manifest: ({ id: "shinigami.audio", version: "1.0.0", kinds: ["service"] })
+    manifest: ({ id: "shinigami.audio", version: TestRuntime.Runtime.suiteVersion, kinds: ["service"] })
   }
 
   StateOwner.Service {
     shell: fakeShell
     omarchyPath: ""
     manifest: ({
-      id: "shinigami.state", version: "1.0.0", kinds: ["service"]
+      id: "shinigami.state", version: TestRuntime.Runtime.suiteVersion, kinds: ["service"]
     })
   }
 

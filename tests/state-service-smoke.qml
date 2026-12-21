@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "state" as StatePlugin
+import "state/runtime" as SuiteRuntime
 
 ShellRoot {
   id: root
@@ -57,7 +58,7 @@ ShellRoot {
     shell: fakeShell
     manifest: ({
       id: "shinigami.state",
-      version: StatePlugin.Runtime.suiteVersion,
+      version: SuiteRuntime.Runtime.suiteVersion,
       kinds: ["service"]
     })
   }

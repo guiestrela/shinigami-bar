@@ -15,7 +15,8 @@ MARKER = "serialized State/native layout sequencing passed; not desktop acceptan
 
 
 def run_case(sources, diagnostic=""):
-    with tempfile.TemporaryDirectory(prefix="shinigami-layout-transition-") as temporary:
+    # Leave room for Quickshell's nested Unix-domain IPC socket path.
+    with tempfile.TemporaryDirectory(prefix="shinigami-layout-", dir="/tmp") as temporary:
         base = Path(temporary)
         materialize(sources, base)
         for name in ("home", "config", "state", "cache", "data", "run"):

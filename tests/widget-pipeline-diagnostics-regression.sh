@@ -7,7 +7,9 @@ source "$repo_root/tests/lib/baselines.sh"
 shinigami_load_omarchy_baseline
 omarchy_path=$OMARCHY_PATH
 quickshell_bin=${QUICKSHELL_BIN:-/usr/bin/quickshell}
-tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/shinigami-widget-pipeline.XXXXXX")
+# Quickshell appends its own IPC directory and socket name. A long inherited
+# TMPDIR can exceed the Unix-domain socket path limit even in a valid fixture.
+tmpdir=$(mktemp -d /tmp/shinigami-wp.XXXXXX)
 qs_pid=""
 
 fail() {
@@ -108,7 +110,10 @@ for _ in {1..80}; do
   [[ $ipc_rc -eq 0 && $report == \{* ]] && break
   sleep 0.05
 done
-[[ $report == \{* ]] || fail 'debugWidgetPipeline IPC did not return JSON'
+[[ $report == \{* ]] || {
+  cat "$tmpdir/quickshell.log" >&2
+  fail 'debugWidgetPipeline IPC did not return JSON'
+}
 
 printf '%s' "$report" | python3 -c '
 import json, sys

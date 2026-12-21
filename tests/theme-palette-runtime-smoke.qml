@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import "plugin/runtime" as TestRuntime
 import Quickshell.Io
 import "plugin" as StatePlugin
 
@@ -26,7 +27,7 @@ ShellRoot {
     id: state
     shell: fakeShell
     omarchyPath: Quickshell.env("OMARCHY_PATH")
-    manifest: ({id: "shinigami.state", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.state", version: TestRuntime.Runtime.suiteVersion, kinds: ["service"]})
   }
 
   function colorText(value) {

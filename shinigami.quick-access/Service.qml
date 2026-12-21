@@ -282,7 +282,14 @@ Item {
     if (!available || imagePickerStyle === "omarchy") return "native"
     const targetScreen = resolveTargetScreen(screen)
     if (!presentationEnabled || targetScreen === null) return "native"
-    if (!openMode(candidate, targetScreen)) return "native"
+    // The host expects a synchronous handled/native answer. Other open paths
+    // keep asynchronous loading; this route must resolve the overlay before
+    // deciding whether it is safe to suppress the native fallback.
+    let accepted = false
+    overlayLoader.asynchronous = false
+    try { accepted = openMode(candidate, targetScreen) }
+    finally { overlayLoader.asynchronous = true }
+    if (!accepted) return "native"
     if (!opened || activeScreen !== targetScreen || !overlayLoaded) {
       close()
       return "native"

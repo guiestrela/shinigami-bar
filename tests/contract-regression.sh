@@ -16,6 +16,9 @@ fail() {
   exit 1
 }
 
+[[ ${SHINIGAMI_AGENTS_OMARCHY_PATH:-} == /* && -d ${SHINIGAMI_AGENTS_OMARCHY_PATH:-} ]] \
+  || fail 'SHINIGAMI_AGENTS_OMARCHY_PATH must point to the pinned Omarchy v4.5.0 checkout for the AI gate'
+
 command -v jq >/dev/null 2>&1 || fail "jq is required"
 command -v rg >/dev/null 2>&1 || fail "rg is required"
 command -v python3 >/dev/null 2>&1 || fail "python3 is required"
@@ -34,12 +37,28 @@ hosts = {Path(sys.argv[2])} | {Path(v) for k, v in os.environ.items() if k in (
 # omarchy-background is the host layer namespace retained by the wallpaper service.
 noncommands = {'omarchy-keyboard-panel', 'omarchy-screenrecord-filename', 'omarchy-dev', 'omarchy-agent-usage-', 'omarchy-exec-argv', 'omarchy-background'}
 calendar_data_resource = '/io.github.guiestrela.omarchy-google-calendar-clock/bin/caldir'
+# These are names of agent workflows in user-facing prompts, not executables.
+# Remove only the specific prose in its owning file; an actual command with
+# the same name elsewhere (or in another expression) must still be checked.
+workflow_prompt = re.compile(r'Use the omarchy-make-(?:theme|plugin|app|game) workflow if it is available\.')
+def command_text(path, line):
+    if path == Path('shinigami.ai/AiUsagePanel.qml'):
+        line = workflow_prompt.sub('', line)
+    return line
+
+prompt_path = Path('shinigami.ai/AiUsagePanel.qml')
+for kind in ('theme', 'plugin', 'app', 'game'):
+    prose = f'Use the omarchy-make-{kind} workflow if it is available.'
+    assert f'omarchy-make-{kind}' not in command_text(prompt_path, prose)
+    assert f'omarchy-make-{kind}' in command_text(prompt_path, f'command: ["omarchy-make-{kind}"]')
+    assert f'omarchy-make-{kind}' in command_text(Path('shinigami.other/Main.qml'), prose)
 for host in sorted(hosts):
     assert (host / 'bin').is_dir(), f'missing host bin/: {host}'
     for path in sorted(root.glob('shinigami.*/**/*')):
         if not path.is_file() or path.suffix not in ('', '.qml', '.js', '.py', '.sh'): continue
         for number, line in enumerate(path.read_text().splitlines(), 1):
             if line.lstrip().startswith(('#', '//')): continue
+            line = command_text(path.relative_to(root), line)
             if path.relative_to(root) == Path('shinigami.center/CalendarPanel.qml'):
                 line = line.replace(calendar_data_resource, '')
             branch = re.search(r'if command -v ([\w-]+) [^;]+; then ([^;]+); else ([^;]+); fi', line)
@@ -126,9 +145,19 @@ if rg -q 'shared/(state|telemetry|power-state|quick-access|reactor)/' \
     scripts/sync-shared.sh; then
   fail "shared sync regained an owner-local source mapping"
 fi
+# Only the checked presentation copy and its explanatory document belong here.
+# Keep this path-specific so an implementation or unrelated README in any
+# historical root remains a failure.
+unexpected_root_paths() {
+  grep -Ev '^widgets/(ShinigamiPanel\.qml|README\.md)$' || true
+}
+root_path_control=$(printf '%s\n' widgets/ShinigamiPanel.qml widgets/README.md \
+  widgets/Unexpected.qml widgets/nested/README.md adapters/Widget.qml assets/icon.svg \
+  | unexpected_root_paths)
+[[ $root_path_control == $'widgets/Unexpected.qml\nwidgets/nested/README.md\nadapters/Widget.qml\nassets/icon.svg' ]] \
+  || fail 'historical root source classifier failed its controls'
 unexpected_root_sources=$(find adapters assets widgets -type f 2>/dev/null \
-  | grep -Ev '^widgets/ShinigamiPanel\.qml$' \
-  || true)
+  | unexpected_root_paths || true)
 [[ -z $unexpected_root_sources ]] || fail \
   "historical root implementation remains outside declared presentation maps: $unexpected_root_sources"
 
@@ -1416,7 +1445,9 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
   OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/brightness-plugin-regression.sh"
   OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/bluetooth-plugin-regression.sh"
   OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/power-plugins-regression.sh"
-  OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/ai-plugin-regression.sh"
+  SHINIGAMI_OMARCHY_BASELINE_PROFILE=agents-current \
+    OMARCHY_PATH="$SHINIGAMI_AGENTS_OMARCHY_PATH" \
+    "$repo_root/tests/ai-plugin-regression.sh"
   OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/quick-access-plugin-regression.sh"
   OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/reactor-plugin-regression.sh"
   "$repo_root/tests/host-registry-prime-regression.sh"
@@ -1802,6 +1833,8 @@ PY
     || group_renderer_failures+=("did not destroy the actual Bar fixture owner")
   grep -q 'QQmlInvalidContext' <<<"$group_renderer_output" \
     && group_renderer_failures+=("used an invalid QML context during Bar teardown")
+  grep -q 'TypeError' <<<"$group_renderer_output" \
+    && group_renderer_failures+=("emitted a TypeError during rendering or teardown")
   grep -q 'owner sentinel changed .* item geometry' <<<"$group_renderer_output" \
     && group_renderer_failures+=("owner sentinel changed foreign geometry")
   grep -Fq 'another handler is registered for target fixture.shinigami.106.native-owner' \
@@ -1818,6 +1851,8 @@ sys.exit(events != expected)' <<<"$group_renderer_output"; then
   fi
   ((${#group_renderer_failures[@]} == 0)) \
     || fail "group renderer smoke: ${group_renderer_failures[*]}"
+
+  python3 "$repo_root/tests/pill-surface-lifecycle-regression.py"
 
   python3 - "$repo_root" "$smoke_root/shell.qml" <<'PY'
 import sys

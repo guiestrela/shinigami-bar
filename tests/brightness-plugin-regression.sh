@@ -133,7 +133,7 @@ rg -Fq 'BEGIN = "-- BEGIN SHINIGAMI DISPLAY MANAGER (AUTO-GENERATED)"' \
 if rg -q 'PanelWindow|PopupWindow' "$widget" "$service" "$panel" "$content" "$controller"; then
   fail "display backend or content opened a second visible surface"
 fi
-rg -Fq 'Loader { id: popupLoader }' "$widget" \
+rg -Fq 'Loader { id: popupLoader; asynchronous: true }' "$widget" \
   || fail "display panel is not lazily loaded"
 rg -Fq 'popupLoader.setSource(popupSource, {' "$widget" \
   || fail "display panel loader does not receive output-local ownership"

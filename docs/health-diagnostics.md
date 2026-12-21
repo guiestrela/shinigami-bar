@@ -154,8 +154,13 @@ If Health reports that the official source rejected the installed suite
 identity, the update has not started and installed plugin files remain intact.
 Run the read-only suite `status` check from the candidate source checkout and
 inspect the installed identity and payload before changing the predecessor
-contract. Only an explicitly selected exact predecessor with verified plugin
-digests may be added; never bypass the rejection by copying plugin files.
+contract. An explicitly selected static predecessor requires verified plugin
+digests. A source checkout can instead qualify through rolling admission when
+its exact revision is an ancestor of verified official `main`, its archived
+suite version, settings-storage version and plugin roster match, and its
+recomputed plugin payloads match the installed state and live markers.
+Package installs cannot use rolling admission. Never bypass a rejection by
+copying plugin files.
 The historical 0.2.x identities are not supported for lifecycle admission; the
 identity labels shown in a rejection are the exact versions accepted by that
 candidate source, not an update target version.

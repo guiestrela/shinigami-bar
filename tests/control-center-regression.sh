@@ -7,7 +7,8 @@ source "$repo_root/tests/lib/baselines.sh"
 shinigami_load_omarchy_baseline
 omarchy_path=$OMARCHY_PATH
 quickshell_bin=${QUICKSHELL_BIN:-/usr/bin/quickshell}
-tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/shinigami-control-center.XXXXXX")
+# Keep the nested Quickshell IPC socket below the Unix path limit.
+tmpdir=$(mktemp -d /tmp/shinigami-control-center.XXXXXX)
 trap 'rm -rf -- "$tmpdir"' EXIT
 
 fail() {
@@ -35,7 +36,7 @@ install -Dm0644 "$repo_root/tests/fixtures/PluginUpdateTestService.qml" \
 install -Dm0755 "$repo_root/tests/fixtures/slow-health-report" \
   "$tmpdir/home/.config/omarchy/plugins/shinigami.control-center/manager/shinigami-health"
 mkdir -m 700 "$tmpdir/runtime"
-"$repo_root/tests/panel-window-geometry-regression.sh" \
+TMPDIR=/tmp "$repo_root/tests/panel-window-geometry-regression.sh" \
   --stage-control-center "$tmpdir/control"
 
 /usr/bin/python3 -I - "$repo_root" "$tmpdir/v1-layout-noop.qml" <<'PY'

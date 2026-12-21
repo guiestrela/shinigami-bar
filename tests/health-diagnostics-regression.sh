@@ -120,7 +120,14 @@ if rg -Fq 'id: gitUpdateProbe' "$health_service"; then
   printf 'health diagnostics regression failed: updater is still tied to Quickshell lifetime\n' >&2
   exit 1
 fi
-rg -Fq 'ancestor, then invokes the suite updater' "$health_contract" \
-  || { printf 'health diagnostics regression failed: update admission docs missing\n' >&2; exit 1; }
+for contract in \
+  'installed identity against that current candidate' \
+  "updater's dry run and transactional update" \
+  'ancestor of verified official `main`' \
+  'recomputed plugin payloads match the installed state and live markers' \
+  'Package installs cannot use rolling admission'; do
+  rg -Fq "$contract" "$health_contract" \
+    || { printf 'health diagnostics regression failed: update admission docs missing %s\n' "$contract" >&2; exit 1; }
+done
 
 printf 'health diagnostics regression passed\n'

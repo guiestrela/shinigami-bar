@@ -193,7 +193,7 @@ rg -Fq 'ownerWidget: root' "$status_widget" \
   || fail "tray view does not route app menus through its Status owner"
 tray_panel="$repo_root/shinigami.status/TrayDrawerPanel.qml"
 tray_menu="$repo_root/shinigami.status/TrayAppMenuPanel.qml"
-rg -Fq 'if (appRow.modelData.onlyMenu === true)' "$tray_panel" \
+rg -Uq 'if \(mouse\.button === Qt\.RightButton\s*\|\| appRow\.modelData\.onlyMenu === true\)\s*panel\.openAppMenu\(appRow\.modelData, appButton, mouse\)' "$tray_panel" \
   || fail "menu-only tray apps without a DBus menu do not reach the host context-menu fallback"
 rg -q 'pinnedCount \* Commons\.Style\.space\(18\)' "$tray_view" \
   || fail "pinned tray cells do not match the V1 18px geometry"

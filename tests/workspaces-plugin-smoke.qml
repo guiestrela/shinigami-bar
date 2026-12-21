@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "shinigami.state/runtime" as TestRuntime
 import "workspaces" as Workspaces
 
 ShellRoot {
@@ -128,7 +129,7 @@ ShellRoot {
   Workspaces.WorkspaceService {
     id: workspaceState
     shell: fakeShell
-    manifest: ({id: "shinigami.workspaces", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.workspaces", version: TestRuntime.Runtime.suiteVersion, kinds: ["service"]})
     stateService: preferenceState
     backendOverride: QtObject {
       property var focusedWorkspace: ({ id: 8 })

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "catalog" as Catalog
+import "shinigami.state/runtime" as SuiteRuntime
 
 Scope {
   id: root
@@ -62,7 +63,7 @@ Scope {
     }
   }
   function manifest(valid) {
-    return {id: "shinigami.control-center", version: valid ? "1.0.0" : "invalid",
+    return {id: "shinigami.control-center", version: valid ? SuiteRuntime.Runtime.suiteVersion : "invalid",
       kinds: ["service", "bar-widget"]}
   }
   function changedCatalogOutput() {

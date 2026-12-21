@@ -176,11 +176,14 @@ An Omarchy update is accepted only after these areas have been reviewed:
 Run the repository contract suite separately against all four host proof gates:
 
 ```bash
-./tests/omarchy-installed-package-contract-regression.sh
+SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
+  ./tests/omarchy-installed-package-contract-regression.sh
+SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
 SHINIGAMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
   ./tests/omarchy-agents-contract-regression.sh
+SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
 SHINIGAMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-551dc629 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```

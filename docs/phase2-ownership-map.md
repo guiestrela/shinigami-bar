@@ -34,7 +34,7 @@ Every feature has exactly one state owner and one action boundary:
 | G3 | Tray and notifications | Complete official `omarchy.tray` and `omarchy.notifications` components | One V1 status pill groups both components without copying SystemTray, notification, DND, history, menu, or action ownership; Omarchy update presentation is restored to G8 and no V1 self-updater exists in Shinigami |
 | G4 | Memory | Shinigami singleton system telemetry | Compact/full widget and lazy detail panel |
 | G5 | CPU | Shinigami singleton system telemetry | Compact/full widget and lazy detail panel |
-| G6 | Volume | Official `omarchy.audio` state/actions through a narrow bridge; one open-only local peak monitor | V1 full/compact pill and lazy V1 mixer panel cover descriptively labeled output/input devices, per-app streams, mute, and meter; real Wayland/top-bottom/multi-output acceptance remains |
+| G6 | Volume | One process-wide `shinigami.audio` service and native PipeWire adapter; peak monitoring is enabled only while requested | V1 full/compact pill and lazy V1 mixer panel cover descriptively labeled output/input devices, per-app streams, mute, and meter; real Wayland/top-bottom/multi-output acceptance remains |
 | G7 | Claude, Codex, and OpenCode usage | One process-wide `shinigami.ai` service over primitive current `omarchy.agents` schema-v1 records; pinned older hosts exclusively fall back to their official Claude/Codex `omarchy.model-usage` providers, and one read-only OpenCode SQLite provider fills the remaining host gap | One selected-provider pill, V1 usage fill, local lazy panel, provider cycling, refresh, current `omarchy.agents` and legacy `omarchy.model-usage` routing, and no duplicate visible host panel, cache, or screen-local poller ownership; OpenCode is accepted on the validation system while current-host Claude/Codex real-account and multi-output gates remain |
 | G8 | Weather, clock, date, status indicators, Omarchy update | Shared Shinigami clock/status adapters plus official Quattro weather-detail, idle, notification, and update owners | Single V1 pill, lazy routed calendar, local weather/status/update facades, child settings, and monitor-local normal/compact/minimal stages are implemented. Top weather, update-available, idle/DND, the complete recording-indicator lifecycle, and a real Voxtype recording/transcription cycle pass on the validation system; bottom and physical multi-output acceptance remain. |
 | G9 | MPRIS | Keep-loaded official `omarchy.media` service plus one lazy process-wide Shinigami Cava service | Preserve the default row and current V1 FULL/muse 24-band spectrum, vinyl, transport, click, and wheel outcome; implementation plus real-player/failure/resource/Top-Bottom single-output acceptance pass, while multiple-real-player and physical multi-output gates remain |
@@ -152,16 +152,14 @@ multi-output checks before it replaces the official fallback.
 Tray remains a deliberate official fallback at this stage because its Quattro
 entry point combines presentation with pin/hide and SNI-menu workflows.
 
-Audio has an explicit backend/presentation boundary without forking state or
-actions. The Shinigami G6 composite instantiates the registered official
-`omarchy.audio` component internally, keeps its popup closed, suppresses its
-stock button registration and IPC handler, and delegates the V1 bar and local
-mixer actions back to that same instance. Quattro remains authoritative for the
-PipeWire node lists, MPRIS stream labeling, output/input devices, per-app audio
-objects, and direct PipeWire mutations. Shinigami owns only the screen-anchored
-presentation, a settled list snapshot, and one peak monitor while that panel is
-open. It does not invoke or create a second OSD. A local audio service, copied
-device model, shell poller, or independent mixer backend remains prohibited.
+Audio has an explicit backend/presentation boundary. One process-wide
+`shinigami.audio` service owns a native `AudioBackendAdapter`, which observes
+PipeWire and supplies detached device and stream snapshots and typed actions to
+the V1 widgets and mixer. PipeWire objects remain private to the adapter; the
+panel acquires peak monitoring only while needed. The service retains the legacy
+`omarchy.audio` IPC/widget identity without instantiating a second visible
+official audio component or a duplicate backend owner. Omarchy helpers remain
+responsible for the applicable host-side default-device operations.
 
 Media uses the cleaner service/view split already provided by Quattro. The G9
 Shinigami component consumes `shell.firstPartyServiceFor("omarchy.media")` and

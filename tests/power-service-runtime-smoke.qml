@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import "shinigami.state/runtime" as TestRuntime
 import Quickshell.Services.UPower
 import "powerState" as PowerState
 
@@ -16,7 +17,7 @@ ShellRoot {
   PowerState.Service {
     id: power
     shell: scopedHost
-    manifest: ({ id: "shinigami.power-state", version: "1.0.0",
+    manifest: ({ id: "shinigami.power-state", version: TestRuntime.Runtime.suiteVersion,
       kinds: ["service"], entryPoints: { service: "Service.qml" } })
     batterySnapshotOverride: ({ ready: false })
     commandOverrides: ({

@@ -43,7 +43,9 @@ def main():
             if source.count(old) != 1:
                 raise RuntimeError('deferred mutation anchor: ' + label)
             staged['Service.qml'] = (source.replace(old, new).encode(), power['Service.qml'][1])
-        with tempfile.TemporaryDirectory(prefix='shinigami-power-deferred-') as directory:
+        # Quickshell nests its IPC socket beneath XDG_RUNTIME_DIR; an inherited
+        # long TMPDIR can exceed the Unix socket path limit.
+        with tempfile.TemporaryDirectory(prefix='shinigami-pwr-', dir='/tmp') as directory:
             root = Path(directory)
             materialize(staged, root / 'powerState')
             materialize(runtime, root / 'shinigami.state/runtime')

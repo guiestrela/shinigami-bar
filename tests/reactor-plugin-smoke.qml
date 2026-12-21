@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import "shinigami.state/runtime" as TestRuntime
 import "reactor" as Reactor
 import "audio" as Audio
 
@@ -76,7 +77,7 @@ ShellRoot {
   Audio.Service {
     id: fakeAudio
     shell: fakeShell
-    manifest: ({id: "shinigami.audio", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.audio", version: TestRuntime.Runtime.suiteVersion, kinds: ["service"]})
     nativeBackendEnabled: false
   }
 
@@ -115,7 +116,7 @@ ShellRoot {
 
   Reactor.Service {
     id: reactorService
-    manifest: ({id: "shinigami.reactor", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.reactor", version: TestRuntime.Runtime.suiteVersion, kinds: ["service"]})
     shell: fakeShell
     runtimeProbesEnabled: false
   }

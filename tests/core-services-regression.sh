@@ -31,6 +31,7 @@ cp "$repo_root/tests/core-services-smoke.qml" "$smoke_root/shell.qml"
 set +e
 output=$(timeout 8 env \
   HOME="$smoke_root/home" \
+  SHINIGAMI_TEST_SUITE_VERSION="$(<"$repo_root/VERSION")" \
   QT_QPA_PLATFORM=offscreen \
   WAYLAND_DISPLAY= \
   XDG_RUNTIME_DIR="$smoke_root/runtime" \

@@ -19,7 +19,8 @@ CADENCE_MARKER = 'catalog post-drain cooldown and inactive silence passed'
 
 
 def run_case(sources, transport=False, diagnostic='', command_mode=False, start_failure=False, masked_signals=False, cadence=False):
-    with tempfile.TemporaryDirectory(prefix='shinigami-native-catalog-') as temporary:
+    # Reserve enough path length for Quickshell's nested IPC socket.
+    with tempfile.TemporaryDirectory(prefix='shinigami-cat-', dir='/tmp') as temporary:
         base = Path(temporary)
         staged = dict(sources)
         if cadence:

@@ -367,6 +367,10 @@ ShellRoot {
       && emptyAgentsPanel.balanceVisible
       && emptyAgentsPanel.balanceDetail === "$7.50 spent of $20.00 funded"
       && !emptyAgentsPanel.codexSpendUnavailable
+    // The synthetic panel provider is a frozen snapshot; restore the live
+    // record source before checking missing and malformed subsequent records.
+    agentsService.providerOverrides = previousOverrides
+    agentsService.providerRevision++
     const absentRecord = JSON.parse(codexStatusRecord(true, true))
     delete absentRecord.costToday
     delete absentRecord.cost5h
@@ -378,7 +382,8 @@ ShellRoot {
       && absentProvider.costToday === -1
       && absentProvider.cost5h === -1
       && absentProvider.cost7d === -1
-      && absentProvider.costCurrency === ""
+      && agentsService.agentRecords.codex.costCurrency === ""
+      && absentProvider.costCurrency === "USD"
 
     const malformedRecord = JSON.parse(codexStatusRecord(true, true))
     malformedRecord.costToday = "1.25"
@@ -391,7 +396,8 @@ ShellRoot {
       && malformedProvider.costToday === -1
       && malformedProvider.cost5h === -1
       && malformedProvider.cost7d === -1
-      && malformedProvider.costCurrency === ""
+      && agentsService.agentRecords.codex.costCurrency === ""
+      && malformedProvider.costCurrency === "USD"
     agentsService.providerOverrides = previousOverrides
     agentsService.providerRevision++
     agentsService.agentRecords.codex = previousRecord
@@ -441,6 +447,15 @@ ShellRoot {
     return !!retained && !!freshZeroRemainsVisible
   }
 
+  function codexStatusWithoutSpend(ready, withLimits) {
+    const record = JSON.parse(codexStatusRecord(ready, withLimits))
+    delete record.costToday
+    delete record.cost5h
+    delete record.cost7d
+    delete record.costCurrency
+    return JSON.stringify(record)
+  }
+
   function advanceCodexStatusProbe() {
     if (codexStatusProbeStage === 0) {
       codexStatusOriginalRecord = agentsService.agentRecords.codex
@@ -449,7 +464,7 @@ ShellRoot {
       fakeState.revision++
       agentsState.revision++
       agentsService.applyAgentRecord("codex",
-        codexStatusRecord(true, false))
+        codexStatusWithoutSpend(true, false))
       codexStatusProbeStage = 1
       return false
     }
@@ -469,7 +484,7 @@ ShellRoot {
         return false
       }
       agentsService.applyAgentRecord("codex",
-        codexStatusRecord(true, true))
+        codexStatusWithoutSpend(true, true))
       codexStatusProbeStage = 2
       return false
     }
@@ -482,7 +497,7 @@ ShellRoot {
         return false
       }
       agentsService.applyAgentRecord("codex",
-        codexStatusRecord(false, true))
+        codexStatusWithoutSpend(false, true))
       codexStatusProbeStage = 3
       return false
     }
@@ -1389,6 +1404,11 @@ ShellRoot {
             || fakeState.revision !== root.iconMatrix.length)
           return root.fail("middle-click provider cycle")
         first.interactionTarget.triggerPress(Qt.RightButton)
+        if (!first.opened)
+          return root.fail("provider launch fallback did not open the panel")
+        // Refresh belongs to the panel/service action; right-click launches
+        // the selected provider (or opens the panel when no launcher exists).
+        aiService.refreshAll(true)
         first.open()
         second.open()
         root.phase++

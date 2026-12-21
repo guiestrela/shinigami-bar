@@ -209,7 +209,8 @@ ShellRoot {
         if (service.available || service.check(true))
           return root.fail("scoped update worker started before manifest admission")
         service.manifest = {id: "shinigami.control-center",
-          version: "1.0.0", kinds: ["service", "bar-widget"]}
+          version: Quickshell.env("SHINIGAMI_TEST_SUITE_VERSION"),
+          kinds: ["service", "bar-widget"]}
         root.phase++
         root.ticks = 0
         return

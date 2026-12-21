@@ -19,8 +19,7 @@ ShellRoot {
     Qt.exit(1)
   }
 
-  Item {
-    id: fakeBar
+  component FakeBar: Item {
     visible: false
     width: 0
     height: 0
@@ -80,6 +79,9 @@ ShellRoot {
     }
   }
 
+  FakeBar { id: fakeBar }
+  FakeBar { id: secondBar }
+
   Fixtures.BluetoothTestBackend {
     id: testBackend
   }
@@ -132,7 +134,7 @@ ShellRoot {
     active: true
     sourceComponent: Component {
       Bluetooth.BarWidget {
-        bar: fakeBar
+        bar: secondBar
         settings: ({ compact: false })
         bluetoothServiceOverride: sharedBluetoothService
         popupSource: Qt.resolvedUrl("fixtures/BluetoothTestView.qml")
@@ -249,8 +251,13 @@ ShellRoot {
         if (!first.opened || !second.opened || !first.panelLoaded
             || !second.panelLoaded || sharedBluetoothService.sessionCount !== 2
             || backend.viewLoadCount !== 2 || !sharedBluetoothService.discovering
-            || fakeBar.activePopout !== second)
-          return root.fail("two-output local panel sessions")
+            || fakeBar.activePopout !== first || secondBar.activePopout !== second)
+          return root.fail("two-output local panel sessions: first=" + first.opened
+            + "/" + first.panelLoaded + ", second=" + second.opened + "/" + second.panelLoaded
+            + ", sessions=" + sharedBluetoothService.sessionCount
+            + ", views=" + backend.viewLoadCount + ", discovering="
+            + sharedBluetoothService.discovering + ", localOwners="
+            + (fakeBar.activePopout === first) + "/" + (secondBar.activePopout === second))
 
         const connectResult = sharedBluetoothService.connectDevice(
           backend.knownDevices[0])
@@ -275,7 +282,8 @@ ShellRoot {
         if (root.phaseTicks < 3) return
         if (sharedBluetoothService.sessionCount !== 0
             || sharedBluetoothService.discovering || first.panelLoaded
-            || root.clickTargets.length !== 1 || fakeBar.activePopout !== null)
+            || root.clickTargets.length !== 1 || fakeBar.activePopout !== null
+            || secondBar.activePopout !== null)
           return root.fail("discovery, session, or local panel teardown")
 
         backend.selectedAdapter = backend.fakeAdapter

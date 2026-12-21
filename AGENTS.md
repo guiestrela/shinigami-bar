@@ -32,6 +32,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - Before every source-checkout update, run the read-only `status` command from the candidate source tree. The Control Center remote updater must use only `https://github.com/guiestrela/shinigami-bar.git` branch `main`, prepare its managed checkout under `$XDG_DATA_HOME/shinigami/source-checkout`, and leave the install-time checkout untouched. Keep only the exact stable package identities and explicitly selected source-checkout predecessors needed for supported upgrades in `contracts/lifecycle-predecessors-v1.json`; historical beta/prerelease package identities remain excluded from install admission. Rolling source-checkout admission may be independent of the suite-version label only when the exact installed revision is an ancestor of verified official `main`, its archived settings-storage version and default plugin roster match the candidate, and recomputed digests for all plugin payloads match the installed state and live markers. The installed state must still match the exact suite version and revision archived at that commit. This rule never admits package installs, foreign commits, altered plugin bytes, incompatible settings storage or plugin rosters, or incomplete or symlinked state. Do not use version ranges, wildcard revisions, or the install-state digest alone as authority. If `status` rejects the identity, keep installed plugins untouched and diagnose the exact cause before any update preview or live mutation.
 - After any suite update, verify its explicit success result and the installed suite version/source identity and required-plugin activation before claiming the running installation was updated. Source-control status, passing source tests, and a current Git checkout are not installation evidence.
 - Keep runtime fixtures isolated from production. They must use exact temporary paths and dedicated service ownership, must never stop, restart, mutate, or signal the production shell, and must prove complete cleanup.
+- Runtime fixtures that admit current suite providers must derive their valid manifest and implementation versions from `VERSION` or the runtime's `suiteVersion`; preserve explicitly invalid versions in negative controls. Give Quickshell fixtures short private temporary runtime paths so Unix-domain IPC socket paths remain within system limits, and do not suppress IPC errors.
 - Reject malformed, incomplete, symlinked, or ambiguous recovery state before mutating live files or stopping the shell.
 - Do not commit runtime state, local captures, temporary wrappers, credentials, generated caches, or reports stored outside this repository.
 
@@ -90,14 +91,18 @@ python3 tests/test_wallpaper_playback_gates.py
 ./scripts/check-aur-package
 ```
 
-For host-facing changes, run all four pinned compatibility gates:
+For host-facing changes, run all four pinned compatibility gates. The complete
+host gates also require the clean v4.5.0 Agents checkout for their AI subgate:
 
 ```bash
-./tests/omarchy-installed-package-contract-regression.sh
+SHINIGAMI_AGENTS_OMARCHY_PATH=/tmp/omarchy-v4.5.0 \
+  ./tests/omarchy-installed-package-contract-regression.sh
+SHINIGAMI_AGENTS_OMARCHY_PATH=/tmp/omarchy-v4.5.0 \
 SHINIGAMI_INSTALLED_SOURCE_OMARCHY_PATH=/tmp/omarchy-v4.5.0 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 SHINIGAMI_AGENTS_OMARCHY_PATH=/tmp/omarchy-v4.5.0 \
   ./tests/omarchy-agents-contract-regression.sh
+SHINIGAMI_AGENTS_OMARCHY_PATH=/tmp/omarchy-v4.5.0 \
 SHINIGAMI_FORWARD_COMPAT_OMARCHY_PATH=/tmp/omarchy-forward-compat-551dc629 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```

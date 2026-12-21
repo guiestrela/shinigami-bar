@@ -8,6 +8,7 @@ import "powerstate" as PowerState
 
 ShellRoot {
   id: root
+  readonly property string suiteVersion: Quickshell.env("SHINIGAMI_TEST_SUITE_VERSION")
 
   function check(condition, message) {
     if (!condition) {
@@ -20,14 +21,14 @@ ShellRoot {
     id: telemetry
     shell: fakeShell
     thermalProbeEnabled: false
-    manifest: ({id: "shinigami.telemetry", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.telemetry", version: root.suiteVersion, kinds: ["service"]})
   }
 
   Cpu.Service {
     id: cpu
     shell: fakeShell
     gpuProbeEnabled: false
-    manifest: ({id: "shinigami.cpu", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.cpu", version: root.suiteVersion, kinds: ["service"]})
   }
 
   QtObject {
@@ -40,7 +41,7 @@ ShellRoot {
   PowerState.Service {
     id: power
     shell: fakeShell
-    manifest: ({id: "shinigami.power-state", version: "1.0.0", kinds: ["service"]})
+    manifest: ({id: "shinigami.power-state", version: root.suiteVersion, kinds: ["service"]})
     batterySnapshotOverride: ({ready: false})
     commandOverrides: ({}) // This pure projection smoke may never launch helpers.
   }

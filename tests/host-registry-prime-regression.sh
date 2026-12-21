@@ -4,7 +4,8 @@ set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$repo_root/tests/lib/host-diagnostics.sh"
-tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/shinigami-host-registry-prime.XXXXXX")
+# Keep Quickshell's nested Unix socket path within the system limit.
+tmpdir=$(mktemp -d /tmp/shinigami-prime.XXXXXX)
 cleanup() { rm -rf -- "$tmpdir"; }
 trap cleanup EXIT
 

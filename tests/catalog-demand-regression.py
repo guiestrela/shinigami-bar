@@ -14,7 +14,8 @@ SERVICE_MARKER = 'production catalog service leases/admission/reconcile passed; 
 
 
 def run_case(sources, service=False, diagnostic=''):
-    with tempfile.TemporaryDirectory(prefix='shinigami-catalog-demand-') as temporary:
+    # Reserve enough path length for Quickshell's nested IPC socket.
+    with tempfile.TemporaryDirectory(prefix='shinigami-demand-', dir='/tmp') as temporary:
         base = Path(temporary)
         staged = dict(sources)
         staged['shell.qml'] = staged['service.qml' if service else 'demand.qml']

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import "shinigami.state/runtime" as TestRuntime
 import Quickshell.Io
 import "powerState" as PowerState
 
@@ -57,7 +58,7 @@ ShellRoot {
   PowerState.Service {
     id: power
     shell: host
-    manifest: root.allowed ? ({id: "shinigami.power-state", version: "1.0.0", kinds: ["service"]}) : null
+    manifest: root.allowed ? ({id: "shinigami.power-state", version: TestRuntime.Runtime.suiteVersion, kinds: ["service"]}) : null
     batterySnapshotOverride: battery
     commandOverrides: ({
       profiles: ["/usr/bin/python3", "-I", root.helper, root.directory, "profiles"],

@@ -79,9 +79,9 @@ Item {
     // no inset or transparent seam.
     anchors.fill: parent
     visible: root.shellPillVisible
-    radius: root.tokens.pillRadius
+    radius: root.tokens ? root.tokens.pillRadius : 0
     color: root.renderedFillColor
-    border.color: root.tokens.pillBorder
-    border.width: root.tokens.pillBorderWidth
+    border.color: root.tokens ? root.tokens.pillBorder : "transparent"
+    border.width: root.tokens ? root.tokens.pillBorderWidth : 0
   }
 }

@@ -9,7 +9,8 @@ source "$repo_root/tests/lib/host-diagnostics.sh"
 shinigami_load_omarchy_baseline
 omarchy_path=$OMARCHY_PATH
 quickshell_bin=${QUICKSHELL_BIN:-/usr/bin/quickshell}
-tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/shinigami-qa.XXXXXX")
+# Quickshell adds an IPC socket below each fixture runtime directory.
+tmpdir=$(mktemp -d /tmp/shinigami-qa.XXXXXX)
 trap 'rm -rf -- "$tmpdir"' EXIT
 
 fail() {
@@ -122,6 +123,7 @@ run_smoke() {
     XDG_CACHE_HOME="$fixture_root/cache" \
     XDG_DATA_HOME="$fixture_root/data" \
     QT_QPA_PLATFORM=offscreen \
+    QT_QPA_PLATFORMTHEME= \
     WAYLAND_DISPLAY= \
     PATH="$fixture_root/bin:$PATH" \
     SHINIGAMI_NOTIFY_LOG="$fixture_root/notify.log" \

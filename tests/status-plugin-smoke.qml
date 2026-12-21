@@ -84,6 +84,21 @@ ShellRoot {
     Qt.exit(1)
   }
 
+  // The view's QML id is private to BarWidget; inspect its public properties
+  // through the actual visual tree instead of treating that id as a property.
+  function findTrayView(item, backend) {
+    if (!item) return null
+    if ("trayBackend" in item && item.trayBackend === backend
+        && "allItemCount" in item && "drawerCount" in item
+        && "pinnedCount" in item) return item
+    const children = item.children || []
+    for (let index = 0; index < children.length; index++) {
+      const found = findTrayView(children[index], backend)
+      if (found) return found
+    }
+    return null
+  }
+
   QtObject {
     id: fakeIdle
     property bool stayAwake: true
@@ -260,11 +275,11 @@ ShellRoot {
     SuiteRuntime.Provider {
       id: leasedBarProvider
       pluginId: "shinigami.bar"
-      implementationVersion: "1.0.0"
+      implementationVersion: SuiteRuntime.Runtime.suiteVersion
       owner: leasedBarOwner
       host: leasedBarOwner.providerHost
       manifest: ({ id: "shinigami.bar",
-        version: "1.0.0", kinds: ["bar"] })
+        version: SuiteRuntime.Runtime.suiteVersion, kinds: ["bar"] })
     }
   }
 
@@ -282,7 +297,7 @@ ShellRoot {
       Status.Service {
         shell: rawScopedStatusShell
         manifest: ({ id: "shinigami.status",
-          version: "1.0.0", kinds: ["service"] })
+          version: SuiteRuntime.Runtime.suiteVersion, kinds: ["service"] })
         actionRunner: actionRecorder
         runtimeProbesEnabled: false
       }
@@ -352,6 +367,11 @@ ShellRoot {
         marker: module,
         layoutRevision: Number(layoutConfig.revision || 0)
       }) : ({})
+    }
+    function registeredEmbeddedWidgetComponent(ownerId, id) {
+      return ownerId === "shinigami.status"
+        && (id === "shinigami.update-center" || id === "omarchy.tray")
+        ? childComponent : null
     }
     function registerClickTarget(target) {
       if (root.clickTargets.indexOf(target) < 0)
@@ -729,9 +749,11 @@ ShellRoot {
             || statusService.voxtypeActive)
           return root.fail("Voxtype malformed snapshot fallback")
         status.trayWidget.drawerItems = []
-        if (status.trayView.drawerCount !== 0
-            || status.trayView.allItemCount !== status.trayWidget.pinnedItems.length
-            || status.trayView.allItemCount === 0)
+        const trayView = findTrayView(status, status.trayWidget)
+        if (!trayView || !status.trayPresented || trayView.drawerCount !== 0
+            || trayView.allItemCount !== status.trayWidget.pinnedItems.length
+            || trayView.pinnedCount !== status.trayWidget.pinnedItems.length
+            || trayView.allItemCount === 0)
           return root.fail("pinned-only tray management was not presented")
         status.updateWidget.open()
         if (!status.openTrayDrawer() || !status.trayDrawerOpen

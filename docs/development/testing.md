@@ -42,10 +42,13 @@ OMARCHY_PATH=/usr/share/omarchy ./tests/bluetooth-plugin-regression.sh
 ```
 
 Before handing off or releasing any source change, run all four complete
-baseline jobs. The installed-package job defaults to the package-managed host:
+baseline jobs. Each complete host job requires the clean `v4.5.0` Agents
+checkout for its AI subgate. The installed-package job defaults to the
+package-managed host:
 
 ```bash
-./tests/omarchy-installed-package-contract-regression.sh
+SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
+  ./tests/omarchy-installed-package-contract-regression.sh
 ```
 
 For a network regression against the exact Omarchy 4.6.1 workstation snapshot,
@@ -72,6 +75,7 @@ The installed-source-parity job requires an explicit clean Git checkout of the
 official `v4.5.0` source revision `ac2690cd7be4f47e4a255f5e2e78d904d436b068`:
 
 ```bash
+SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
 SHINIGAMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 ```
@@ -91,6 +95,7 @@ The forward-compat job separately requires the immutable upstream snapshot used
 by the engineering audit:
 
 ```bash
+SHINIGAMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
 SHINIGAMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-551dc629 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
