@@ -54,13 +54,15 @@ inspection without recovery. See [state and recovery](#state-and-recovery).
 
    Omarchy 4.6 already includes Git, Quickshell, NetworkManager, jq, the Omarchy
    power profiles daemon, JetBrains Mono Nerd Font, and wl-clipboard. Install
-   the remaining Shinigami dependencies:
+   the remaining Shinigami dependencies, then install the pinned Caldir runtime
+   used by the calendar's agenda and Google connection action:
 
    ```bash
    git clone https://github.com/guiestrela/shinigami-bar.git
    cd shinigami-bar
    sudo pacman -S --needed python python-dbus iputils glib2 systemd curl upower xdg-utils libnotify ttf-material-symbols-variable noto-fonts-cjk adwaita-fonts
    ./scripts/shinigami-suite install --dry-run
+   ./scripts/install-caldir-runtime
    ./scripts/shinigami-suite install
    ```
 
@@ -71,6 +73,13 @@ The dry run validates the suite and prints its targets. If the Omarchy shell
 is stopped, start it with `omarchy restart shell` before running the installer
 so it can check the session lock state. The installation then performs these
 steps.
+
+`install-caldir-runtime` downloads only the pinned, SHA-256-verified Caldir
+runtime into the current user's data directory. It does not install the
+upstream calendar widget or edit `shell.json`; connect a Google account later
+from the calendar's **Connect Google** action. That action uses direct OAuth
+with Google and opens the interactive setup in a terminal. Direct setup asks
+for a Desktop OAuth client ID and secret from the user's Google Cloud project.
 
 1. validates all plugin manifests with Omarchy;
 2. rejects unsafe or foreign replacement targets;

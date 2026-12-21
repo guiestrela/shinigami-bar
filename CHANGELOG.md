@@ -14,6 +14,10 @@
   the files have completed cloud sync.
 - AI usage now preserves Codex cost totals and their currency when emitted by
   the usage source, while leaving absent or malformed values unavailable.
+- Calendar installation provisions a pinned Caldir runtime, and the calendar
+  panel offers direct Google OAuth setup without changing bar ownership.
+- Status displays enabled native tray-section widgets in its output-local tray
+  drawer and avoids duplicating matching tray application icons.
 
 ### Fixed
 

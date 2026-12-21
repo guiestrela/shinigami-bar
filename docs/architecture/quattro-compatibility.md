@@ -126,21 +126,15 @@ user's layout. Standalone hosted widgets receive optional `fixedEdge` before
 `bar`, reactively from their actual suite anchoring. The hidden Status tray
 backend and shared embedding allowlist are unchanged.
 
-### Deferred tray-drawer widgets
+### Tray-drawer widgets
 
 `bar.layout.tray` entries remain intact across switching, keep-settings,
-uninstall and reinstall, and participate in identity/conflict checks. They are
-not group providers or visible extras, are not relocated by catalog or automatic
-family reconciliation, and are not instantiated in a custom Shinigami drawer.
-The hidden native tray backend does not acquire a native drawer section host.
-The Control Center health warning and one admitted-Bar journal notice explain:
-
-> Tray-drawer bar widgets are preserved but not shown by Shinigami. Open Control
-> Center > Bars and switch to Omarchy (stock bar) to use them.
-
-This limitation does not change Shinigami's existing application-tray views. The
-forward geometry fixture did not reproduce a clipping-forwarding failure; the
-shared panel click-forwarding implementation remains unchanged.
+uninstall and reinstall, and participate in identity/conflict checks. Shinigami
+Status renders enabled tray-section widgets inside its output-local tray drawer
+alongside application tray items. The embedded Omarchy tray provider receives
+the complete public layout so matching StatusNotifierItems remain deduplicated
+when a bar widget represents the same application. Tray widgets remain owned by
+the native tray section and are not moved into Shinigami's ordinary bar groups.
 
 ### Quickshell provenance and evidence limits
 

@@ -82,9 +82,10 @@ admits only `shinigami.update-center` and `omarchy.tray`. Direct lookup
 still refuses those unconfigured child IDs, and no other nested consumer gains
 registry access.
 
-The embedded tray backend receives the current host layout with its deferred
-`tray` section removed. Shinigami Status owns that presentation and does not
-render native widgets deferred into the host tray section; those entries must
-not suppress matching StatusNotifierItems from the Shinigami tray drawer.
-Other layout sections remain available to Omarchy's tray-item ownership rules,
-so an item represented by a visible widget elsewhere is still not duplicated.
+The embedded tray backend receives the complete current host layout. Shinigami
+Status renders configured `tray`-section bar widgets inside its tray drawer;
+the backend uses that layout to avoid duplicating StatusNotifierItems already
+represented by those widgets. Other layout sections remain available to
+Omarchy's tray-item ownership rules as well. Status requests each slot through
+the Bar's `createTrayDrawerWidgetSlot` API, preserving plugin boundaries while
+passing the selected output name and drawer width for local panel routing.

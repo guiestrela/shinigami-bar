@@ -102,17 +102,6 @@ Item {
     layout: { left: [], center: [], right: [] }
   })
   property var layoutConfig: fallbackBarConfig.layout
-  readonly property string trayDrawerDiagnostic: SuiteRuntime.HostContract.trayDrawerDiagnostic
-  readonly property bool trayDrawerDeferred: !!layoutConfig
-    && Array.isArray(layoutConfig.tray) && layoutConfig.tray.length > 0
-  readonly property bool trayDrawerNoticeReady: mutationAdmissionReady && trayDrawerDeferred
-  property bool trayDrawerNoticeLogged: false
-  onTrayDrawerNoticeReadyChanged: {
-    if (trayDrawerNoticeReady && !trayDrawerNoticeLogged) {
-      trayDrawerNoticeLogged = true
-      console.warn(trayDrawerDiagnostic)
-    }
-  }
   property string centerAnchor: ""
   property string position: "top"
   // Quattro keeps this facade surface for stock-widget compatibility, but
@@ -230,6 +219,9 @@ Item {
   property real connectedPanelCardHeight: 0
   property var moduleSlots: []
   property var loadedOwners: []
+  property Component trayDrawerWidgetSlotComponent: Component {
+    Core.TrayDrawerWidgetSlot {}
+  }
   property Component loadedOwnerSentinel: Component {
     QtObject {
       id: sentinel
@@ -955,9 +947,20 @@ Item {
     return reconcileWidgetFamilyProviders()
   }
 
-  function isDeferredTrayWidget(widgetId) {
+  function isTrayDrawerWidget(widgetId) {
     return GroupRegistry.validNativeLayout(layoutConfig)
       && (layoutConfig.tray || []).some(entry => entryId(entry) === String(widgetId || ""))
+  }
+
+  function createTrayDrawerWidgetSlot(parent, entry, screenName, availableWidth) {
+    if (tearingDown || !parent || !entry
+        || !trayDrawerWidgetSlotComponent) return null
+    return trayDrawerWidgetSlotComponent.createObject(parent, {
+      bar: root,
+      entry: entry,
+      screenName: String(screenName || ""),
+      availableWidth: Math.max(0, Number(availableWidth) || 0)
+    })
   }
 
   function isTrayOnlyWidget(widgetId) {
@@ -1039,7 +1042,7 @@ Item {
   }
 
   function renderedProviderEntries(layoutValue, region) {
-    // Native conflict inventory includes deferred providers, even aliases.
+    // Native conflict inventory includes tray-drawer providers, even aliases.
     if (region === "tray") return GroupRegistry.validNativeLayout(layoutValue)
       ? layoutValue.tray || [] : []
     return GroupRegistry.unassignedEntries(layoutValue, region)
@@ -1048,7 +1051,7 @@ Item {
   function providerFamilyGroupsInLayout(layoutValue) {
     const groups = []
     for (const region of GroupRegistry.NativeSections) {
-      if (region === "tray") continue  // Deferred entries do not own visible groups.
+      if (region === "tray") continue  // Drawer entries do not own bar groups.
       const entries = renderedProviderEntries(layoutValue, region)
       for (let index = 0; index < entries.length; index++) {
         const familyGroups = widgetFamilyGroups(entryId(entries[index]))

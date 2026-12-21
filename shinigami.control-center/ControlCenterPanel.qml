@@ -779,9 +779,9 @@ ShinigamiPanel {
       const candidates = bar && typeof bar.conflictingLayoutProviderIds === "function"
         ? bar.conflictingLayoutProviderIds(id) : [id]
       if (nativeWidgetSection(manifest) === "tray" || (bar
-          && typeof bar.isDeferredTrayWidget === "function"
-          && candidates.some(candidate => bar.isDeferredTrayWidget(candidate)))) {
-        pluginActionError = ownerWidget.trayDrawerDiagnostic
+          && typeof bar.isTrayDrawerWidget === "function"
+          && candidates.some(candidate => bar.isTrayDrawerWidget(candidate)))) {
+        pluginActionError = "Tray widgets are shown in the Shinigami tray drawer."
         return false
       }
       const group = shinigamiWidgetGroup(id)

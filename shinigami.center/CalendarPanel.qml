@@ -56,6 +56,26 @@ ShinigamiPanel {
     selectedDay = 0
   }
 
+  function shellQuote(value) {
+    return "'" + String(value || "").replace(/'/g, "'\\''") + "'"
+  }
+
+  function connectGoogleCalendar() {
+    if (!bar || typeof bar.run !== "function") return false
+    const dataHome = Quickshell.env("XDG_DATA_HOME")
+      || Quickshell.env("HOME") + "/.local/share"
+    const binDir = dataHome + "/io.github.guiestrela.omarchy-google-calendar-clock/bin"
+    const executable = binDir + "/caldir"
+    const invocation = "if [[ -x " + shellQuote(executable) + " ]]; then "
+      + "PATH=" + shellQuote(binDir) + ":$PATH " + shellQuote(executable)
+      + " connect google --hosted=false; else echo "
+      + shellQuote("Caldir is missing. Re-run the Shinigami install command.")
+      + "; read -r -p 'Press Enter to close this terminal…' _; fi"
+    bar.run("omarchy-launch-terminal " + shellQuote(invocation))
+    ownerWidget.close()
+    return true
+  }
+
   function refreshAgenda() {
     if (!open || agendaProcess.running) return
     agendaMessage = ""
@@ -74,6 +94,7 @@ ShinigamiPanel {
     refreshAgenda()
   }
   onMonthStartChanged: if (open) refreshAgenda()
+  onOpenChanged: if (open) refreshAgenda()
 
   property Process agendaReader: Process {
     id: agendaProcess
@@ -284,7 +305,65 @@ ShinigamiPanel {
           renderType: Text.NativeRendering
         }
 
+        Rectangle {
+          id: connectGoogleAction
+          anchors.right: refreshAgendaAction.left
+          anchors.rightMargin: 2
+          anchors.verticalCenter: parent.verticalCenter
+          width: 80
+          height: 22
+          radius: panel.controlRadius
+          readonly property bool highlighted: connectGoogleMouse.containsMouse || activeFocus
+          color: highlighted
+            ? panel.controlHoverFillColor : "transparent"
+          border.width: activeFocus ? panel.controlBorderWidth : 0
+          border.color: panel.controlAccent
+          activeFocusOnTab: true
+
+          Accessible.role: Accessible.Button
+          Accessible.name: "Connect Google Calendar; opens direct Google OAuth setup in a terminal"
+          Accessible.onPressAction: panel.connectGoogleCalendar()
+
+          Keys.onReturnPressed: function(event) {
+            panel.connectGoogleCalendar()
+            event.accepted = true
+          }
+          Keys.onEnterPressed: function(event) {
+            panel.connectGoogleCalendar()
+            event.accepted = true
+          }
+          Keys.onSpacePressed: function(event) {
+            panel.connectGoogleCalendar()
+            event.accepted = true
+          }
+
+          Text {
+            anchors.centerIn: parent
+            text: "Connect Google"
+            color: connectGoogleAction.highlighted
+              ? panel.controlAccent : panel.controlMuted
+            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+            font.pixelSize: 9
+            renderType: Text.NativeRendering
+          }
+
+          MouseArea {
+            id: connectGoogleMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: panel.connectGoogleCalendar()
+          }
+
+          Presentation.ShinigamiPillToolTip {
+            panel: panel
+            visible: panel.shellStyle !== "shinigami" && connectGoogleMouse.containsMouse
+            text: "Connect Google Calendar (direct OAuth)"
+          }
+        }
+
         CalendarAction {
+          id: refreshAgendaAction
           anchors.right: parent.right
           iconText: agendaProcess.running ? "…" : ""
           iconName: agendaProcess.running ? "" : "refresh"

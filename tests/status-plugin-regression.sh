@@ -28,8 +28,7 @@ shinigami_stage_suite_runtime "$repo_root" "$tmpdir"
 printf '{"suiteId":"hancore.shibumi","suitePayloadDigest":"%064d"}\n' 0 \
   > "$tmpdir/shinigami.state/.shinigami-managed.json"
 mkdir -p "$tmpdir/shinigami.bar"
-install -Dm0644 "$repo_root/shinigami.bar/core/GroupRegistry.js" \
-  "$tmpdir/shinigami.bar/core/GroupRegistry.js"
+cp -a -- "$repo_root/shinigami.bar/core" "$tmpdir/shinigami.bar/core"
 cp -a -- "$repo_root/shinigami.bar/services" \
   "$tmpdir/shinigami.bar/services"
 cp -a -- "$repo_root/shinigami.status" "$tmpdir/status"
@@ -157,6 +156,14 @@ rg -Fq 'function onRevisionChanged() { root.scheduleChildSync() }' \
   || fail "embedded components do not refresh on the public widget registry revision"
 rg -Fq 'registeredEmbeddedWidgetComponent(owner, id)' "$repo_root/shinigami.status/HostWidgetEmbed.qml" \
   || fail "status view bypasses owner-scoped embedded Component admission"
+rg -Fq 'createTrayDrawerWidgetSlot(parent, entry, screenName, availableWidth)' \
+  "$repo_root/shinigami.bar/Bar.qml" \
+  || fail "Status tray drawer has no Bar-owned widget-slot factory"
+rg -Fq 'createTrayDrawerWidgetSlot(' "$repo_root/shinigami.status/TrayDrawerPanel.qml" \
+  || fail "Status tray drawer does not request slots through the Bar API"
+if rg -Fq '../shinigami.bar/core' "$repo_root/shinigami.status/TrayDrawerPanel.qml"; then
+  fail "Status crosses the plugin boundary to import Bar internals"
+fi
 for embedded_contract in \
   '"shinigami.update-center": "BarWidget.qml"' \
   '"omarchy.tray": "Tray.qml"'; do
@@ -199,11 +206,11 @@ rg -q 'pinnedCount \* Commons\.Style\.space\(18\)' "$tray_view" \
   || fail "pinned tray cells do not match the V1 18px geometry"
 [[ $(rg -c 'Commons\.Style\.space\(14\)' "$tray_view") -eq 2 ]] \
   || fail "pinned tray icons do not match the V1 14px geometry"
-rg -q 'readonly property string drawerTooltipText: totalCount' "$tray_view" \
+rg -q 'readonly property string drawerTooltipText: allItemCount' "$tray_view" \
   || fail "tray drawer tooltip does not retain the current V1 count contract"
 rg -Fq 'readonly property int allItemCount: allItems.length' "$tray_view" \
   || fail "tray management list does not include pinned and hidden items"
-rg -Fq 'visible: root.allItemCount > 0' "$tray_view" \
+rg -Fq 'visible: root.totalCount > 0' "$tray_view" \
   || fail "tray management drawer disappears when every app is pinned"
 rg -q 'drawerCount > 0 \? " \\u00b7 " \+ drawerCount \+ " hidden" : ""' \
   "$tray_view" \
@@ -234,7 +241,7 @@ done
 rg -U -q 'Connections \{[^}]*target: root\.bar[^}]*onLayoutConfigChanged\(\)[^}]*root\.injectChildren\(\)' \
   "$status_widget" \
   || fail "embedded official widgets do not react to host layout settings"
-for tray_contract in 'text: "Tray Apps"' \
+for tray_contract in 'text: "Tray"' \
   'text: appRow.pinned ? "Unpin" : "Pin"' \
   'text: appRow.hidden ? "Show" : "Hide"' \
   'model: panel.managedItems' 'trayBackend.allItems' \

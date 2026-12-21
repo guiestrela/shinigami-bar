@@ -228,7 +228,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "1.0.6",
                 "sourceRevisions": ["package:1.0.6"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "979b54c43fb35da93c13aaf1414dba731e3a7825310870e8dd0498ab1e76a894",
+                "payloadDigest": "b0d9053334504a5a41776df57e558b9d8ee6269aba4297bbf22e41254d72807c",
             },
             "source-1.0.4-4d83718": {
                 "suiteVersion": "1.0.4",
@@ -581,11 +581,11 @@ class PackageReleaseTests(unittest.TestCase):
         current_package = states[current_id]
         self.assertEqual(
             current_package["pluginDigests"]["shinigami.status"],
-            "a091f5c8ff1af93df13cf434412fc3529cc54def9a2f9ce0245f8f0b26109600",
+            "8a75f44d3e248ab91fb411f0a25a2109c30436804070b1168bda866f0ddedee9",
         )
         self.assertEqual(
             current_package["payloadDigest"],
-            "979b54c43fb35da93c13aaf1414dba731e3a7825310870e8dd0498ab1e76a894",
+            "b0d9053334504a5a41776df57e558b9d8ee6269aba4297bbf22e41254d72807c",
         )
         self.assertEqual(set(current_package["pluginDigests"]), current_roster)
         for plugin_id, digest in current_digests.items():

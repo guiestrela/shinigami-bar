@@ -98,6 +98,7 @@ eligible interrupted transaction can be recovered before that preview. Use
    cd shinigami-bar
    sudo pacman -S --needed python python-dbus iputils glib2 systemd curl upower xdg-utils libnotify ttf-material-symbols-variable noto-fonts-cjk adwaita-fonts
    ./scripts/shinigami-suite install --dry-run
+   ./scripts/install-caldir-runtime
    ./scripts/shinigami-suite install
    ```
 

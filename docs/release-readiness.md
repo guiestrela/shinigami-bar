@@ -398,8 +398,6 @@ was performed. Each operation needs its own maintainer Go.
   through a few one-device-pixel steps for well under a second. The self-induced relayout
   cycle of the status group at fractional scales is fixed (shell origin on the device grid,
   plus #92). Live acceptance of the final candidate on a fractional-scale host is pending.
-- Tray-drawer entries are retained and disclosed but not rendered in Shinigami; use the stock
-  Omarchy bar for their drawer presentation.
 - Physical multi-output, mixed-scale, hotplug, DPMS/suspend/resume, enterprise Wi-Fi and
   Bluetooth device workflows need their own live evidence. No blanket hardware acceptance
   follows from these fixtures.

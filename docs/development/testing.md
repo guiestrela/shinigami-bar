@@ -178,8 +178,9 @@ non-overlapping claims; the Agents job selects its separate narrower manifest:
   `0.3.2.r7.g2b4501a-1` package, also required for 4.0.6 package/parity gates;
   historical Arch `0.3.1-1` and edge-host `0.3.2-6` results remain separate.
   Six native layout sections must remain distinct from three presentation regions.
-  Use the existing State/lifecycle and inline-delta fixtures; tray data is deferred,
-  not dropped. The stable 37-step bar-switch and 140-case renderer rest checks,
+  Use the existing State/lifecycle and inline-delta fixtures; tray data stays
+  in its native section and is rendered by the Status drawer. The stable 37-step
+  bar-switch and 140-case renderer rest checks,
   plus N3 bar-switch/focus measurements versus Beta.16.4, remain required.
 
 All three manifests bind the complete consumed `shell`, `bin`, and `config`

@@ -26,6 +26,18 @@ Item {
   property real trayAppMenuAnchorX: 0
   property bool notificationPanelOpen: false
   property var lifecycleBar: null
+  readonly property var trayWidgetEntries: {
+    const layout = bar && bar.layoutConfig ? bar.layoutConfig : null
+    const entries = layout && Array.isArray(layout.tray) ? layout.tray : []
+    return entries.filter(function(entry) {
+      const id = bar && typeof bar.entryId === "function"
+        ? bar.entryId(entry)
+        : typeof entry === "string" ? entry : String(entry && entry.id || "")
+      return id !== "" && !(entry && typeof entry === "object"
+        && entry.enabled === false)
+    })
+  }
+  readonly property int trayWidgetCount: trayWidgetEntries.length
 
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
   readonly property var tokens: bar && "visualTokens" in bar
@@ -545,19 +557,16 @@ Item {
     readonly property bool foregroundAnimationEnabled: realBar
       ? realBar.foregroundAnimationEnabled !== false : false
     readonly property var shell: trayShellProxy
-    // Shinigami owns the tray presentation and does not render native widgets
-    // deferred in the host's `tray` section. Keep the rest of the layout for
-    // Omarchy's tray-item ownership rules, but do not let that unrendered
-    // section suppress its matching StatusNotifierItem from Shinigami's drawer.
+    // Forward the complete public layout to Omarchy's tray provider. Its
+    // ownedByOmarchy filter hides duplicate StatusNotifierItems when their
+    // corresponding widgets are rendered in Shinigami's tray drawer.
     readonly property var layoutConfig: {
       const source = realBar && realBar.layoutConfig
-      if (!source || typeof source !== "object" || Array.isArray(source))
-        return ({tray: []})
+      if (!source || typeof source !== "object" || Array.isArray(source)) return ({})
       const projected = ({})
       for (const key in source)
-        if (Object.prototype.hasOwnProperty.call(source, key) && key !== "tray")
+        if (Object.prototype.hasOwnProperty.call(source, key))
           projected[key] = source[key]
-      projected.tray = []
       return projected
     }
     readonly property var activePopout: realBar ? realBar.activePopout : null
@@ -644,6 +653,7 @@ Item {
       bar: root.bar
       ownerWidget: root
       trayBackend: root.trayWidget
+      sectionWidgetCount: root.trayWidgetCount
       contentColor: root.v1CustomToneActive
         ? root.widgetInk : root.bar ? root.bar.foreground : root.widgetInk
       z: 2

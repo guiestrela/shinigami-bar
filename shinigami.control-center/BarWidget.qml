@@ -18,7 +18,6 @@ Ui.Panel {
   SuiteRuntime.HostShell { id: suiteShell; host: root.bar ? root.bar.shell : null }
   readonly property var hostShell: suiteShell
   readonly property var nativeSections: SuiteRuntime.HostContract.nativeSections
-  readonly property string trayDrawerDiagnostic: SuiteRuntime.HostContract.trayDrawerDiagnostic
   function nativeDefaultSection(value) {
     return SuiteRuntime.HostContract.nativeDefaultSection(value,
       "barSections" in Commons.Util ? Commons.Util.barSections : undefined)

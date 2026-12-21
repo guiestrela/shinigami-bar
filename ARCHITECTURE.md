@@ -538,7 +538,7 @@ the saved preference.
   Activation consumes it before shell start, preserving placement/order/entry
   settings except foreign widgets no longer placed in the freshly read native
   layout. Suite widgets intentionally removed by deactivation are restored;
-  deferred tray data and `--keep-layout` policy are unchanged. The continuity
+  tray-drawer data and `--keep-layout` policy are unchanged. The continuity
   manager's two-owner layout/center-anchor profiles remain a separate journaled
   mechanism; this fix does not migrate or merge those profile stores.
 

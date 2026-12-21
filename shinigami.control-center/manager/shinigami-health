@@ -672,13 +672,6 @@ class Probe:
             )
             bar = self.config["bar"]
             layout = bar.get("layout", {})
-            if (bar.get("id") == "shinigami.bar" and isinstance(layout, dict)
-                    and isinstance(layout.get("tray"), list) and layout["tray"]):
-                self.add("tray-drawer", "Runtime", "Tray-drawer bar widgets", "warning",
-                         "Deferred by Shinigami",
-                         "Tray-drawer bar widgets are preserved but not shown by Shinigami.",
-                         source, "Open Control Center > Bars and switch to Omarchy (stock bar) to use them.",
-                         owner=OWNER_SHINIGAMI)
         except (OSError, ValueError, json.JSONDecodeError) as error:
             self.add(
                 "configuration",

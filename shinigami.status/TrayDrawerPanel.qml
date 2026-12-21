@@ -13,6 +13,17 @@ ShinigamiPanel {
   required property var trayBackend
   readonly property var managedItems: trayBackend
     && Array.isArray(trayBackend.allItems) ? trayBackend.allItems : []
+  readonly property var trayWidgetEntries: {
+    const layout = bar && bar.layoutConfig ? bar.layoutConfig : null
+    const entries = layout && Array.isArray(layout.tray) ? layout.tray : []
+    return entries.filter(function(entry) {
+      const id = panel.bar && typeof panel.bar.entryId === "function"
+        ? panel.bar.entryId(entry)
+        : typeof entry === "string" ? entry : String(entry && entry.id || "")
+      return id !== "" && !(entry && typeof entry === "object"
+        && entry.enabled === false)
+    })
+  }
   readonly property int attentionCount: {
     let count = 0
     for (let index = 0; index < managedItems.length; index++) {
@@ -109,7 +120,10 @@ ShinigamiPanel {
     return true
   }
 
-  onManagedItemsChanged: if (open && managedItems.length === 0) closePanel()
+  onManagedItemsChanged: if (open && managedItems.length === 0
+    && trayWidgetEntries.length === 0) closePanel()
+  onTrayWidgetEntriesChanged: if (open && managedItems.length === 0
+    && trayWidgetEntries.length === 0) closePanel()
 
   Ui.PanelKeyCatcher {
     id: keyCatcher
@@ -128,7 +142,7 @@ ShinigamiPanel {
         Presentation.PanelHeading {
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
-          text: "Tray Apps"
+          text: "Tray"
           color: panel.controlForeground
           font.family: panel.bar ? panel.bar.fontFamily
             : Commons.Style.font.family
@@ -145,6 +159,8 @@ ShinigamiPanel {
           anchors.verticalCenter: parent.verticalCenter
           text: panel.managedItems.length
             + (panel.managedItems.length === 1 ? " APP" : " APPS")
+            + (panel.trayWidgetEntries.length > 0
+              ? "  ·  " + panel.trayWidgetEntries.length + " BAR WIDGETS" : "")
             + (panel.attentionCount > 0
               ? "  \u00b7  " + panel.attentionCount + " ATTENTION" : "")
           color: panel.attentionCount > 0
@@ -194,6 +210,44 @@ ShinigamiPanel {
         width: parent.width
         height: 1
         color: panel.dividerColor
+      }
+
+      Column {
+        width: parent.width
+        spacing: 4
+        visible: panel.trayWidgetEntries.length > 0
+
+        Text {
+          width: parent.width
+          height: 16
+          text: "BAR WIDGETS"
+          color: panel.controlMutedHigh
+          font.family: panel.bar ? panel.bar.fontFamily
+            : Commons.Style.font.family
+          font.pixelSize: 9
+          font.letterSpacing: 1
+          renderType: Text.NativeRendering
+        }
+
+        Repeater {
+          model: panel.trayWidgetEntries
+
+          delegate: Item {
+            id: trayWidgetRow
+            required property var modelData
+            property var trayWidgetSlot: null
+            width: parent.width
+            height: Math.max(30, trayWidgetSlot
+              ? trayWidgetSlot.implicitHeight : 30)
+
+            Component.onCompleted: {
+              if (panel.bar
+                  && typeof panel.bar.createTrayDrawerWidgetSlot === "function")
+                trayWidgetSlot = panel.bar.createTrayDrawerWidgetSlot(
+                  trayWidgetRow, modelData, panel.popoutScreenName, width)
+            }
+          }
+        }
       }
 
       Item {

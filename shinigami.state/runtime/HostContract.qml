@@ -23,7 +23,6 @@ QtObject {
   })
   readonly property string shellCommand: "omarchy-shell"
   readonly property var nativeSections: ["left", "centerBegin", "center", "centerEnd", "right", "tray"]
-  readonly property string trayDrawerDiagnostic: "Tray-drawer bar widgets are preserved but not shown by Shinigami. Open Control Center > Bars and switch to Omarchy (stock bar) to use them."
 
   // The public Util.barSections capability, not layout contents or a version
   // guess, selects native default-placement semantics. Its absence is the

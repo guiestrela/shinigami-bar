@@ -331,10 +331,35 @@ ShellRoot {
     property bool foregroundAnimationEnabled: false
     property var activePopout: null
     property var shell: fakeShell
-    property var layoutConfig: ({
-      left: [], center: [], right: [],
-      tray: [{ id: "superwhisper.panel" }]
-    })
+    property var layoutConfig: ({ left: [], center: [], right: [], tray: [] })
+    property int traySlotCreateCount: 0
+    property var lastTraySlotEntry: null
+    property string lastTraySlotScreenName: ""
+    property real lastTraySlotWidth: 0
+    property Component trayDrawerWidgetSlotComponent: Component {
+      Item {
+        required property var bar
+        required property var entry
+        property string screenName: ""
+        property real availableWidth: 0
+        implicitHeight: 30
+      }
+    }
+    function createTrayDrawerWidgetSlot(parent, entry, screenName, availableWidth) {
+      const slot = trayDrawerWidgetSlotComponent.createObject(parent, {
+        bar: fakeBar,
+        entry: entry,
+        screenName: String(screenName || ""),
+        availableWidth: Number(availableWidth) || 0
+      })
+      if (slot) {
+        traySlotCreateCount++
+        lastTraySlotEntry = entry
+        lastTraySlotScreenName = String(screenName || "")
+        lastTraySlotWidth = Number(availableWidth) || 0
+      }
+      return slot
+    }
     property var clickTargets: root.clickTargets
     property var barWidgetRegistry: null
     property var visualTokens: ({
@@ -493,8 +518,6 @@ ShellRoot {
         settings: root.statusSettings
         updateComponent: childComponent
         trayComponent: childComponent
-        trayDrawerSource: Qt.resolvedUrl(
-          "fixtures/TrayDrawerTestPanel.qml")
         notificationPanelSource: Qt.resolvedUrl("status/NotificationPanel.qml")
       }
     }
@@ -673,10 +696,6 @@ ShellRoot {
             || status.updateWidget.settings.marker !== "shinigami.update-center"
             || status.trayWidget.settings.marker !== "omarchy.tray")
           return root.fail("child identity/settings injection")
-        if (!status.trayWidget.bar.layoutConfig
-            || !Array.isArray(status.trayWidget.bar.layoutConfig.tray)
-            || status.trayWidget.bar.layoutConfig.tray.length !== 0)
-          return root.fail("embedded tray exposed deferred layout widgets as host-owned tray icons")
         const keptUpdate = status.updateWidget, keptTray = status.trayWidget
         status.bar = null
         const retained = !!status.updateWidget && !!status.trayWidget
@@ -719,6 +738,10 @@ ShellRoot {
             + ", trayOffset=" + Number(status.trayPinnedIconOffset)
             + ", bellOffset=" + Number(status.notificationIconOffset)
             + ", width=" + Number(status.implicitWidth))
+        fakeBar.layoutConfig = ({
+          left: [], center: [], right: [],
+          tray: [{ id: "superwhisper.panel" }], revision: 1
+        })
         statusService.recordingPid = "42"
         if (!statusService.stayAwake
             || !statusService.toggleStayAwake() || fakeIdle.stayAwake
@@ -768,9 +791,6 @@ ShellRoot {
           return root.fail("tray drawer did not open")
 
         root.initialWidth = status.implicitWidth
-        fakeBar.layoutConfig = ({
-          left: [], center: [], right: [], revision: 1
-        })
         fakeBar.urgent = "#cc8844"
         root.phase++
         root.phaseTicks = 0
@@ -787,6 +807,26 @@ ShellRoot {
             || drawer.anchorItem === null
             || drawer.bar !== fakeBar)
           return root.fail("tray drawer injection contract")
+        if (!status.trayWidget.bar.layoutConfig
+            || !Array.isArray(status.trayWidget.bar.layoutConfig.tray)
+            || status.trayWidget.bar.layoutConfig.tray.length !== 1
+            || status.trayWidget.bar.layoutConfig.tray[0].id !== "superwhisper.panel")
+          return root.fail("embedded tray did not receive configured drawer widgets")
+        const configuredTrayView = findTrayView(status, status.trayWidget)
+        if (status.trayWidgetCount !== 1 || !configuredTrayView
+            || !configuredTrayView.presented
+            || configuredTrayView.totalCount
+              !== configuredTrayView.allItemCount + 1)
+          return root.fail("configured tray widget did not expose drawer entry")
+        if (fakeBar.traySlotCreateCount !== 1
+            || fakeBar.lastTraySlotEntry.id !== "superwhisper.panel"
+            || fakeBar.lastTraySlotScreenName !== drawer.popoutScreenName
+            || fakeBar.lastTraySlotWidth <= 0)
+          return root.fail("tray drawer did not request its widget slot via Bar: count="
+            + fakeBar.traySlotCreateCount + ", entry="
+            + JSON.stringify(fakeBar.lastTraySlotEntry) + ", screen="
+            + fakeBar.lastTraySlotScreenName + "/" + drawer.popoutScreenName
+            + ", width=" + fakeBar.lastTraySlotWidth)
         status.trayWidget.togglePin("fixture-drawer")
         if (status.trayWidget.pinToggleCount !== 1
             || fakeState.writes.length !== 2
@@ -799,6 +839,9 @@ ShellRoot {
             + JSON.stringify(fakeState.writes))
         status.trayWidget.trayMenuOpen = true
         status.closeTrayDrawer()
+        fakeBar.layoutConfig = ({
+          left: [], center: [], right: [], tray: [], revision: 2
+        })
         status.trayWidget.pinnedItems = []
         status.trayWidget.drawerItems = []
         root.phase++
