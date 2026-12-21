@@ -10,6 +10,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_repeated_display_mode_toggles_coalesce_config_writes(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+        setter = wallpaper[wallpaper.index("function setPerDisplayConfig(enabled)"):]
+        setter = setter[:setter.index("  Timer {\n    id: perDisplayConfigSave")]
+        self.assertIn("id: perDisplayConfigSave", wallpaper)
+        timer_start = wallpaper.index("id: perDisplayConfigSave")
+        timer = wallpaper[timer_start:]
+
+        # Rapid input should only update local pending state. One delayed write
+        # after the final click avoids repeatedly reconfiguring the whole bar
+        # and restarting wallpaper scans while the user is still toggling.
+        self.assertIn("perDisplayConfigSave.restart()", setter)
+        self.assertIn("pendingPerDisplayConfigValue = enabled === true", setter)
+        self.assertIn("pendingPerDisplayConfigSourceKey = editingKey", setter)
+        self.assertNotIn("persist(", setter)
+        self.assertIn("interval: 180", timer)
+        self.assertIn("onTriggered:", timer)
+        self.assertIn("root.persist(updates)", timer)
+
     def test_single_picker_bounds_image_decoding_and_serializes_video_posters(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
         start = wallpaper.index("GridView {\n              id: picker")

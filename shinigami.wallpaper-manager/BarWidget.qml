@@ -31,7 +31,11 @@ Panel {
   readonly property bool shuffleOnWake: setting("shuffleOnWake", false) === true
   // ---------------------------------------------------- per-display config
 
-  readonly property bool perDisplayConfig: setting("perDisplayConfig", true) === true
+  property bool pendingPerDisplayConfigWrite: false
+  property bool pendingPerDisplayConfigValue: true
+  property string pendingPerDisplayConfigSourceKey: ""
+  readonly property bool perDisplayConfig: pendingPerDisplayConfigWrite
+    ? pendingPerDisplayConfigValue : setting("perDisplayConfig", true) === true
   readonly property var displayConfig: setting("displayConfig", null)
 
   // Which display's settings the panel is showing. Empty means the shared
@@ -123,14 +127,33 @@ Panel {
   // the configuration currently shown in the panel. Submit both keys in one
   // inline update so a rejected write cannot leave the toggle half-applied.
   function setPerDisplayConfig(enabled) {
-    enabled = enabled === true
-    var updates = ({ perDisplayConfig: enabled })
-    if (!enabled) {
-      var dc = copyDisplayConfig()
-      if (!dc.all || typeof dc.all !== "object") dc.all = configFor(editingKey)
-      updates.displayConfig = dc
+    if (!pendingPerDisplayConfigWrite)
+      pendingPerDisplayConfigSourceKey = editingKey
+    pendingPerDisplayConfigValue = enabled === true
+    pendingPerDisplayConfigWrite = true
+    perDisplayConfigSave.restart()
+    return true
+  }
+
+  Timer {
+    id: perDisplayConfigSave
+    interval: 180
+    repeat: false
+    onTriggered: {
+      if (!root.pendingPerDisplayConfigWrite) return
+      var enabled = root.pendingPerDisplayConfigValue
+      var updates = ({ perDisplayConfig: enabled })
+      if (!enabled) {
+        var dc = root.copyDisplayConfig()
+        if (!dc.all || typeof dc.all !== "object")
+          dc.all = root.configFor(root.pendingPerDisplayConfigSourceKey || root.editingKey)
+        updates.displayConfig = dc
+      }
+      var saved = root.persist(updates)
+      root.pendingPerDisplayConfigWrite = false
+      root.pendingPerDisplayConfigSourceKey = ""
+      if (saved) root.refreshTimer.restart()
     }
-    return persist(updates)
   }
 
   // Clearing a folder must also clear its pin. Otherwise the service still
