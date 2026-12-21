@@ -307,63 +307,6 @@ ShinigamiPanel {
           renderType: Text.NativeRendering
         }
 
-        Rectangle {
-          id: connectGoogleAction
-          anchors.right: refreshAgendaAction.left
-          anchors.rightMargin: 2
-          anchors.verticalCenter: parent.verticalCenter
-          width: 90
-          height: 22
-          radius: panel.controlRadius
-          readonly property bool highlighted: connectGoogleMouse.containsMouse || activeFocus
-          color: highlighted
-            ? panel.controlHoverFillColor : "transparent"
-          border.width: panel.controlBorderWidth
-          border.color: highlighted ? panel.controlAccent : panel.controlBorderColor
-          activeFocusOnTab: true
-
-          Accessible.role: Accessible.Button
-          Accessible.name: "Connect Google Calendar; opens direct Google OAuth setup in a terminal"
-          Accessible.onPressAction: panel.connectGoogleCalendar()
-
-          Keys.onReturnPressed: function(event) {
-            panel.connectGoogleCalendar()
-            event.accepted = true
-          }
-          Keys.onEnterPressed: function(event) {
-            panel.connectGoogleCalendar()
-            event.accepted = true
-          }
-          Keys.onSpacePressed: function(event) {
-            panel.connectGoogleCalendar()
-            event.accepted = true
-          }
-
-          Text {
-            anchors.centerIn: parent
-            text: "Connect Google"
-            color: connectGoogleAction.highlighted
-              ? panel.controlAccent : panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: 9
-            renderType: Text.NativeRendering
-          }
-
-          MouseArea {
-            id: connectGoogleMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.connectGoogleCalendar()
-          }
-
-          Presentation.ShinigamiPillToolTip {
-            panel: panel
-            visible: panel.shellStyle !== "shinigami" && connectGoogleMouse.containsMouse
-            text: "Connect Google Calendar (direct OAuth)"
-          }
-        }
-
         CalendarAction {
           id: refreshAgendaAction
           anchors.right: parent.right
@@ -430,6 +373,67 @@ ShinigamiPanel {
           color: panel.controlMutedHigh
           font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
           font.pixelSize: 9
+        }
+      }
+
+      Item {
+        width: parent.width
+        height: 22
+
+        Rectangle {
+          id: connectGoogleAction
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          width: 90
+          height: 22
+          radius: panel.controlRadius
+          readonly property bool highlighted: connectGoogleMouse.containsMouse || activeFocus
+          color: highlighted
+            ? panel.controlHoverFillColor : "transparent"
+          border.width: panel.controlBorderWidth
+          border.color: highlighted ? panel.controlAccent : panel.controlBorderColor
+          activeFocusOnTab: true
+
+          Accessible.role: Accessible.Button
+          Accessible.name: "Connect Google Calendar; opens direct Google OAuth setup in a terminal"
+          Accessible.onPressAction: panel.connectGoogleCalendar()
+
+          Keys.onReturnPressed: function(event) {
+            panel.connectGoogleCalendar()
+            event.accepted = true
+          }
+          Keys.onEnterPressed: function(event) {
+            panel.connectGoogleCalendar()
+            event.accepted = true
+          }
+          Keys.onSpacePressed: function(event) {
+            panel.connectGoogleCalendar()
+            event.accepted = true
+          }
+
+          Text {
+            anchors.centerIn: parent
+            text: "Connect Google"
+            color: connectGoogleAction.highlighted
+              ? panel.controlAccent : panel.controlForeground
+            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+            font.pixelSize: 9
+            renderType: Text.NativeRendering
+          }
+
+          MouseArea {
+            id: connectGoogleMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: panel.connectGoogleCalendar()
+          }
+
+          Presentation.ShinigamiPillToolTip {
+            panel: panel
+            visible: panel.shellStyle !== "shinigami" && connectGoogleMouse.containsMouse
+            text: "Connect Google Calendar (direct OAuth)"
+          }
         }
       }
     }
