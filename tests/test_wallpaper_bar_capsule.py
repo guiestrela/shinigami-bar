@@ -10,6 +10,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_wallpaper_timers_are_called_through_their_lexical_ids(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+
+        # QML ids are lexical identifiers, not object properties on `root`.
+        # Qualifying the refreshTimer id with root raises at runtime and leaves
+        # the panel unable to refresh after display toggles or an incomplete scan.
+        self.assertIn("if (saved) refreshTimer.restart()", wallpaper)
+        self.assertIn("if (!root.poolLoaded) refreshTimer.restart()", wallpaper)
+        self.assertNotIn("root.refreshTimer", wallpaper)
+
     def test_display_status_distinguishes_scanning_from_empty_pool(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
         service = (ROOT / "shinigami.wallpaper-manager/Background.qml").read_text()
@@ -27,7 +37,7 @@ class WallpaperBarCapsuleTest(unittest.TestCase):
         self.assertIn("poolLoaded: root.poolLoaded", status_api)
         self.assertIn('if (!poolLoaded) return "Scanning…"', status_line)
         self.assertIn("root.poolLoaded = data.poolLoaded === true", status_handler)
-        self.assertIn("if (!root.poolLoaded) root.refreshTimer.restart()", status_handler)
+        self.assertIn("if (!root.poolLoaded) refreshTimer.restart()", status_handler)
 
     def test_repeated_display_mode_toggles_coalesce_config_writes(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()

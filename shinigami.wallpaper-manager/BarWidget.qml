@@ -152,7 +152,7 @@ Panel {
       var saved = root.persist(updates)
       root.pendingPerDisplayConfigWrite = false
       root.pendingPerDisplayConfigSourceKey = ""
-      if (saved) root.refreshTimer.restart()
+      if (saved) refreshTimer.restart()
     }
   }
 
@@ -1080,7 +1080,7 @@ Panel {
     root.skipped = Number(data.skipped || 0)
     root.screenPicks = data.screens || ({})
     root.nextPicks = data.next || ({})
-    if (!root.poolLoaded) root.refreshTimer.restart()
+    if (!root.poolLoaded) refreshTimer.restart()
   }
 
   // No -q here: the omarchy-shell wrapper's quiet mode suppresses stdout
