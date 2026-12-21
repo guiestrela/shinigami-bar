@@ -1853,6 +1853,7 @@ Item {
         perDisplay: root.perDisplay,
         intervalSec: root.intervalSec,
         poolSize: root.usablePool().length,
+        poolLoaded: root.poolLoaded,
         poolSizes: poolSizes,
         skipped: Object.keys(root.badImages).length,
         queued: (root.dealQueues[root.poolKeyFor(root.primaryScreenName())] || []).length,

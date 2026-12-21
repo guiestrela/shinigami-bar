@@ -1348,7 +1348,7 @@
       "sourceRevisions": [
         "package:1.0.6"
       ],
-      "payloadDigest": "e0b67667956648d1faaccbf329dc833cfda0835dc8c96c8a15e235e846fac02d",
+      "payloadDigest": "5d6b87f3d321b12d73481938e15cc77d93f07bef7cf60c0f5bd9296c07f5625b",
       "pluginDigests": {
         "shinigami.ai": "8a14231c8129d3ccd2e7b381aa4472262c5875f8a823571f1b5df57ac9786d71",
         "shinigami.audio": "a5ffec2448bc2755029d03e9266debc1197917c9947f095332334cc07835d21c",
@@ -1375,7 +1375,7 @@
         "shinigami.telemetry": "83e134a7d5c389ea9ed4b7bd32ebfcc5ddbd7c4e605e5404d5fcdbe0ce238e3a",
         "shinigami.temperature": "631ad2d835877f824a7145a4a37d7f1edad9a3d640ad16c8e64081045f4a204a",
         "shinigami.update-center": "9802fb8b161d0efb23186bd07499c98ff6c0428c457bb6daabf3b0b8d98b8b07",
-        "shinigami.wallpaper-manager": "89ac99a9986edf41998461fa4f31fb771737e2aed797553ce56e4b23b7db4c87",
+        "shinigami.wallpaper-manager": "255244f56f84b6982a0be47a4d672e7114a785ceb3d5c84fa513bd77696aef7a",
         "shinigami.workspaces": "938955a0ba91c36dfd6cdcf6604d07366a741b54a1361dbbfe6dda956c63a42a"
       },
       "pluginIds": [

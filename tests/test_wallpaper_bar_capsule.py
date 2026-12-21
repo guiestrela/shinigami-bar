@@ -10,6 +10,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_display_status_distinguishes_scanning_from_empty_pool(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+        service = (ROOT / "shinigami.wallpaper-manager/Background.qml").read_text()
+
+        status_line = wallpaper[wallpaper.index("readonly property string statusLine:"):]
+        status_line = status_line[:status_line.index("  // ------------------------------------------------------------- persistence")]
+        status_handler = wallpaper[wallpaper.index("function finishStatusRequest()"):]
+        status_handler = status_handler[:status_handler.index("  // No -q here")]
+        status_api = service[service.index("function status(): string"):]
+        status_api = status_api[:status_api.index("\n    }", status_api.index("return JSON.stringify")) + 6]
+
+        # A rescan clears the pool before its asynchronous find completes. The
+        # user-facing count must remain a scanning state, not report an empty
+        # folder, and must refresh until the service marks the pool loaded.
+        self.assertIn("poolLoaded: root.poolLoaded", status_api)
+        self.assertIn('if (!poolLoaded) return "Scanning…"', status_line)
+        self.assertIn("root.poolLoaded = data.poolLoaded === true", status_handler)
+        self.assertIn("if (!root.poolLoaded) root.refreshTimer.restart()", status_handler)
+
     def test_repeated_display_mode_toggles_coalesce_config_writes(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
         setter = wallpaper[wallpaper.index("function setPerDisplayConfig(enabled)"):]

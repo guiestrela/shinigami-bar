@@ -829,6 +829,7 @@ Panel {
   }
 
   property int poolSize: -1
+  property bool poolLoaded: false
   property bool oweAvailable: false
   property var poolSizes: ({})
   property var screenPicks: ({})
@@ -923,6 +924,7 @@ Panel {
   readonly property string statusLine: {
     if (settingsError !== "") return settingsError
     if (current.folder === "") return "No folder set — using the default backgrounds."
+    if (!poolLoaded) return "Scanning…"
     var count = poolSize
     if (perDisplayConfig && poolSizes && poolSizes[editingKey] !== undefined)
       count = Number(poolSizes[editingKey])
@@ -1049,6 +1051,7 @@ Panel {
       return
     }
     root.statusRefreshPendingQuiet = true
+    root.statusOutput = ""
     statusProc.running = true
   }
 
@@ -1069,6 +1072,7 @@ Panel {
     try { data = JSON.parse(raw) } catch (e) { return }
     if (!data || data.poolSize === undefined) return
     root.poolSize = Number(data.poolSize)
+    root.poolLoaded = data.poolLoaded === true
     root.primaryScreen = String(data.primaryScreen || "")
     root.poolSizes = data.poolSizes && typeof data.poolSizes === "object"
       ? data.poolSizes : ({})
@@ -1076,6 +1080,7 @@ Panel {
     root.skipped = Number(data.skipped || 0)
     root.screenPicks = data.screens || ({})
     root.nextPicks = data.next || ({})
+    if (!root.poolLoaded) root.refreshTimer.restart()
   }
 
   // No -q here: the omarchy-shell wrapper's quiet mode suppresses stdout
