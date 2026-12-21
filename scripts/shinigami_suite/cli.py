@@ -24,6 +24,7 @@ from .config import (
     apply_profile,
     encode_config,
     entry_id,
+    host_plugin_restore,
     migrate_legacy_config,
     migrate_state_settings,
     native_sections,
@@ -36,6 +37,7 @@ from .config import (
     reconcile_profile_services,
     remove_plugin_ids,
     remove_suite,
+    restore_host_plugin_ownership,
     select_omarchy_image_picker,
     state_entry,
 )
@@ -279,6 +281,7 @@ def make_install_state(
     layout_policy: str = "managed",
     configured_bar: str | None = None,
     previous_bar: dict[str, Any] | None = None,
+    native_plugin_restore: dict[str, bool] | None = None,
 ) -> dict[str, Any]:
     selected_profile = suite.profile(profile)
     if activation_mode not in ("managed", "external"):
@@ -321,6 +324,8 @@ def make_install_state(
         result["sourceRoot"] = str(suite.root)
     if isinstance(previous_bar, dict):
         result["previousBar"] = copy.deepcopy(previous_bar)
+    if native_plugin_restore:
+        result["nativePluginRestore"] = copy.deepcopy(native_plugin_restore)
     return result
 
 
@@ -517,6 +522,14 @@ def activation_drift(
         drift.append(
             f"unexpected services: {', '.join(sorted(unexpected_services))}"
         )
+    disabled_host = config.get("disabledPlugins", [])
+    disabled_host = set(disabled_host) if isinstance(disabled_host, list) else set()
+    enabled_replacements = set(profile.disabled_host_plugins) - disabled_host
+    if enabled_replacements:
+        drift.append(
+            "conflicting host backends enabled: "
+            + ", ".join(sorted(enabled_replacements))
+        )
     return drift
 
 
@@ -696,11 +709,21 @@ def external_activation_drift(
 ) -> list[str]:
     """Check dependencies without claiming ownership of host or widget layout."""
     services = {entry_id(entry) for entry in config.get("plugins", [])}
-    missing = set(suite.profile(profile_id).enable_services) - services
-    return (
+    profile = suite.profile(profile_id)
+    missing = set(profile.enable_services) - services
+    drift = (
         [f"missing services: {', '.join(sorted(missing))}"]
         if missing else []
     )
+    disabled_host = config.get("disabledPlugins", [])
+    disabled_host = set(disabled_host) if isinstance(disabled_host, list) else set()
+    enabled_replacements = set(profile.disabled_host_plugins) - disabled_host
+    if enabled_replacements:
+        drift.append(
+            "conflicting host backends enabled: "
+            + ", ".join(sorted(enabled_replacements))
+        )
+    return drift
 
 
 def preserve_external_bar(
@@ -806,6 +829,7 @@ def command_install(
             layout_policy="preserved" if external else "managed",
             configured_bar=configured_bar_id(desired),
             previous_bar=previous_bar,
+            native_plugin_restore=host_plugin_restore(current, profile),
         )
         transaction.expose()
         transaction.stage_removal_ids(suite.retired_plugins)
@@ -917,6 +941,7 @@ def command_migrate(
             plugin_digests,
             configured_bar=configured_bar_id(desired),
             previous_bar=previous_bar,
+            native_plugin_restore=host_plugin_restore(current, profile),
         )
         desired_state["migratedFrom"] = {
             "suiteId": LEGACY_SUITE_ID,
@@ -1091,6 +1116,11 @@ def command_update(
             layout_policy="preserved" if external else "managed",
             configured_bar=configured_bar_id(desired),
             previous_bar=previous_bar_for_state(state, defaults, suite),
+            native_plugin_restore=(
+                state.get("nativePluginRestore")
+                if isinstance(state.get("nativePluginRestore"), dict)
+                else host_plugin_restore(current, profile)
+            ),
         )
         transaction.expose()
         transaction.stage_removal_ids(retired_live_ids)
@@ -1248,6 +1278,11 @@ def command_repair(
             layout_policy="preserved" if external else "managed",
             configured_bar=configured_bar_id(desired),
             previous_bar=previous_bar_for_state(state, defaults, suite),
+            native_plugin_restore=(
+                state.get("nativePluginRestore")
+                if isinstance(state.get("nativePluginRestore"), dict)
+                else host_plugin_restore(current, profile)
+            ),
         )
         transaction.expose()
         transaction.stage_removal_ids(retired_live_ids)
@@ -1352,6 +1387,10 @@ def command_activate(
             ),
         )
         activated_state = copy.deepcopy(state)
+        if not isinstance(activated_state.get("nativePluginRestore"), dict):
+            restore = host_plugin_restore(current, profile)
+            if restore:
+                activated_state["nativePluginRestore"] = restore
         current_bar = current.get("bar")
         if (
             configured_bar_id(current) != profile.active_bar
@@ -1429,7 +1468,7 @@ def command_deactivate(
                 # Repeated deactivation must not remember our native fallback.
                 entry["shinigamiRetainedImageStyle"] = picker["imageStyle"]
         return (
-            remove_plugin_ids(select_omarchy_image_picker(
+            restore_host_plugin_ownership(remove_plugin_ids(select_omarchy_image_picker(
                 remove_suite(
                     config,
                     suite.plugins,
@@ -1441,7 +1480,7 @@ def command_deactivate(
                     previous_bar_for_state(state, defaults, suite),
                     retain_layout=not external_activation(state, config),
                 )
-            ), suite.retired_plugins),
+            ), suite.retired_plugins), state.get("nativePluginRestore", {})),
             state,
         )
 
@@ -1539,7 +1578,7 @@ def command_uninstall(
                 config,
                 import_legacy=state.get("settingsStorageVersion") != 1,
             )
-        return remove_plugin_ids(
+        return restore_host_plugin_ownership(remove_plugin_ids(
             remove_suite(
                 config,
                 suite.plugins,
@@ -1556,7 +1595,7 @@ def command_uninstall(
                 ),
             ),
             retired_plugin_ids,
-        )
+        ), state.get("nativePluginRestore", {}))
 
     desired = desired_for(current)
     preflight_removals(paths.plugin_dir, specs)

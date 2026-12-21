@@ -11,6 +11,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - Preserve both supported presentations: V1 (`shinigami`) and V2 (`full`, `fit`, `dock`, and `notch`).
 - Do not change established colors, geometry, typography, icons, or animations unless the task explicitly requests a visual redesign.
 - Keep Audio and Network IPC ownership unique. Hidden official backend components must never expose a duplicate visible bar or panel surface.
+- For a Shinigami service that substitutes an Omarchy backend, lifecycle install/update/repair must disable the native backend transactionally, record its prior enabled state, and restore that state on deactivation or uninstall. Status must report an enabled conflicting backend as configuration drift; never resolve it by toggling suite roots individually.
 - Header icon actions in Shinigami panels must remain tab-focusable and provide keyboard plus assistive-technology activation; keyboard focus must use the shared cursor styling.
 - Keep panel, popout, and connected-surface ownership output-local; do not replace physical multi-output evidence with fixture claims.
 - Quick Access Videos includes the standard Videos location and folders configured for active Wallpaper Manager displays. Read those folders from the public bar configuration; do not reach into another plugin's private state.

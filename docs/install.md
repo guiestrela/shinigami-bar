@@ -338,6 +338,9 @@ Repair validates and stages all current plugin roots, verifies the running
 payload, and rolls back to the exact pre-repair state if a gate fails. Repair
 alone tolerates a missing owned plugin root or changed payload bytes only while
 the supported install state and every remaining ownership marker stay exact.
+It also reasserts exclusive ownership for any native Omarchy backend replaced
+by the selected Shinigami profile, preserving the backend's prior enabled state
+for deactivation or uninstall.
 For a managed installation, a healthy current widget layout, entry options, and
 Shinigami settings are preserved by default; a fresh installation uses the
 profile's canonical default order. External-bar repairs continue to preserve the

@@ -334,6 +334,58 @@ def _normalize(config: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def host_plugin_restore(config: dict[str, Any], profile: ProfileSpec) -> dict[str, bool]:
+    """Capture only host-plugin enabled state that this profile will override."""
+    disabled = config.get("disabledPlugins", [])
+    if not isinstance(disabled, list) or any(not isinstance(item, str) for item in disabled):
+        raise ConfigError("invalid disabledPlugins array")
+    return {plugin_id: plugin_id in disabled
+            for plugin_id in profile.disabled_host_plugins}
+
+
+def enforce_host_plugin_ownership(
+    config: dict[str, Any], profile: ProfileSpec
+) -> dict[str, Any]:
+    """Disable host services replaced by enabled Shinigami suite services."""
+    result = copy.deepcopy(config)
+    disabled = result.get("disabledPlugins", [])
+    if not isinstance(disabled, list) or any(not isinstance(item, str) for item in disabled):
+        raise ConfigError("invalid disabledPlugins array")
+    for plugin_id in profile.disabled_host_plugins:
+        if plugin_id not in disabled:
+            disabled.append(plugin_id)
+    if disabled:
+        result["disabledPlugins"] = disabled
+    elif "disabledPlugins" in result:
+        result.pop("disabledPlugins")
+    return result
+
+
+def restore_host_plugin_ownership(
+    config: dict[str, Any], restore: dict[str, bool]
+) -> dict[str, Any]:
+    """Restore the host backend enabled state captured before suite activation."""
+    if not isinstance(restore, dict) or any(
+        not isinstance(plugin_id, str) or not plugin_id.startswith("omarchy.")
+        or type(was_disabled) is not bool
+        for plugin_id, was_disabled in restore.items()
+    ):
+        raise ConfigError("invalid saved host-plugin state")
+    result = copy.deepcopy(config)
+    disabled = result.get("disabledPlugins", [])
+    if not isinstance(disabled, list) or any(not isinstance(item, str) for item in disabled):
+        raise ConfigError("invalid disabledPlugins array")
+    for plugin_id, was_disabled in restore.items():
+        disabled = [item for item in disabled if item != plugin_id]
+        if was_disabled:
+            disabled.append(plugin_id)
+    if disabled:
+        result["disabledPlugins"] = disabled
+    else:
+        result.pop("disabledPlugins", None)
+    return result
+
+
 def _prune_missing_layout_plugins(layout: dict[str, list[Any]], managed_ids: set[str],
                                   plugin_dir: Path) -> None:
     try:
@@ -461,7 +513,7 @@ def apply_profile(
         state_entry(result).pop(RETAINED_LAYOUT)
     else:
         _prune_missing_layout_plugins(result["bar"]["layout"], set(plugins), plugin_dir)
-    return result
+    return enforce_host_plugin_ownership(result, profile)
 
 
 def reconcile_profile_services(
@@ -478,7 +530,7 @@ def reconcile_profile_services(
         if plugin_id not in enabled:
             result["plugins"].append({"id": plugin_id})
             enabled.add(plugin_id)
-    return result
+    return enforce_host_plugin_ownership(result, profile)
 
 
 def remove_plugin_ids(

@@ -150,6 +150,7 @@ class ProfileSpec:
     enable_services: tuple[str, ...]
     layout: dict[str, tuple[str, ...]]
     disabled_by_default: tuple[str, ...]
+    disabled_host_plugins: tuple[str, ...]
 
 
 class Suite:
@@ -251,6 +252,10 @@ class Suite:
                     item.get("disabledByDefault", []),
                     f"{profile_id}.disabledByDefault",
                 ),
+                disabled_host_plugins=_strings(
+                    item.get("disabledHostPlugins", []),
+                    f"{profile_id}.disabledHostPlugins",
+                ),
             )
             cls._validate_profile(profile, plugins)
             profiles[profile_id] = profile
@@ -344,6 +349,13 @@ class Suite:
         if not set(profile.disabled_by_default).issubset(enabled):
             raise ContractError(
                 f"profile {profile.id} disabledByDefault plugins must remain registry-enabled"
+            )
+        if (len(set(profile.disabled_host_plugins)) != len(profile.disabled_host_plugins)
+                or any(not PLUGIN_ID.fullmatch(plugin_id)
+                       or not plugin_id.startswith("omarchy.")
+                       for plugin_id in profile.disabled_host_plugins)):
+            raise ContractError(
+                f"profile {profile.id} disabledHostPlugins must contain unique Omarchy plugin ids"
             )
 
     def profile(self, profile_id: str) -> ProfileSpec:

@@ -450,6 +450,9 @@
         "shinigami.power-state",
         "shinigami.update-center"
       ],
+      "disabledHostPlugins": [
+        "omarchy.background"
+      ],
       "layout": {
         "left": [
           "shinigami.control-center",

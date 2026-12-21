@@ -800,6 +800,8 @@ def classify_install_state(
         required_keys.add("settingsStorageVersion")
     if "previousBar" in state:
         required_keys.add("previousBar")
+    if "nativePluginRestore" in state:
+        required_keys.add("nativePluginRestore")
     if "migratedFrom" in state:
         required_keys.add("migratedFrom")
     if set(state) != required_keys:
@@ -814,6 +816,20 @@ def classify_install_state(
         or (
             "previousBar" in state
             and not isinstance(state.get("previousBar"), dict)
+        )
+        or (
+            "nativePluginRestore" in state
+            and (
+                not isinstance(state.get("nativePluginRestore"), dict)
+                or not state["nativePluginRestore"]
+                or any(
+                    not isinstance(plugin_id, str)
+                    or not plugin_id.startswith("omarchy.")
+                    or type(was_disabled) is not bool
+                    for plugin_id, was_disabled
+                    in state["nativePluginRestore"].items()
+                )
+            )
         )
         or not isinstance(state.get("menuExtension"), dict)
         or set(state["menuExtension"]) != {"schemaVersion", "createdFile"}

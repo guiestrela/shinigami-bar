@@ -1772,6 +1772,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
         self.install()
         installed = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        self.assertIn("omarchy.background", installed.get("disabledPlugins", []))
         state = load_install_state(self.paths, self.suite)
         self.assertNotIn("transparent", installed["bar"])
         self.assertNotIn("transparent", state["previousBar"])
@@ -2986,6 +2987,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         inactive = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
         self.assertEqual(inactive["bar"].get("id", "omarchy.bar"), "omarchy.bar")
+        self.assertNotIn("omarchy.background", inactive.get("disabledPlugins", []))
         self.assertIs(inactive["bar"]["transparent"], True)
 
         self.assertEqual(
@@ -3355,6 +3357,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertFalse(
             any(plugin_id.startswith("omarchy.") for plugin_id in layout_ids)
         )
+        self.assertIn("omarchy.background", result.get("disabledPlugins", []))
 
     def test_install_prunes_only_foreign_layout_ids_without_plugin_directories(
         self,
@@ -4374,6 +4377,40 @@ class SuiteLifecycleTests(unittest.TestCase):
             <= restored_ids
         )
         self.assertEqual(command_status(self.suite, self.paths), 0)
+
+    def test_status_reports_enabled_native_backend_replaced_by_profile(self) -> None:
+        self.install()
+        config = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        config["disabledPlugins"] = [
+            plugin_id for plugin_id in config.get("disabledPlugins", [])
+            if plugin_id != "omarchy.background"
+        ]
+        atomic_write(self.paths.config_file, encode_config(config))
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(command_status(self.suite, self.paths), 1)
+        self.assertIn(
+            "conflicting host backends enabled: omarchy.background",
+            output.getvalue(),
+        )
+        self.assertEqual(
+            command_repair(self.args(), self.suite, self.paths, self.runtime), 0
+        )
+        repaired = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        self.assertIn("omarchy.background", repaired.get("disabledPlugins", []))
+        self.assertEqual(command_status(self.suite, self.paths), 0)
+
+    def test_uninstall_restores_native_backend_enabled_before_suite_install(self) -> None:
+        self.install()
+        installed = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        self.assertIn("omarchy.background", installed.get("disabledPlugins", []))
+
+        self.assertEqual(
+            command_uninstall(self.args(), self.suite, self.paths, self.runtime), 0
+        )
+        uninstalled = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        self.assertNotIn("omarchy.background", uninstalled.get("disabledPlugins", []))
 
     def test_locked_managed_install_discards_staging_before_shell_drain(
         self,
