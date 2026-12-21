@@ -32,6 +32,9 @@
 - Admit the exact `1.0.4` source checkout for update to `1.0.5`; historical
   `0.2.x` package and checkout identities are no longer admitted.
 - Control Center Health enables **Update bar** only when an update is available.
+- Calendar's **Connect Google** action now launches its guarded OAuth command
+  through an explicit shell in Omarchy's terminal, and has a visible idle-state
+  outline and readable label.
 - Wallpaper Manager saves settings against the current public bar entry so a
   stale panel snapshot cannot overwrite newer settings.
 - Wallpaper Manager's Single-mode video picker prepares one poster at a time to

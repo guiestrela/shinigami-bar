@@ -85,6 +85,41 @@ printf '%s\n' "$output"
 grep -F 'center plugin smoke passed' <<<"$output" >/dev/null \
   || fail "success marker missing"
 
+mkdir -p "$tmpdir/calendar-home" "$tmpdir/calendar-data" \
+  "$tmpdir/calendar-config" "$tmpdir/calendar-cache" "$tmpdir/calendar-state"
+chmod 700 "$tmpdir/calendar-home" "$tmpdir/calendar-data" \
+  "$tmpdir/calendar-config" "$tmpdir/calendar-cache" "$tmpdir/calendar-state"
+mkdir -p "$tmpdir/calendar-data/io.github.guiestrela.omarchy-google-calendar-clock/bin"
+cat >"$tmpdir/calendar-data/io.github.guiestrela.omarchy-google-calendar-clock/bin/caldir" <<'CALDIR_FIXTURE'
+#!/usr/bin/env bash
+sleep 0.2
+printf '[]\n'
+CALDIR_FIXTURE
+chmod 0755 "$tmpdir/calendar-data/io.github.guiestrela.omarchy-google-calendar-clock/bin/caldir"
+install -m 0644 "$repo_root/tests/calendar-agenda-refresh-smoke.qml" \
+  "$tmpdir/shell.qml"
+install -m 0644 "$repo_root/tests/fixtures/ShinigamiPanelTest.qml" \
+  "$tmpdir/center/ShinigamiPanel.qml"
+set +e
+calendar_output=$(timeout 8 env \
+  HOME="$tmpdir/calendar-home" \
+  XDG_DATA_HOME="$tmpdir/calendar-data" \
+  XDG_CONFIG_HOME="$tmpdir/calendar-config" \
+  XDG_CACHE_HOME="$tmpdir/calendar-cache" \
+  XDG_STATE_HOME="$tmpdir/calendar-state" \
+  QT_QPA_PLATFORM=offscreen \
+  WAYLAND_DISPLAY= \
+  XDG_RUNTIME_DIR="$tmpdir/runtime" \
+  QML_IMPORT_PATH="$omarchy_path/shell${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
+  QML2_IMPORT_PATH="$omarchy_path/shell${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}" \
+  "$quickshell_bin" -p "$tmpdir" 2>&1)
+calendar_rc=$?
+set -e
+printf '%s\n' "$calendar_output"
+[[ $calendar_rc -eq 0 ]] || fail "calendar OAuth smoke exited $calendar_rc"
+grep -F 'googleOAuth=launched' <<<"$calendar_output" >/dev/null \
+  || fail "Google OAuth action did not pass the terminal launch regression"
+
 mkdir -p "$tmpdir/weather-runtime" "$tmpdir/weather-home" "$tmpdir/bin"
 chmod 700 "$tmpdir/weather-runtime"
 mkdir -p "$tmpdir/weather-home/.local/state/omarchy/settings"

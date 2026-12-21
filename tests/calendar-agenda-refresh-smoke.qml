@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import Quickshell
-import "shinigami.center" as Center
+import "center" as Center
 
 ShellRoot {
   id: root
@@ -29,6 +29,12 @@ ShellRoot {
       && item.tooltipText === "Refresh agenda")
   }
 
+  function findGoogleAction() {
+    const label = findObject(calendar, item => "text" in item
+      && item.text === "Connect Google")
+    return label ? label.parent : null
+  }
+
   QtObject {
     id: fakeBar
     property string position: "top"
@@ -38,6 +44,8 @@ ShellRoot {
     property int barSize: 35
     property bool vertical: false
     property var shell: null
+    property var commands: []
+    function run(command) { commands = commands.concat([String(command)]) }
   }
 
   QtObject {
@@ -94,6 +102,14 @@ ShellRoot {
       const action = root.findRefreshButton()
       if (!action)
         return root.fail("actual CalendarPanel agenda button was not found")
+      if (root.phase === 1 && calendar.agendaReader.running) return
+      const googleAction = root.findGoogleAction()
+      const googleMouse = googleAction ? root.findObject(googleAction,
+        item => "hoverEnabled" in item && item.hoverEnabled === true
+          && "cursorShape" in item) : null
+      if (!googleAction || !googleMouse || !googleMouse.enabled
+          || !googleAction.activeFocusOnTab || googleAction.border.width !== 1)
+        return root.fail("Connect Google is not visibly interactive and keyboard reachable")
       const mouse = root.findObject(action, item => "hoverEnabled" in item
         && item.hoverEnabled === true && "cursorShape" in item)
       if (!mouse || action.tooltipText !== "Refresh agenda"
@@ -147,8 +163,15 @@ ShellRoot {
         if (calendar.loadedMonth !== calendar.monthStart) return
         if (calendar.agendaMessage !== "" || calendar.agendaEvents.length !== 0)
           return root.fail("inert agenda completion failed")
+        googleMouse.clicked(null)
+        if (fakeBar.commands.length !== 1
+            || !fakeBar.commands[0].startsWith("omarchy-launch-terminal bash -lc '")
+            || fakeBar.commands[0].indexOf("connect google --hosted=false") < 0
+            || ownerFixture.opened)
+          return root.fail("Connect Google did not launch its guarded OAuth command: "
+            + JSON.stringify(fakeBar.commands))
         console.log("CALENDAR_AGENDA_REFRESH_PASS month=" + calendar.loadedMonth
-          + " agendaEvents=" + calendar.agendaEvents.length
+          + " agendaEvents=" + calendar.agendaEvents.length + " googleOAuth=launched"
           + " stubLog=" + Quickshell.env("CALENDAR_AGENDA_STUB_LOG"))
         checkTimer.stop()
         Qt.quit()

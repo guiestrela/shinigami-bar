@@ -27,13 +27,13 @@ Item {
   readonly property color controlAccent: "#d75f5f"
   readonly property color controlMuted: "#777777"
   readonly property color controlMutedHigh: "#a0a0a0"
-  readonly property color controlBorderColor: "transparent"
+  readonly property color controlBorderColor: "#404040"
   readonly property color controlHoverBorderColor: "transparent"
   readonly property color controlHoverFillColor: "#202020"
   readonly property color controlActiveFillColor: "#282828"
   readonly property color controlPrimaryHoverColor: "#ef7777"
   readonly property color dividerColor: controlBorderColor
-  readonly property real controlBorderWidth: 0
+  readonly property real controlBorderWidth: 1
   readonly property real controlRadius: 6
   readonly property var shinigamiTokens: ({
     paper: "#181818",

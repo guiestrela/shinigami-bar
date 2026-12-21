@@ -71,7 +71,9 @@ ShinigamiPanel {
       + " connect google --hosted=false; else echo "
       + shellQuote("Caldir is missing. Re-run the Shinigami install command.")
       + "; read -r -p 'Press Enter to close this terminal…' _; fi"
-    bar.run("omarchy-launch-terminal " + shellQuote(invocation))
+    // Omarchy's launcher executes a program plus argv; it does not evaluate
+    // shell syntax itself. Hand the guarded command to an explicit shell.
+    bar.run("omarchy-launch-terminal bash -lc " + shellQuote(invocation))
     ownerWidget.close()
     return true
   }
@@ -310,14 +312,14 @@ ShinigamiPanel {
           anchors.right: refreshAgendaAction.left
           anchors.rightMargin: 2
           anchors.verticalCenter: parent.verticalCenter
-          width: 80
+          width: 90
           height: 22
           radius: panel.controlRadius
           readonly property bool highlighted: connectGoogleMouse.containsMouse || activeFocus
           color: highlighted
             ? panel.controlHoverFillColor : "transparent"
-          border.width: activeFocus ? panel.controlBorderWidth : 0
-          border.color: panel.controlAccent
+          border.width: panel.controlBorderWidth
+          border.color: highlighted ? panel.controlAccent : panel.controlBorderColor
           activeFocusOnTab: true
 
           Accessible.role: Accessible.Button
@@ -341,7 +343,7 @@ ShinigamiPanel {
             anchors.centerIn: parent
             text: "Connect Google"
             color: connectGoogleAction.highlighted
-              ? panel.controlAccent : panel.controlMuted
+              ? panel.controlAccent : panel.controlForeground
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: 9
             renderType: Text.NativeRendering

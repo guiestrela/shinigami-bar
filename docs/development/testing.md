@@ -17,6 +17,11 @@ OMARCHY_PATH=/usr/share/omarchy ./tests/bar-host-registry-regression.sh
 ./tests/host-registry-prime-regression.sh
 ```
 
+The center plugin regression runs the Calendar Google action in an isolated
+XDG home with a stub Caldir executable. It verifies the visible/keyboard-ready
+control and the exact `omarchy-launch-terminal bash -lc` invocation without
+opening a real Google OAuth session.
+
 The bar-host regression drives `entry.enabled=false` and unloads a private Bar
 Loader before a host-registry update. It verifies that real `WidgetSlot`
 residents revoke their Bar connection first, retain owner sentinels until item
