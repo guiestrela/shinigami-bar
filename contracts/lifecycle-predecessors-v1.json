@@ -1348,14 +1348,14 @@
       "sourceRevisions": [
         "package:1.0.6"
       ],
-      "payloadDigest": "71faffde45be4887aa82138a3fd8c0588d2469c932ed5763280dd248c28829b9",
+      "payloadDigest": "400851c4dc0e311e59f0b05fb1bdfcff989d92070df18f35631dbde7408d2ba7",
       "pluginDigests": {
         "shinigami.ai": "8a14231c8129d3ccd2e7b381aa4472262c5875f8a823571f1b5df57ac9786d71",
         "shinigami.audio": "a5ffec2448bc2755029d03e9266debc1197917c9947f095332334cc07835d21c",
         "shinigami.bar": "0e8bd1c69f9644a1e3655a3164206d2ad341405c3130a49be3e9d56b1f791f03",
         "shinigami.battery": "c27f0934886f51ba9de2c1db2bcbeb5c3b4d61f6f70b24f90cc4470205882a19",
         "shinigami.bluetooth": "89e033bd7817bf5f275c7c5508e0e829ee46dac9960950781223e988ebf211d6",
-        "shinigami.center": "8a77414073150ccad93e7866ed9b0cb5b2bb3304fbb259e6ee49dbbe42fd4a67",
+        "shinigami.center": "e03fef58125ef58f150a4b4eec1e585f69a55d015c14744124edeb398617c57b",
         "shinigami.control-center": "9f0ad76e6dd08c65e1dc0b1c7b137084fd17fa8003a6e67b40ba9bed7aec29f0",
         "shinigami.cpu": "0af53b7c404ead23d5bbae89aa872b5fc0a2212408a3bb17ae14195dbb72d0fd",
         "shinigami.display-manager": "e901930056da03026482c32862122aa209f2c218fc1ccd85c40d4f9de8711398",
