@@ -331,7 +331,10 @@ ShellRoot {
     property bool foregroundAnimationEnabled: false
     property var activePopout: null
     property var shell: fakeShell
-    property var layoutConfig: ({ left: [], center: [], right: [] })
+    property var layoutConfig: ({
+      left: [], center: [], right: [],
+      tray: [{ id: "superwhisper.panel" }]
+    })
     property var clickTargets: root.clickTargets
     property var barWidgetRegistry: null
     property var visualTokens: ({
@@ -670,6 +673,10 @@ ShellRoot {
             || status.updateWidget.settings.marker !== "shinigami.update-center"
             || status.trayWidget.settings.marker !== "omarchy.tray")
           return root.fail("child identity/settings injection")
+        if (!status.trayWidget.bar.layoutConfig
+            || !Array.isArray(status.trayWidget.bar.layoutConfig.tray)
+            || status.trayWidget.bar.layoutConfig.tray.length !== 0)
+          return root.fail("embedded tray exposed deferred layout widgets as host-owned tray icons")
         const keptUpdate = status.updateWidget, keptTray = status.trayWidget
         status.bar = null
         const retained = !!status.updateWidget && !!status.trayWidget

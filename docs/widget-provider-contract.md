@@ -81,3 +81,10 @@ presentation: while its G3 owner is configured, an explicit owner-bound lookup
 admits only `shinigami.update-center` and `omarchy.tray`. Direct lookup
 still refuses those unconfigured child IDs, and no other nested consumer gains
 registry access.
+
+The embedded tray backend receives the current host layout with its deferred
+`tray` section removed. Shinigami Status owns that presentation and does not
+render native widgets deferred into the host tray section; those entries must
+not suppress matching StatusNotifierItems from the Shinigami tray drawer.
+Other layout sections remain available to Omarchy's tray-item ownership rules,
+so an item represented by a visible widget elsewhere is still not duplicated.

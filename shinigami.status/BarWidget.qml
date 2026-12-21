@@ -545,7 +545,21 @@ Item {
     readonly property bool foregroundAnimationEnabled: realBar
       ? realBar.foregroundAnimationEnabled !== false : false
     readonly property var shell: trayShellProxy
-    readonly property var layoutConfig: realBar ? realBar.layoutConfig : ({})
+    // Shinigami owns the tray presentation and does not render native widgets
+    // deferred in the host's `tray` section. Keep the rest of the layout for
+    // Omarchy's tray-item ownership rules, but do not let that unrendered
+    // section suppress its matching StatusNotifierItem from Shinigami's drawer.
+    readonly property var layoutConfig: {
+      const source = realBar && realBar.layoutConfig
+      if (!source || typeof source !== "object" || Array.isArray(source))
+        return ({tray: []})
+      const projected = ({})
+      for (const key in source)
+        if (Object.prototype.hasOwnProperty.call(source, key) && key !== "tray")
+          projected[key] = source[key]
+      projected.tray = []
+      return projected
+    }
     readonly property var activePopout: realBar ? realBar.activePopout : null
     readonly property var clickTargets: realBar ? realBar.clickTargets : []
 
