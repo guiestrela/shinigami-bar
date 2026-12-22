@@ -36,7 +36,10 @@ hosts = {Path(sys.argv[2])} | {Path(v) for k, v in os.environ.items() if k in (
 # omarchy-exec-argv is a notification hint consumed by Omarchy's daemon, not an executable.
 # omarchy-background is the host layer namespace retained by the wallpaper service.
 noncommands = {'omarchy-keyboard-panel', 'omarchy-screenrecord-filename', 'omarchy-dev', 'omarchy-agent-usage-', 'omarchy-exec-argv', 'omarchy-background'}
-calendar_data_resource = '/io.github.guiestrela.omarchy-google-calendar-clock/bin/caldir'
+# The suite provisions Caldir in XDG data; neither this directory nor the
+# executable beneath it is an Omarchy host command.
+calendar_data_resource = re.compile(
+    r'"/io\.github\.guiestrela\.omarchy-google-calendar-clock/bin(?:/caldir)?"')
 # These are names of agent workflows in user-facing prompts, not executables.
 # Remove only the specific prose in its owning file; an actual command with
 # the same name elsewhere (or in another expression) must still be checked.
@@ -60,7 +63,7 @@ for host in sorted(hosts):
             if line.lstrip().startswith(('#', '//')): continue
             line = command_text(path.relative_to(root), line)
             if path.relative_to(root) == Path('shinigami.center/CalendarPanel.qml'):
-                line = line.replace(calendar_data_resource, '')
+                line = calendar_data_resource.sub('', line)
             branch = re.search(r'if command -v ([\w-]+) [^;]+; then ([^;]+); else ([^;]+); fi', line)
             if branch:
                 line = line.replace(branch[0], branch[2 if os.access(host / 'bin' / branch[1], os.X_OK) else 3])
