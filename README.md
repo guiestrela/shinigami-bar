@@ -19,10 +19,10 @@ styles and independently configurable widgets.</p>
 
 ## What’s in Shinigami
 
-- **Bar styles** include V1 and the V2 Full, Fit, Dock, and Notch layouts. The Control Center manages the active style and widget placement.
+- **Bar styles** include V1 and the V2 Full, Fit, Dock, and Notch layouts. In **Control Center → Configure → Bars**, use **Edit slots** (V1) or **Edit layout** (V2) to drag widgets between slots. Wallpaper Manager, OneDrive, and Indicators can be moved once they have a slot in the active layout.
 - **AI usage** brings Claude, Codex, and OpenCode usage into one provider-aware widget and panel. Optional Codex spend totals for today, 5 hours, and 7 days appear only when the host usage record supplies valid amounts; missing data is not estimated.
 - **Launcher:** the bar's high-resolution wordmark is 20 px tall. Open **Control Center → Configure → Logo** to select **Icon** and choose **Shinigami**; the transparent mark follows the launcher's icon size, alignment, and foreground color.
-- **Display Manager** combines monitor configuration, scaling, and text size. Resolution, scale, rotation, and text-size menus scroll within a bounded panel; scroll over the widget to adjust brightness.
+- **Display Manager** combines monitor configuration, scaling, and text size. Resolution, scale, rotation, and text-size menus scroll within a bounded panel. When brightness control is available, scroll over the bar widget to adjust it.
 - **Shinigami Wallpapers** opens a folder-backed wallpaper panel with per-display settings. Middle-click advances wallpapers across displays. Video posters in Single mode are prepared one at a time.
 - **Center** shows the clock, date, and weather. Click the clock to switch between 12- and 24-hour formats. Click the date for the calendar and its local Caldir agenda.
 - Weather uses wttr.in first and falls back to Open-Meteo if that request fails and the saved location includes coordinates. The fallback sends those coordinates to Open-Meteo.
@@ -126,6 +126,10 @@ suite updater. The original installation checkout may be absent or have local
 changes; those changes are not used or pushed. The remote-managed checkout is
 stored under `$XDG_DATA_HOME/shinigami/source-checkout` (normally
 `~/.local/share/shinigami/source-checkout`).
+
+If Health reports that the suite rejected the update, the Git checkout being
+current does not mean the installed plugins were updated. Follow the recovery
+instructions for the reported error before retrying.
 
 See the [full update and recovery instructions](docs/install.md#update).
 
