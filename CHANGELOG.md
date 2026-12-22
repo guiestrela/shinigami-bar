@@ -4,7 +4,10 @@
 
 ### Fixed
 
-- Reconcile missing V2 widget slots once the widget registry or saved state is ready.
+- Keep saved V2 widget assignments while providers are temporarily unavailable,
+  and reconcile missing slots when the widget registry or saved state is ready.
+- Include Indicators, OneDrive, and Wallpaper Manager in the default V2 layout
+  without fixing their positions; users can move them like other widgets.
 
 ## [1.0.6] - Source candidate
 

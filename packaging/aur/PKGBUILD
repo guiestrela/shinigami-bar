@@ -1,7 +1,7 @@
 # Maintainer: guiestrela
 pkgname=shinigami-shell
 _upstream_version=1.0.7
-_source_sha256=995231b572efece51c07b64d2bc4783268fabd476006b0d97357abc63dec94d5
+_source_sha256=aab0d5209a1f694cd7e41bcf29cac75595707e1f8bc3e65b943448dcab943201
 pkgver=${_upstream_version//-/}
 pkgrel=1
 pkgdesc="Transactional Shinigami desktop shell plugins for Omarchy Quattro"

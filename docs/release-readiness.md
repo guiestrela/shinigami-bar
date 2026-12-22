@@ -2,8 +2,13 @@
 
 ## Current version: 1.0.7
 
-Shinigami 1.0.7 is the unpublished OPR candidate. The 1.0.6 evidence below
-does not establish acceptance for 1.0.7.
+Shinigami 1.0.7 is an unpublished OPR candidate. Its source fixes and package
+metadata are being prepared, but the local `v1.0.7` tag still points to an
+earlier commit and there is no matching remote tag or release asset. Therefore
+the package cannot yet be submitted to `omacom/omarchy-pkgs`. Exact-final
+release evidence, publication approvals, and Omarchy package acceptance remain
+pending. The historical 1.0.6 evidence below does not establish acceptance for
+1.0.7.
 
 ## Historical 1.0.6 candidate status
 
@@ -15,7 +20,7 @@ for official publication, including exact-version evidence, the pinned runtime
 matrix, separate approvals and distribution checksums. Hardware-dependent checks
 remain open until they are recorded for this version and supported host.
 
-The 1.0.6 lifecycle contract includes the exact managed source-checkout
+The historical 1.0.6 lifecycle contract included the exact managed source-checkout
 predecessor `source-1.0.4-4d83718` (commit
 `4d83718c2958383190a9821ccd5bf41db7f21752`) so installations from that checkout
 can be evaluated for an update. Admission remains bound to its recorded
