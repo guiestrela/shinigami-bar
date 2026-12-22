@@ -3374,7 +3374,30 @@ Item {
       if (root.shutdownPrepared || !root.hostReady) return
       // Remember a reconcile the busy store refuses; the mutable store re-arms it once.
       root.pluginReconcileDeferred = layoutStateController.mutationBusy
+        || (layoutStateController.v2Mode && root.restoreStateService
+          && root.restoreStateService.ready !== true)
       if (!root.pluginReconcileDeferred) root.reconcileActivePluginGroupsAndProviders()
+    }
+  }
+
+  Connections {
+    target: hostWidgetResolverService
+
+    // Scoped widget metadata can arrive after the plugin-list notification.
+    function onWidgetRegistryRevisionChanged() {
+      if (!root.shutdownPrepared && layoutStateController.v2Mode)
+        v1PluginReconcileTimer.restart()
+    }
+  }
+
+  Connections {
+    target: layoutStateController.stateService
+    ignoreUnknownSignals: true
+
+    function onReadyChanged() {
+      if (!root.shutdownPrepared && layoutStateController.v2Mode
+          && layoutStateController.stateService.ready === true)
+        v1PluginReconcileTimer.restart()
     }
   }
 
