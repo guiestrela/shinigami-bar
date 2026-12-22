@@ -243,7 +243,7 @@ Item {
         || typeof stateService.setV2Layout !== "function") return false
     const current = V2LayoutModel.copy(v2Slots)
     const next = V2LayoutModel.reconcilePluginGroups(
-      current, specs, followRegionsValue === true)
+      current, specs, followRegionsValue === true, syncValue === true)
     if (!next || (next.unplaced.length > 0 && allowPartialValue !== true) || mutationBusy) return false
     if (bar && bar.layoutTransitionsSupported === true) {
       if (syncValue === true) {

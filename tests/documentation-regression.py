@@ -366,13 +366,16 @@ def main() -> None:
             "\n".join(line.strip() for line in block.strip().splitlines())
             for block in bash_pattern.findall(source.split("\n### ", 1)[0])
         ]
-        if len(commands) != 1 or commands[0].splitlines() != [
-            "git clone https://github.com/guiestrela/shinigami-bar.git",
-            "cd shinigami-bar",
-            commands[0].splitlines()[2],
-            "./scripts/shinigami-suite install --dry-run",
-            "./scripts/shinigami-suite install",
-        ]:
+        lines = commands[0].splitlines() if len(commands) == 1 else []
+        if (len(lines) not in (5, 6)
+                or lines[:2] != [
+                    "git clone https://github.com/guiestrela/shinigami-bar.git",
+                    "cd shinigami-bar",
+                ]
+                or lines[3] != "./scripts/shinigami-suite install --dry-run"
+                or lines[-1] != "./scripts/shinigami-suite install"
+                or (len(lines) == 6
+                    and lines[4] != "./scripts/install-caldir-runtime")):
             fail("source installation must show Git clone, dependencies, dry run, and interactive install")
         source_commands.append(commands)
     if source_commands[0] != source_commands[1]:

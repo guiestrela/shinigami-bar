@@ -66,9 +66,14 @@ ShellRoot {
     function() {
       check(state.selectedAccent === "color02" && state.config.version === 1, "initial canonical state")
       check(!state.groupEnabled("G7") && !state.groupEnabled("G14") && !state.groupEnabled("G15"), "optional defaults")
-      check(state.config.v2Layout.left.length === 10 && state.config.v2Layout.center.length === 1
-        && state.config.v2Layout.right.length === 13 && state.config.v2Layout.right.indexOf("G18") >= 0
-        && state.config.v2Boundaries.length === 2, "V2 defaults")
+      check(state.config.v2Layout.left.length === 10
+        && state.config.v2Layout.center[0] === "G8"
+        && state.config.v2Layout.center[1] === "G:shinigami.indicators"
+        && state.config.v2Layout.right.length === 13
+        && state.config.v2Layout.right.indexOf("G18") >= 0
+        && state.config.v2Layout.right[10] === "G:shinigami.onedrive"
+        && state.config.v2Layout.right[11] === "G:shinigami.wallpaper-manager"
+        && state.config.v2Boundaries.length === 2, "V2 defaults include movable standalone widgets")
       check(!state.setGroupSetting("BAD", "compact", true) && !state.setGroupEnabledForVariant("G4", "v3", false), "invalid group/variant")
       check(!state.setWidgetSetting("G4", "example.widget", "number", Infinity), "non-finite setter accepted")
       check(state.setGroupEnabledForVariant("G4", "v1", false), "V1 disable queue")
@@ -195,7 +200,10 @@ ShellRoot {
       check(state.setLayout(order, Object.assign({}, state.config.splits, {center: [false]})), "second center queue")
     }, function() {
       check(state.config.order.center.length === 2 && state.config.v1SlotRoles.center[1] === "extra"
-        && document.plugins[0].shinigami.order.center.length === 2 && state.config.v2Layout.center.length === 1, "persisted second center")
+        && document.plugins[0].shinigami.order.center.length === 2
+        && state.config.v2Layout.center.length === 2
+        && state.config.v2Layout.center[1] === "G:shinigami.indicators",
+        "persisted second V1 center preserves movable V2 indicator slot")
       const order = copy(state.config.order); order.center.push("")
       check(!state.setLayout(order, state.config.splits), "third center allowed")
       check(state.setGroupSetting("G:custom.widget", "compact", true)

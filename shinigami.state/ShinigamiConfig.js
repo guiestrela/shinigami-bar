@@ -63,10 +63,11 @@ function defaultSplits(orderValue) {
 function defaultV2Layout() {
   return {
     left: ["G1", "G2", "G3", "", "G5", "G6", "G4", "G7", "", ""],
-    center: ["G8"],
+    center: ["G8", "G:shinigami.indicators"],
     right: [
       "G9", "G10", "G11", "G14", "G12", "G13", "G16",
-      "G18", "G17", "G15", "", "", ""
+      "G18", "G17", "G15", "G:shinigami.onedrive",
+      "G:shinigami.wallpaper-manager", ""
     ]
   }
 }

@@ -1415,11 +1415,11 @@
       "sourceRevisions": [
         "package:1.0.7"
       ],
-      "payloadDigest": "f395a0aeaafd40c8efcffc541726a24f537d798987a016551e61b1da8e8627aa",
+      "payloadDigest": "bffb34ee11e8f11b59b87186ac0fead53114444f000354cdd38b59900af8251a",
       "pluginDigests": {
-        "shinigami.bar": "61513508404a9c066592dcac44c461d0c283339e726783d15d23ac227e89dddf",
-        "shinigami.state": "d1ca83081332eba10da942841862e67a80d71704ea0726b4ec013c91dc6dd3f1",
-        "shinigami.control-center": "226170dad811a9423b51baa87efd41d9067aba94e5df8460ebfe57e312fb8e15",
+        "shinigami.bar": "99d7cf3924db32ebc6842ccf864a3efbee9ac0083549749369993b7c6687efbf",
+        "shinigami.state": "819f60970d91a4373978a7da7fd509a8681951fa5c00ba539efa06145743e7a0",
+        "shinigami.control-center": "7319d923e98150d3da44201bef76398a34788f9f040bbce24d2e281c041906f3",
         "shinigami.reactor": "1caf0454a4cd52c4e123b40cd22b7749fb48b9dc95ce4ae50e2ea4e9967c0bba",
         "shinigami.telemetry": "513ea5415db0ffd77c1c396c05747ecc97c745e2d84c3a5d1f9dc07f7037e15c",
         "shinigami.power-state": "f04ba17e488640259b19d296d8d2b3fcf5e58a55688ef011e8b43f9be5022c8f",

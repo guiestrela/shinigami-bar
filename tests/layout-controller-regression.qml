@@ -479,6 +479,16 @@ Window {
     if (controller.unplacedPluginIdsFor([]).length !== 0)
       fail("V2 spec changes retained an outdated capacity snapshot")
 
+    const temporarilyUnavailable = V2LayoutModel.defaultLayout()
+    temporarilyUnavailable.center[1] = "G:custom.temporarily-unavailable"
+    const temporarilyUnavailableState = ShinigamiConfig.normalize(fakeStateService.config)
+    temporarilyUnavailableState.v2Layout = temporarilyUnavailable
+    fakeStateService.config = ShinigamiConfig.normalize(temporarilyUnavailableState)
+    if (!controller.reconcileV2PluginGroups([], true, true, true)
+        || controller.groupLocation("G:custom.temporarily-unavailable") === null)
+      fail("background V2 reconciliation erased a temporarily unavailable provider group")
+    fakeStateService.config = v2Baseline
+
     if (!controller.reconcileV2PluginGroups([
           { pluginId: "custom.v2", region: "left" }
         ])
@@ -493,6 +503,30 @@ Window {
         || !controller.resetLayout()
         || controller.groupLocation("G:custom.reset") !== null)
       fail("V2 third-party group lifecycle transaction")
+
+    const legacyStandaloneLayout = {
+      left: ["G1", "G2", "G3", "", "G5", "G6", "G4", "G7", "", ""],
+      center: ["G8"],
+      right: ["G9", "G10", "G11", "G14", "G12", "G13", "G16",
+        "G18", "G17", "G15", "", "", ""]
+    }
+    const legacyStandaloneState = ShinigamiConfig.normalize(fakeStateService.config)
+    legacyStandaloneState.v2Layout = legacyStandaloneLayout
+    fakeStateService.config = ShinigamiConfig.normalize(legacyStandaloneState)
+    const standaloneSpecs = [
+      { pluginId: "shinigami.onedrive", region: "right" },
+      { pluginId: "shinigami.wallpaper-manager", region: "right" },
+      { pluginId: "shinigami.indicators", region: "center" }
+    ]
+    if (!controller.reconcileV2PluginGroups(standaloneSpecs, true, true)
+        || controller.groupLocation("G:shinigami.onedrive").index !== 10
+        || controller.groupLocation("G:shinigami.wallpaper-manager").index !== 11
+        || controller.groupLocation("G:shinigami.indicators").region !== "center"
+        || !controller.moveGroupToSlot("G:shinigami.wallpaper-manager", "right", 12)
+        || controller.groupLocation("G:shinigami.wallpaper-manager").index !== 12
+        || !controller.moveGroupToSlot("G:shinigami.indicators", "center", 0)
+        || controller.groupLocation("G:shinigami.indicators").index !== 0)
+      fail("legacy V2 layout did not add and allow moving standalone suite widgets")
 
     console.log("layout controller regression passed")
     Qt.exit(0)

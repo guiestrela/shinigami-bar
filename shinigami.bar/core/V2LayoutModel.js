@@ -42,10 +42,11 @@ function isDynamicGroupId(value) {
 function defaultLayout() {
   return {
     left: ["G1", "G2", "G3", "", "G5", "G6", "G4", "G7", "", ""],
-    center: ["G8"],
+    center: ["G8", "G:shinigami.indicators"],
     right: [
       "G9", "G10", "G11", "G14", "G12", "G13", "G16",
-      "G18", "G17", "G15", "", "", ""
+      "G18", "G17", "G15", "G:shinigami.onedrive",
+      "G:shinigami.wallpaper-manager", ""
     ]
   }
 }
@@ -250,7 +251,8 @@ function removeDynamicGroup(value, groupValue) {
   return valid(result) ? result : null
 }
 
-function reconcilePluginGroups(value, specsValue, followRegionsValue) {
+function reconcilePluginGroups(value, specsValue, followRegionsValue,
+    preserveUnresolvedValue) {
   var result = copy(valid(value) ? value : defaultLayout())
   var specs = normalizedPluginSpecs(specsValue)
   var followRegions = followRegionsValue === true
@@ -259,19 +261,24 @@ function reconcilePluginGroups(value, specsValue, followRegionsValue) {
   for (var i = 0; i < specs.length; i++)
     desired[dynamicGroupId(specs[i].pluginId)] = specs[i]
 
-  var stale = []
-  for (var r = 0; r < Regions.length; r++) {
-    var region = Regions[r]
-    for (var index = 0; index < result[region].length; index++) {
-      var groupId = String(result[region][index] || "")
-      if (isDynamicGroupId(groupId) && !desired[groupId]
-          && stale.indexOf(groupId) < 0)
-        stale.push(groupId)
+  // Background registry snapshots can temporarily omit valid providers while
+  // Quattro rescans. Do not turn their assigned V2 positions into empty slots;
+  // explicit reconciliation still removes groups absent from the new roster.
+  if (preserveUnresolvedValue !== true) {
+    var stale = []
+    for (var r = 0; r < Regions.length; r++) {
+      var region = Regions[r]
+      for (var index = 0; index < result[region].length; index++) {
+        var groupId = String(result[region][index] || "")
+        if (isDynamicGroupId(groupId) && !desired[groupId]
+            && stale.indexOf(groupId) < 0)
+          stale.push(groupId)
+      }
     }
-  }
-  for (var staleIndex = 0; staleIndex < stale.length; staleIndex++) {
-    result = removeDynamicGroup(result, stale[staleIndex])
-    if (!result) return null
+    for (var staleIndex = 0; staleIndex < stale.length; staleIndex++) {
+      result = removeDynamicGroup(result, stale[staleIndex])
+      if (!result) return null
+    }
   }
 
   var unplaced = []

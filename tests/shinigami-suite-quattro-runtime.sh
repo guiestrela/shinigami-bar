@@ -97,7 +97,7 @@ fresh_cache_home="$fresh_home/.cache"
 package_predecessor_root="$tmpdir/predecessor-package"
 package_candidate_root="$tmpdir/candidate-package"
 source_predecessor_root="$tmpdir/predecessor-source"
-source_beta15_root="$tmpdir/beta15-source"
+source_1_0_0_root="$tmpdir/source-1.0.0"
 source_rolling_root="$tmpdir/rolling-source"
 source_candidate_root="$tmpdir/candidate-source"
 source_root=""
@@ -105,14 +105,14 @@ stub_bin="$tmpdir/bin"
 fixture_omarchy="$tmpdir/omarchy"
 mkdir -p "$fresh_home" "$package_predecessor_root" \
   "$package_candidate_root" "$stub_bin" "$fixture_omarchy"
-package_predecessor_revision=2760cdb8272255790d5e4613fed8a48cb63c3555
-# Published beta.14.1; lift to the next tag at release pin.
-package_candidate_revision=7a6c853b1947d303bad9a5b640c224c01b669106
-# Retain the published beta.15.2 checkout path.
-source_predecessor_revision=c45af77c8333b691ac36522247b6e5b5481a3666
-# Also cover the original documented update path that beta.15.2 rejected.
-source_beta15_revision=4e91c26ebf4da07476d4be6176f29d7662fed9c1
-# Frozen offline publication reference; selecting the release is a review step.
+# Exact stable package/source identities covered by the current lifecycle
+# contract. The 1.0.6 source checkout is the rolling source arm.
+package_predecessor_revision=a6baf727879dd19bd88c8a8833a4a9100cc06f3a
+source_predecessor_revision=4d83718c2958383190a9821ccd5bf41db7f21752
+source_1_0_0_revision=6215b14b13d7318ec371cc67ca186492f9e8eb73
+source_rolling_revision=2bb3fedcd24e64be052f9a42d196c848d545198f
+# Historical Shibumi release evidence is retained but is not a current
+# Shinigami install/update predecessor.
 release_reference="$repo_root/tests/fixtures/release-predecessor.json"
 jq -e 'type == "object" and keys == ["payloadDigest", "prerelease", "publishedAt",
     "releaseId", "releaseUrl", "revision", "schemaVersion", "tag", "version"]
@@ -123,34 +123,46 @@ jq -e 'type == "object" and keys == ["payloadDigest", "prerelease", "publishedAt
   and (.prerelease | type == "boolean")
   and (.publishedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$"))
   and .releaseUrl == ("https://github.com/HANCORE-linux/Shibumi-Shell/releases/tag/" + .tag)
-' "$release_reference" >/dev/null || fail 'invalid offline release predecessor'
-source_rolling_version=$(jq -r '.version' "$release_reference")
-source_rolling_tag=$(jq -r '.tag' "$release_reference")
-source_rolling_revision=$(jq -r '.revision' "$release_reference")
+' "$release_reference" >/dev/null || fail 'invalid historical release reference'
+historical_revision=$(jq -r '.revision' "$release_reference")
 [[ $(git --no-replace-objects -C "$repo_root" rev-parse \
-    "refs/tags/$source_rolling_tag^{commit}") == "$source_rolling_revision" ]] \
-  || fail 'rolling release tag does not match the frozen revision'
-jq -e --slurpfile release "$release_reference" '
-  any(.states[]; .suiteVersion == $release[0].version
-    and .payloadDigest == $release[0].payloadDigest
-    and (.sourceRevisions | index($release[0].revision)) != null)
-' "$repo_root/contracts/lifecycle-predecessors-v1.json" >/dev/null \
-  || fail 'rolling predecessor is not an exact admitted release identity'
+    "refs/tags/$(jq -r '.tag' "$release_reference")^{commit}") \
+    == "$historical_revision" ]] \
+  || fail 'historical release reference does not match its exact local tag'
 # Only committed payload is tested; uncommitted plugin changes are invisible to this gate.
 candidate_revision=$(git --no-replace-objects -C "$repo_root" rev-parse HEAD)
 [[ $candidate_revision =~ ^[0-9a-f]{40}$ ]] \
   || fail 'candidate HEAD did not resolve to a full commit identity'
 candidate_version=$(<"$repo_root/VERSION")
+package_candidate_revision=$candidate_revision
+source_rolling_version=$(git --no-replace-objects -C "$repo_root" show \
+  "$source_rolling_revision:VERSION")
+[[ $source_rolling_version == 1.0.6 ]] \
+  || fail 'rolling source checkout is not the exact 1.0.6 source identity'
+git --no-replace-objects -C "$repo_root" merge-base --is-ancestor \
+  "$source_rolling_revision" "$candidate_revision" \
+  || fail 'rolling source checkout is not an ancestor of the candidate'
 [[ $package_predecessor_revision != "$package_candidate_revision" ]] \
   || fail 'package predecessor and candidate revisions must differ'
 [[ $source_predecessor_revision != "$candidate_revision" \
-    && $source_beta15_revision != "$candidate_revision" \
+    && $source_1_0_0_revision != "$candidate_revision" \
     && $source_rolling_revision != "$candidate_revision" ]] \
   || fail 'source predecessors and candidate revisions must differ'
 
+jq -e --arg revision "$source_predecessor_revision" '
+  any(.states[]; .suiteVersion == "1.0.4"
+    and (.sourceRevisions | index($revision)) != null)
+' "$repo_root/contracts/lifecycle-predecessors-v1.json" >/dev/null \
+  || fail '1.0.4 source predecessor is not exactly admitted'
+jq -e --arg revision "$source_1_0_0_revision" '
+  any(.states[]; .suiteVersion == "1.0.0"
+    and (.sourceRevisions | index($revision)) != null)
+' "$repo_root/contracts/lifecycle-predecessors-v1.json" >/dev/null \
+  || fail '1.0.0 source predecessor is not exactly admitted'
+
 for source_spec in \
     "$source_predecessor_root:$source_predecessor_revision" \
-    "$source_beta15_root:$source_beta15_revision" \
+    "$source_1_0_0_root:$source_1_0_0_revision" \
     "$source_rolling_root:$source_rolling_revision" \
     "$source_candidate_root:$candidate_revision"; do
   checkout_root=${source_spec%%:*}
@@ -213,8 +225,8 @@ validate_package_identity() {
     || fail "package VERSION is invalid: $package_root"
 }
 
-validate_package_identity "$package_predecessor_root" '0.1.1-beta.13'
-validate_package_identity "$package_candidate_root" '0.1.1-beta.14.1'
+validate_package_identity "$package_predecessor_root" '1.0.6'
+validate_package_identity "$package_candidate_root" "$candidate_version"
 
 cp -a "$omarchy_path/shell" "$fixture_omarchy/shell"
 cp -a "$omarchy_path/bin" "$fixture_omarchy/bin"
@@ -241,7 +253,7 @@ mapfile -t units < <(awk 'NF && !seen[$0]++' "$SHINIGAMI_TEST_SERVICE_FILE")
 [[ $SHINIGAMI_TEST_SERVICE_PREFIX =~ ^shinigami-runtime-[A-Za-z0-9]{6}$ ]] \
   || exit 1
 for unit in "${units[@]}"; do
-  if [[ ! $unit =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-2])\.service$ \
+  if [[ ! $unit =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-3])\.service$ \
       && $unit != "$SHINIGAMI_TEST_SERVICE_PREFIX-cleanup-probe.service" ]]; then
     printf 'refusing foreign fixture service: %s\n' "$unit" >&2
     exit 1
@@ -316,11 +328,12 @@ mapfile -t units < <(awk 'NF && !seen[$0]++' "$SHINIGAMI_TEST_SERVICE_FILE")
 [[ $SHINIGAMI_TEST_SERVICE_PREFIX =~ ^shinigami-runtime-[A-Za-z0-9]{6}$ ]] \
   || exit 1
 for existing in "${units[@]}"; do
-  [[ $existing =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-2])\.service$ ]] \
+  [[ $existing =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-3])\.service$ ]] \
     || exit 1
 done
-# package update (5) + fresh round trip (6) + three source round trips (7 each) = 32 shells.
-(( ${#units[@]} < 32 )) || {
+# package update (5) + fresh round trip (6) + 1.0.0 source recovery/update (8)
+# + two supported source round trips (7 each) = 33 shells.
+(( ${#units[@]} < 33 )) || {
   printf 'isolated shell service generation limit exceeded\n' >&2
   exit 1
 }
@@ -538,8 +551,20 @@ assert_install_state() {
 }
 
 prepare_foreign_widget_fixture() {
-  # Private fixture HOME only, before its first shell starts.
+  # Private fixture HOME only, before its first shell starts. The unrelated
+  # Elsewhen panel performs asynchronous whole-config writes and is not part of
+  # this layout-retention scenario; exclude it so this fixture tests Shinigami
+  # layout behavior without an unrelated provider mutating shell.json.
   local directory="$config_home/omarchy/plugins/fixture.kept-widget"
+  local config_tmp="$config_home/omarchy/.shell.json.fixture"
+  mkdir -p "$config_home/omarchy"
+  jq '
+    def entry_id: if type == "string" then . else (.id // "") end;
+    .plugins = [(.plugins[]? | select(entry_id != "omarchy.elsewhen"))]
+    | .bar.layout |= with_entries(
+        .value = [(.value[]? | select(entry_id != "omarchy.elsewhen"))])
+  ' "$fixture_omarchy/config/omarchy/shell.json" >"$config_tmp"
+  mv "$config_tmp" "$fixture_omarchy/config/omarchy/shell.json"
   mkdir -p "$directory"
   jq -n '{schemaVersion:1, id:"fixture.kept-widget", name:"Retention fixture", version:"1.0.0",
     kinds:["bar-widget"], entryPoints:{barWidget:"Widget.qml"},
@@ -575,8 +600,12 @@ assert_settings_preserved() {
   local expected=$1 phase=$2 observed
   observed=$(state_settings_snapshot "$config_home/omarchy/shell.json" 2>/dev/null) \
     || fail "$phase canonical State settings are missing or invalid"
-  [[ $observed == "$expected" ]] \
-    || fail "$phase changed the complete State settings entry"
+  if [[ $observed != "$expected" ]]; then
+    printf 'State settings mismatch during %s (expected vs observed):\n' "$phase" >&2
+    diff -u <(jq -S . <<<"$expected") <(jq -S . <<<"$observed") \
+      | head -n 100 >&2 || true
+    fail "$phase changed the complete State settings entry"
+  fi
   observed=$(shell_ipc shell listShellConfig | state_settings_snapshot 2>/dev/null) \
     || fail "$phase live State settings are missing or invalid"
   [[ $observed == "$expected" ]] \
@@ -622,8 +651,8 @@ run_keep_settings_cycle() {
   local snapshot retained_snapshot live_snapshot reply settled=false settle_attempt layout_snapshot style
   case $arm in
     fresh) style=shinigami ;; # V1: foreign widget remains in the Extra-Deck, without a V1 slot.
-    source-beta15) style=full ;;
-    source-beta152) style=notch ;;
+    source-1.0.0) style=full ;;
+    source-1.0.4) style=notch ;;
     source-rolling) style=shinigami ;;
     *) fail "unexpected keep-settings arm: $arm" ;;
   esac
@@ -713,9 +742,9 @@ run_update_arm() {
   case $origin in
     package)
       arm=package
-      predecessor_version=0.1.1-beta.13
+      predecessor_version=1.0.6
       predecessor_identity="package:$predecessor_version"
-      candidate_version=0.1.1-beta.14.1
+      candidate_version=$(<"$repo_root/VERSION")
       candidate_identity="package:$candidate_version"
       ;;
     checkout)
@@ -765,6 +794,16 @@ run_update_arm() {
   suite_cli status >/dev/null || fail "$arm predecessor status is not clean"
 
   source_root=$candidate_src
+  if [[ $origin == checkout && ( $predecessor_version == 1.0.0 \
+      || $predecessor_version == 1.0.4 ) ]]; then
+    # These source predecessors predate transactional ownership of
+    # omarchy.background. Bring their already-installed state through the
+    # current supported activation path before asking them to update.
+    suite_cli activate --yes \
+      || fail "$arm current activation/recovery path failed before update"
+    assert_install_state "$predecessor_src" "$predecessor_version" "$origin" \
+      "$predecessor_identity"
+  fi
   if [[ $origin == checkout && $candidate_version == 0.0.1 ]]; then
     predecessor_state_snapshot=$(tree_snapshot "$arm_state_home") \
       || fail "$arm could not snapshot predecessor state"
@@ -832,11 +871,11 @@ run_update_arm() {
     || fail "$arm candidate state service did not confirm its payload digest"
   suite_cli status >/dev/null || fail "$arm candidate status is not clean"
 
-  # The historical package arm stays beta.13 -> beta.14.1, not the current candidate.
   if [[ $origin == checkout ]]; then
     run_keep_settings_cycle "$arm" "$candidate_version" "$origin" \
       "$candidate_identity" "$candidate_digest"
-    expected_generations=7
+    # The 1.0.0 recovery activation adds one shell generation before update.
+    expected_generations=8
   fi
 
   suite_cli deactivate --keep-layout --yes \
@@ -924,17 +963,18 @@ fresh_generations=$(( $(service_generation_count) - fresh_generation_start ))
   || fail "fresh arm used $fresh_generations shell generations instead of 6"
 fresh_elapsed=$(( SECONDS - fresh_started ))
 
-# Arm 3: beta.15 source checkout update
-run_update_arm "$source_beta15_root" "$source_candidate_root" checkout \
-  source-beta15 0.1.1-beta.15 "$source_beta15_revision"
-# Arm 4: beta.15.2 source checkout update
+# Arm 3: exact 1.0.0 source checkout update
+run_update_arm "$source_1_0_0_root" "$source_candidate_root" checkout \
+  source-1.0.0 1.0.0 "$source_1_0_0_revision"
+# Arm 4: explicitly admitted 1.0.4 source checkout update
 run_update_arm "$source_predecessor_root" "$source_candidate_root" checkout \
-  source-beta152 0.1.1-beta.15.2 "$source_predecessor_revision"
-# Arm 5: last published release (including prereleases), frozen before validation.
+  source-1.0.4 1.0.4 "$source_predecessor_revision"
+# Arm 5: rolling 1.0.6 source checkout update. Its installed identity is
+# derived from the exact clean ancestor checkout and must match its markers.
 run_update_arm "$source_rolling_root" "$source_candidate_root" checkout \
   source-rolling "$source_rolling_version" "$source_rolling_revision"
-[[ $(service_generation_count) -eq 32 ]] \
-  || fail 'runtime arms did not use the exact 32-shell generation budget'
+[[ $(service_generation_count) -eq 33 ]] \
+  || fail 'runtime arms did not use the exact 33-shell generation budget'
 
 if grep -Eq \
     'shinigami[^ ]*.*(Binding loop|TypeError|ReferenceError|is not a type|failed to load)|plugin shinigami.*failed|bar option shinigami.*failed' \
@@ -971,7 +1011,7 @@ printf 'Fresh arm preflight/verifyPayload: %s/%s deactivated=%s\n' \
   "$fresh_preflight" "$fresh_reply" "$fresh_deactivated_reply"
 printf 'Fresh arm timing/generations: %ss/%s\n' \
   "$fresh_elapsed" "$fresh_generations"
-for arm in source-beta15 source-beta152 source-rolling; do
+for arm in source-1.0.0 source-1.0.4 source-rolling; do
   printf '%s update arm verifyPayload: predecessor=%s candidate=%s deactivated=%s\n' \
     "$arm" "${arm_predecessor_reply[$arm]}" "${arm_candidate_reply[$arm]}" \
     "${arm_deactivated_reply[$arm]}"
@@ -982,7 +1022,7 @@ printf 'Cleanup evidence: normal=%s; deliberate-probe=%s; fixture-services=inact
   "$normal_cleanup_records" "$probe_cleanup_record"
 printf 'Package revisions: predecessor=%s candidate=%s\n' \
   "$package_predecessor_revision" "$package_candidate_revision"
-printf 'Source revisions: beta.15=%s beta.15.2=%s rolling=%s (%s) candidate=%s; total elapsed: %ss\n' \
-  "$source_beta15_revision" "$source_predecessor_revision" \
+printf 'Source revisions: 1.0.0=%s 1.0.4=%s rolling=%s (%s) candidate=%s; total elapsed: %ss\n' \
+  "$source_1_0_0_revision" "$source_predecessor_revision" \
   "$source_rolling_revision" "$source_rolling_version" "$candidate_revision" "$total_elapsed"
 printf 'Shinigami suite Quattro runtime passed\n'

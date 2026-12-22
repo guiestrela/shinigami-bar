@@ -937,6 +937,12 @@ Item {
 
   function reconcileActivePluginGroupsAndProviders() {
     if (layoutTransitionBusy) return false
+    // A stock-bar handoff can revoke providers before the outgoing Bar QML is
+    // destroyed. Do not reconcile the saved V2 layout against that transient
+    // empty registry; the installed suite owns those settings for reinstall.
+    if (barConfig && barConfig.id && barConfig.id !== "shinigami.bar") return true
+    if (barRuntimeProvider.registered && !SuiteRuntime.Runtime.isActiveBar(root))
+      return true
     // The shared host layout is also the V1 provider-region source. During a
     // background reconciliation, let it repair an existing V2 dynamic group
     // whose provider entry was moved outside the V2 editor. Explicit V2 drag

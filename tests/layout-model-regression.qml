@@ -173,6 +173,26 @@ QtObject {
         || !LayoutModel.validSplits(full.splits, full.order))
       fail("mixed V1 plan lost placeable candidates or capacity remainder")
 
+    const v2MovableDefaults = V2LayoutModel.defaultLayout()
+    const movableDefaults = [
+      "G:shinigami.onedrive", "G:shinigami.wallpaper-manager",
+      "G:shinigami.indicators"
+    ]
+    if (V2LayoutModel.locationFor(v2MovableDefaults, movableDefaults[0]).index !== 10
+        || V2LayoutModel.locationFor(v2MovableDefaults, movableDefaults[1]).index !== 11
+        || V2LayoutModel.locationFor(v2MovableDefaults, movableDefaults[2]).region !== "center")
+      fail("standalone widgets are missing from movable V2 default slots")
+    const movedOneDrive = V2LayoutModel.moveGroupToSlot(
+      v2MovableDefaults, movableDefaults[0], "right", 12)
+    const movedWallpaper = V2LayoutModel.moveGroupToSlot(
+      v2MovableDefaults, movableDefaults[1], "right", 10)
+    const movedIndicators = V2LayoutModel.moveGroupToSlot(
+      v2MovableDefaults, movableDefaults[2], "center", 0)
+    if (!movedOneDrive || V2LayoutModel.locationFor(movedOneDrive, movableDefaults[0]).index !== 12
+        || !movedWallpaper || V2LayoutModel.locationFor(movedWallpaper, movableDefaults[1]).index !== 10
+        || !movedIndicators || V2LayoutModel.locationFor(movedIndicators, movableDefaults[2]).index !== 0)
+      fail("standalone V2 default widgets could not move between valid slots")
+
     const v2Fallback = V2LayoutModel.defaultLayout()
     v2Fallback.right[10] = "G:custom.r1"
     v2Fallback.right[11] = "G:custom.r2"

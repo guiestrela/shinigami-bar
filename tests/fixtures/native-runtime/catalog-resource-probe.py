@@ -244,8 +244,10 @@ def catalog_topology(host_pid):
 
     tracked_alive = {pid for pid, row in records.items()
                      if (pid, row["starttime"]) in OBSERVED_CATALOG_DESCENDANTS}
-    check(not matching - current,
-          "catalog acquisition identity escaped native host ancestry")
+    escaped = sorted(matching - current)
+    check(not escaped,
+          "catalog acquisition identity escaped native host ancestry: "
+          + json.dumps([records[pid] for pid in escaped], sort_keys=True))
     draining_zombies = tracked_alive - current
     check(all(records[pid]["state"] == "Z" for pid in draining_zombies),
           "catalog observed descendant escaped acquisition tree")
@@ -330,6 +332,7 @@ def status():
 
 def wait_status(predicate, timeout=6):
     end = min(DEADLINE, time.monotonic() + timeout)
+    last_status = "unavailable"
     while time.monotonic() < end:
         ended = os.waitid(os.P_PID, process.pid,
                           os.WEXITED | os.WNOHANG | os.WNOWAIT)
@@ -337,12 +340,13 @@ def wait_status(predicate, timeout=6):
         catalog_topology(process.pid)
         code, text = ipc("native-catalog-probe", "status")
         catalog_topology(process.pid)
+        last_status = f"ipc={code} payload={text[:1024]}"
         if code == 0 and text.startswith("{"):
             value = json.loads(text)
             if isinstance(value, dict) and predicate(value):
                 return value
         time.sleep(.03)
-    raise RuntimeError("catalog resource status deadline")
+    raise RuntimeError("catalog resource status deadline: " + last_status)
 
 
 def wait_no_catalog_processes(timeout=2):

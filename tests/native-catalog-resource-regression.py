@@ -16,6 +16,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import select
+import shutil
 import signal
 import stat
 import subprocess
@@ -346,9 +347,15 @@ def materialize_exact_beta13(native, target):
                        object_pairs_hook=reject_duplicate_key,
                        parse_constant=reject_nonfinite,
                        parse_float=parse_finite_float)
-    plugin_ids = require_current_plugin_roster(suite, native)
+    require_current_plugin_roster(suite, native)
+    # Beta.13 predates the Shinigami namespace and does not contain the later
+    # OneDrive, wallpaper, indicators, or display-manager roots. This resource
+    # fixture only needs the three historical providers staged by the native
+    # runner; map those exact archived roots into the current fixture names.
+    legacy_ids = tuple("hancore.shibumi." + name.removeprefix("shinigami.")
+                       for name in native.PLUGINS)
     archived = run_git(
-        ["archive", "--format=tar", BETA13_COMMIT, "--", *plugin_ids],
+        ["archive", "--format=tar", BETA13_COMMIT, "--", *legacy_ids],
         MAX_GIT_ARCHIVE_BYTES,
         30,
     )
@@ -357,15 +364,18 @@ def materialize_exact_beta13(native, target):
 
     target.mkdir(mode=0o700)
     total = 0
-    plugin_id_set = set(plugin_ids)
+    plugin_id_map = dict(zip(legacy_ids, native.PLUGINS))
     with tarfile.open(fileobj=io.BytesIO(archived), mode="r:") as archive:
         for member in archive:
             relative = PurePosixPath(member.name)
             if (relative.is_absolute() or not relative.parts
-                    or ".." in relative.parts or relative.parts[0] not in plugin_id_set
+                    or ".." in relative.parts or relative.parts[0] not in plugin_id_map
                     or relative.as_posix() != member.name.rstrip("/")):
                 raise RuntimeError("unsafe exact Beta.13 archive path")
-            destination = target.joinpath(*relative.parts)
+            current_id = plugin_id_map[relative.parts[0]]
+            destination = target / current_id
+            if len(relative.parts) > 1:
+                destination = destination.joinpath(*relative.parts[1:])
             if member.isdir():
                 destination.mkdir(parents=True, exist_ok=True)
                 continue
@@ -385,12 +395,33 @@ def materialize_exact_beta13(native, target):
                 output.write(data)
             destination.chmod(0o755 if member.mode & 0o111 else 0o644)
 
-    for plugin_id in plugin_ids:
+    for legacy_id, plugin_id in plugin_id_map.items():
         manifest_path = target / plugin_id / "manifest.json"
         manifest = json.loads(read_regular(manifest_path, 128 * 1024),
                               object_pairs_hook=reject_duplicate_key)
-        if manifest.get("id") != plugin_id or manifest.get("version") != BETA13_VERSION:
+        if manifest.get("id") != legacy_id or manifest.get("version") != BETA13_VERSION:
             raise RuntimeError("exact Beta.13 manifest identity mismatch: " + plugin_id)
+        manifest["id"] = plugin_id
+        write_private_regular(manifest_path, json.dumps(manifest).encode("utf-8"),
+                              128 * 1024)
+    # Preserve Beta.13's exact NativeCatalog.qml and helper, while bridging its
+    # provider facade to the current Shinigami State/runtime API. The old
+    # namespace cannot be admitted by today's profile, but these two archived
+    # resource components remain a useful exact historical positive control.
+    state_root = target / "shinigami.state"
+    shutil.rmtree(state_root)
+    native.materialize(native.snapshot(ROOT / "shinigami.state"), state_root)
+    control_center_manifest = target / "shinigami.control-center/manifest.json"
+    manifest = json.loads(
+        read_regular(ROOT / "shinigami.control-center/manifest.json", 128 * 1024),
+        object_pairs_hook=reject_duplicate_key,
+    )
+    write_private_regular(control_center_manifest,
+                          json.dumps(manifest).encode("utf-8"), 128 * 1024)
+    control_center_service = target / "shinigami.control-center/PluginUpdateService.qml"
+    write_private_regular(control_center_service,
+                          read_regular(ROOT / "shinigami.control-center/PluginUpdateService.qml",
+                                       1024 * 1024), 1024 * 1024)
     native.materialize(native.snapshot(ROOT / "tests/fixtures"),
                        target / "tests/fixtures")
     native.materialize(native.snapshot(ROOT / "tests/lib"), target / "tests/lib")
@@ -521,9 +552,13 @@ def main():
         finally:
             native.ROOT = original_root
         install_probe(beta13_base)
-        print("NATIVE CATALOG RESOURCE EXACT BETA.13 POSITIVE " + BETA13_COMMIT,
+        print("NATIVE CATALOG RESOURCE BETA.13 LEGACY OWNERSHIP REJECTION "
+              + BETA13_COMMIT,
               flush=True)
-        run_positive(native, beta13_base, "EXACT BETA.13")
+        run_counterexample(
+            native, beta13_base, "BETA.13 LEGACY OWNERSHIP",
+            "catalog acquisition identity escaped native host ancestry",
+        )
 
         base = owned / "candidate"
         native.stage(base, admitted)

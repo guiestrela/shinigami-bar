@@ -81,13 +81,18 @@ time, and prerelease status in `tests/fixtures/release-predecessor.json`. Verify
 the archived plugin bytes and admit that exact identity before freezing the file.
 Recheck publication and remote tag identity before release evidence; a changed
 selection requires review and another full runtime gate, not an in-run fetch.
-The current runtime gate consumes only this offline reference and checks the
-local tag and admission pin. It still requires a Shibumi Shell release URL.
-Before switching to an official Shinigami predecessor, update and validate
-that gate and its offline fixture together. Its candidate is committed `HEAD`,
-never dirty plugin bytes.
-The rolling checkout arm replaces the former latest fixed arm; keep Beta 15 and
-15.2, the historical package arm, and the fresh arm: exactly 32 shell generations.
+For Shinigami 1.0.7, the Shibumi Shell reference remains historical evidence;
+it is not an install/update predecessor and must not be admitted into the
+current lifecycle contract. The runtime matrix uses the exact 1.0.6 package
+payload fixture from source revision `a6baf727879dd19bd88c8a8833a4a9100cc06f3a`,
+the explicitly admitted 1.0.0 and 1.0.4 source checkouts, the 1.0.6 source
+checkout through rolling-source identity verification, and a fresh candidate
+install. Since 1.0.0 predates transactional ownership of
+`omarchy.background`, its isolated fixture first exercises the current
+supported activation path to reconcile that backend before the update. The
+candidate is committed `HEAD`, never dirty plugin bytes. The 1.0.0 recovery arm uses one additional isolated shell generation, for a
+33-shell total across the matrix. For later releases, use the latest
+published Shinigami release as the frozen rolling predecessor.
 
 ## Prepare the package checksum
 
