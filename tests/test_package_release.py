@@ -1114,7 +1114,7 @@ puts JSON.generate(workflow.fetch("jobs"))
                 "SHINIGAMI_TEST_SERVICE_PREFIX": "shinigami-runtime-Ab12Cd",
             })
             for unit in ("production-user.service", "shinigami-runtime-Ab12Cd-0.service",
-                         "shinigami-runtime-Ab12Cd-33.service"):
+                         "shinigami-runtime-Ab12Cd-36.service"):
                 with self.subTest(unit=unit):
                     service_file.write_text(unit + "\n")
                     result = subprocess.run(
@@ -1124,14 +1124,14 @@ puts JSON.generate(workflow.fetch("jobs"))
                     self.assertEqual(result.returncode, 1)
                     self.assertIn("refusing foreign fixture service", result.stderr)
                     self.assertFalse(systemctl_log.exists())
-            # All 32 owned identities pass the start allowlist; a 33rd generation
+            # All 35 owned identities pass the start allowlist; a 36th generation
             # must be refused before any launch or service-file append.
             start_script = runtime.split(
                 "cat >\"$start_shell\" <<'START_SHELL'\n", 1
             )[1].split("\nSTART_SHELL", 1)[0]
             script.write_text(start_script)
             full_budget = "".join(f"shinigami-runtime-Ab12Cd-{i}.service\n"
-                                  for i in range(1, 33))
+                                  for i in range(1, 36))
             service_file.write_text(full_budget)
             result = subprocess.run(
                 [str(script)], text=True, capture_output=True,

@@ -87,12 +87,13 @@ current lifecycle contract. The runtime matrix uses the exact 1.0.6 package
 payload fixture from source revision `a6baf727879dd19bd88c8a8833a4a9100cc06f3a`,
 the explicitly admitted 1.0.0 and 1.0.4 source checkouts, the 1.0.6 source
 checkout through rolling-source identity verification, and a fresh candidate
-install. Since 1.0.0 predates transactional ownership of
-`omarchy.background`, its isolated fixture first exercises the current
-supported activation path to reconcile that backend before the update. The
-candidate is committed `HEAD`, never dirty plugin bytes. The 1.0.0 recovery arm uses one additional isolated shell generation, for a
-33-shell total across the matrix. For later releases, use the latest
-published Shinigami release as the frozen rolling predecessor.
+install. The 1.0.0, 1.0.4, and 1.0.6 source fixtures first exercise the current
+supported activation path to reconcile `omarchy.background` before update; the
+candidate owns its disable/restore lifecycle transactionally. The candidate is
+committed `HEAD`, never dirty plugin bytes. Each source recovery arm uses one
+additional isolated shell generation, for a 35-shell total across the matrix.
+For later releases, use the latest published Shinigami release as the frozen
+rolling predecessor.
 
 ## Prepare the package checksum
 

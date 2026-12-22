@@ -89,7 +89,9 @@ fixture_wayland_display=$WAYLAND_DISPLAY
   || fixture_wayland_display="$XDG_RUNTIME_DIR/$fixture_wayland_display"
 tmpdir=$(mktemp -d /tmp/shinigami-suite-runtime.XXXXXX)
 fixture_runtime_dir="$tmpdir/runtime"
+fixture_data_home="$tmpdir/data"
 mkdir -m 0700 "$fixture_runtime_dir" "$tmpdir/tmp" "$tmpdir/checkupdates"
+mkdir -p "$fixture_data_home/shinigami"
 fresh_home="$tmpdir/fresh-home"
 fresh_config_home="$fresh_home/.config"
 fresh_state_home="$fresh_home/.local/state"
@@ -99,7 +101,7 @@ package_candidate_root="$tmpdir/candidate-package"
 source_predecessor_root="$tmpdir/predecessor-source"
 source_1_0_0_root="$tmpdir/source-1.0.0"
 source_rolling_root="$tmpdir/rolling-source"
-source_candidate_root="$tmpdir/candidate-source"
+source_candidate_root="$fixture_data_home/shinigami/source-checkout"
 source_root=""
 stub_bin="$tmpdir/bin"
 fixture_omarchy="$tmpdir/omarchy"
@@ -173,6 +175,22 @@ for source_spec in \
   git -c core.hooksPath=/dev/null -C "$checkout_root" checkout --quiet \
     --detach "$checkout_revision" \
     || fail "could not detach isolated source checkout: $checkout_root"
+  if [[ $checkout_root == "$source_candidate_root" ]]; then
+    # Rolling admission only accepts the Control Center's clean managed main
+    # checkout. Model its exact data path and remote/branch metadata here.
+    git -C "$checkout_root" remote set-url origin \
+      https://github.com/guiestrela/shinigami-bar.git \
+      || fail 'could not configure the isolated managed source remote'
+    git -C "$checkout_root" update-ref refs/remotes/origin/main \
+      "$candidate_revision" \
+      || fail 'could not pin the isolated managed source main ref'
+    git -C "$checkout_root" switch --quiet -C main "$candidate_revision" \
+      || fail 'could not create the isolated managed main branch'
+    git -C "$checkout_root" config branch.main.remote origin \
+      || fail 'could not configure the isolated managed branch remote'
+    git -C "$checkout_root" config branch.main.merge refs/heads/main \
+      || fail 'could not configure the isolated managed branch upstream'
+  fi
   [[ -d $checkout_root && ! -L $checkout_root \
       && -d $checkout_root/.git && ! -L $checkout_root/.git ]] \
     || fail "source fixture root is not an isolated Git checkout: $checkout_root"
@@ -253,7 +271,7 @@ mapfile -t units < <(awk 'NF && !seen[$0]++' "$SHINIGAMI_TEST_SERVICE_FILE")
 [[ $SHINIGAMI_TEST_SERVICE_PREFIX =~ ^shinigami-runtime-[A-Za-z0-9]{6}$ ]] \
   || exit 1
 for unit in "${units[@]}"; do
-  if [[ ! $unit =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-3])\.service$ \
+  if [[ ! $unit =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-5])\.service$ \
       && $unit != "$SHINIGAMI_TEST_SERVICE_PREFIX-cleanup-probe.service" ]]; then
     printf 'refusing foreign fixture service: %s\n' "$unit" >&2
     exit 1
@@ -288,7 +306,7 @@ for unit in "${units[@]}"; do
   timeout --kill-after=0.2s 0.8s systemctl --user --machine=@.host stop "$unit" \
     >/dev/null 2>&1 || true
 done
-# Each observation can inspect 33 generations. Count elapsed time, not
+# Each observation can inspect 35 generations. Count elapsed time, not
 # nominal sleeps: slow systemctl calls must not multiply twenty full scans.
 term_deadline=$(( SECONDS + 2 ))
 while (( SECONDS < term_deadline )); do
@@ -328,12 +346,12 @@ mapfile -t units < <(awk 'NF && !seen[$0]++' "$SHINIGAMI_TEST_SERVICE_FILE")
 [[ $SHINIGAMI_TEST_SERVICE_PREFIX =~ ^shinigami-runtime-[A-Za-z0-9]{6}$ ]] \
   || exit 1
 for existing in "${units[@]}"; do
-  [[ $existing =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-3])\.service$ ]] \
+  [[ $existing =~ ^${SHINIGAMI_TEST_SERVICE_PREFIX}-([1-9]|[12][0-9]|3[0-5])\.service$ ]] \
     || exit 1
 done
-# package update (5) + fresh round trip (6) + 1.0.0 source recovery/update (8)
-# + two supported source round trips (7 each) = 33 shells.
-(( ${#units[@]} < 33 )) || {
+# package update (5) + fresh round trip (6) + three source
+# activation/update round trips (8 each) = 35 shells.
+(( ${#units[@]} < 35 )) || {
   printf 'isolated shell service generation limit exceeded\n' >&2
   exit 1
 }
@@ -406,6 +424,7 @@ set_arm_environment() {
   cache_home=$5
   common_env=(
     HOME="$home"
+    XDG_DATA_HOME="$fixture_data_home"
     XDG_CONFIG_HOME="$config_home"
     XDG_STATE_HOME="$state_home"
     XDG_CACHE_HOME="$cache_home"
@@ -795,7 +814,8 @@ run_update_arm() {
 
   source_root=$candidate_src
   if [[ $origin == checkout && ( $predecessor_version == 1.0.0 \
-      || $predecessor_version == 1.0.4 ) ]]; then
+      || $predecessor_version == 1.0.4 \
+      || $predecessor_version == 1.0.6 ) ]]; then
     # These source predecessors predate transactional ownership of
     # omarchy.background. Bring their already-installed state through the
     # current supported activation path before asking them to update.
@@ -874,7 +894,7 @@ run_update_arm() {
   if [[ $origin == checkout ]]; then
     run_keep_settings_cycle "$arm" "$candidate_version" "$origin" \
       "$candidate_identity" "$candidate_digest"
-    # The 1.0.0 recovery activation adds one shell generation before update.
+    # Candidate activation adds one shell generation before each source update.
     expected_generations=8
   fi
 
@@ -973,8 +993,8 @@ run_update_arm "$source_predecessor_root" "$source_candidate_root" checkout \
 # derived from the exact clean ancestor checkout and must match its markers.
 run_update_arm "$source_rolling_root" "$source_candidate_root" checkout \
   source-rolling "$source_rolling_version" "$source_rolling_revision"
-[[ $(service_generation_count) -eq 33 ]] \
-  || fail 'runtime arms did not use the exact 33-shell generation budget'
+[[ $(service_generation_count) -eq 35 ]] \
+  || fail 'runtime arms did not use the exact 35-shell generation budget'
 
 if grep -Eq \
     'shinigami[^ ]*.*(Binding loop|TypeError|ReferenceError|is not a type|failed to load)|plugin shinigami.*failed|bar option shinigami.*failed' \
