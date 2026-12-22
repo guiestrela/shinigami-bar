@@ -377,6 +377,22 @@ def status_identity_summary(output: str) -> str | None:
     )
 
 
+def status_failure_summary(output: str) -> str:
+    """Prefer actionable read-only status findings over its inventory preamble."""
+    prefixes = (
+        "Configuration drift:",
+        "Locally modified:",
+        "Missing:",
+        "Ownership mismatch:",
+        "Pending retirement:",
+        "Config: invalid",
+        "Repair with:",
+    )
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    findings = [line for line in lines if line.startswith(prefixes)]
+    return " | ".join(findings) if findings else " ".join(lines)
+
+
 def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, str]:
     command = root / "scripts/shinigami-suite"
     if not command.is_file() or command.is_symlink():
@@ -400,7 +416,11 @@ def suite_command(root: Path, *arguments: str, timeout: float) -> tuple[bool, st
         status_identity_summary(raw_diagnostic)
         if arguments and arguments[0] == "status" else None
     )
-    diagnostic = identity_summary or " ".join(raw_diagnostic.split())
+    diagnostic = identity_summary or (
+        status_failure_summary(result.stdout or result.stderr or "")
+        if arguments and arguments[0] == "status" and result.returncode != 0
+        else " ".join(raw_diagnostic.split())
+    )
     # The status is rendered in the control-center UI; keep it bounded and free
     # of terminal control characters. The validated identity summary needs more
     # than the generic limit so its full revision and suite digest survive.
@@ -443,9 +463,20 @@ def run() -> tuple[str, str]:
     status_ok, status_diagnostic = suite_command(root, "status", timeout=180)
     if not status_ok:
         detail = f" Details: {status_diagnostic}" if status_diagnostic else ""
+        if status_diagnostic.startswith("Installed identity details:"):
+            raise UpdateError(
+                "The official GitHub source rejected the installed suite identity; "
+                f"no plugin files were changed.{detail}"
+            )
+        if status_diagnostic.startswith("Configuration drift:"):
+            raise UpdateError(
+                "The installed Shinigami configuration has drift; no plugin files "
+                "were changed. Run 'scripts/shinigami-suite repair' from the "
+                f"managed source checkout before retrying Update bar.{detail}"
+            )
         raise UpdateError(
-            "The official GitHub source rejected the installed suite identity; "
-            f"no plugin files were changed.{detail}"
+            "The read-only suite status precheck failed; no plugin files were "
+            f"changed.{detail}"
         )
     head = git(root, ["rev-parse", "HEAD"])
     if not REVISION.fullmatch(head):
