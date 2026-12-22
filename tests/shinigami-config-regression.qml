@@ -22,7 +22,9 @@ TestCase {
           function(value) { return value !== "base" }))
       fail("invalid default V1 slot roles")
     if (defaults.v2Layout.left.length !== 10
-        || defaults.v2Layout.center.length !== 1
+        || defaults.v2Layout.center.length !== 2
+        || defaults.v2Layout.center[0] !== "G8"
+        || defaults.v2Layout.center[1] !== "G:shinigami.indicators"
         || defaults.v2Layout.right.length !== 13
         || defaults.v2Layout.right.indexOf("G16") < 0
         || defaults.v2Layout.right.indexOf("G17") < 0
@@ -58,9 +60,9 @@ TestCase {
       fail("V2 third-party group config persistence")
     const extended = V2Layout.addSlot(defaults.v2Layout, "center")
     const trimmed = extended
-      ? V2Layout.removeSlotAt(extended, "center", 1) : null
-    if (!extended || extended.center.length !== 2
-        || !trimmed || trimmed.center.length !== 1
+      ? V2Layout.removeSlotAt(extended, "center", 2) : null
+    if (!extended || extended.center.length !== 3
+        || !trimmed || trimmed.center.length !== 2
         || V2Layout.removeSlotAt(defaults.v2Layout, "left", 3) !== null)
       fail("V2 extra slot add/remove contract")
     if (defaults.launcher.mode !== "text"
