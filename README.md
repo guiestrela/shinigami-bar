@@ -29,38 +29,36 @@ styles and independently configurable widgets.</p>
 - **Indicators** show recording, Do Not Disturb, Stay Awake, night light, remote sessions, reminders, passwordless sudo, and Voxtype beside the clock.
 - **OneDrive** has its own sync-status widget and account panel. Sync verification reports the client's overall result, while recent file rows describe local modifications. Quick Access provides themes and screenshot and video pickers; Videos also searches active Wallpaper Manager folders.
 
-## Historical interface reference
+## Shinigami Shell screenshots
 
-These captures show the Shibumi Shell predecessor that informed the port. They
-are historical references, not screenshots of the current Shinigami interface
-or release evidence. The artwork above is the current README brand image.
+These screenshots show the Shinigami Shell Control Center.
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <strong>Historical Quick</strong><br>
+      <strong>Quick</strong><br>
       <img src="docs/screenshots/shinigami-quick.png"
-           alt="Historical Shibumi Quick controls with V2 active"
+           alt="Shinigami Quick controls with V2 active"
            width="100%">
     </td>
     <td align="center" width="50%">
-      <strong>Historical Configure</strong><br>
+      <strong>Configure</strong><br>
       <img src="docs/screenshots/shinigami-configure.png"
-           alt="Historical Shibumi Configure landing page"
+           alt="Shinigami Configure landing page"
            width="100%">
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <strong>Historical Bars</strong><br>
+      <strong>Bars</strong><br>
       <img src="docs/screenshots/shinigami-bars.png"
-           alt="Historical Shibumi V2 bar form controls"
+           alt="Shinigami V2 bar form controls"
            width="100%">
     </td>
     <td align="center" width="50%">
-      <strong>Historical Plugins</strong><br>
+      <strong>Plugins</strong><br>
       <img src="docs/screenshots/shinigami-plugins.png"
-           alt="Historical Shibumi plugin catalog"
+           alt="Shinigami plugin catalog"
            width="100%">
     </td>
   </tr>
