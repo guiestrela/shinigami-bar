@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
 
+import sys
+
+# The suite CLI is also run directly from the private managed source checkout
+# for read-only status checks. Keep those checks from dirtying that checkout
+# with untracked import bytecode, which blocks the next safe remote update.
+sys.dont_write_bytecode = True
+
 from shinigami_suite.cli import main
 
 
