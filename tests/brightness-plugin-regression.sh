@@ -181,8 +181,6 @@ rg -Fq 'required property var service' "$content" \
   || fail "Rise content lost the single-owner service facade"
 rg -Fq 'readonly property var controller: service.controllerApi' "$content" \
   || fail "Rise content bypasses the controller facade"
-rg -Fq 'controller.setBrightness(value, true, controller.selectedMonitor)' "$content" \
-  || fail "Rise brightness control bypasses the shared owner"
 rg -Fq 'controller.setTextSize(index)' "$content" \
   || fail "Rise Text Size control bypasses the shared owner"
 rg -Fq 'controller.saveLayout()' "$content" \
@@ -191,8 +189,10 @@ rg -Fq 'controller.confirmChanges()' "$content" \
   || fail "Rise confirmation bypasses the guarded rollback owner"
 rg -Fq 'controller.revertChanges()' "$content" \
   || fail "Rise rollback bypasses the guarded rollback owner"
-[[ $(rg -c '^[[:space:]]+Ui\.PanelSlider \{' "$content" || true) -eq 1 ]] \
-  || fail "Rise display content must use one unsegmented brightness slider"
+if rg -q 'display-brightness|display-brightness-readout|FieldLabel \{[^}]*text: "Brightness"' \
+    "$content"; then
+  fail "brightness control is still present in the display panel"
+fi
 for token in controlFillColor controlHoverFillColor controlActiveFillColor \
   controlBorderColor controlHoverBorderColor controlAccent controlForeground \
   renderedSurfaceColor; do
@@ -201,8 +201,7 @@ for token in controlFillColor controlHoverFillColor controlActiveFillColor \
 done
 for object_name in display-canvas display-resolution \
   display-position-x display-position-y display-scale display-rotation \
-  display-mirror display-enable display-disable \
-  display-brightness display-brightness-readout display-text-size display-save \
+  display-mirror display-enable display-disable display-text-size display-save \
   display-confirmation display-keep display-revert; do
   rg -Fq "\"${object_name}\"" "$content" \
     || fail "Rise display control missing: $object_name"
@@ -214,10 +213,6 @@ if rg -q 'width: parent\.width - x - Commons\.Style\.space\(82\)' "$content"; th
 fi
 rg -Fq 'width: Commons.Style.space(110)' "$content" \
   || fail "display rotation field is not sized for the compact Rise layout"
-rg -Fq 'width: parent.width - brightnessReadout.width - parent.spacing * 2' "$content" \
-  || fail "display brightness readout can overflow the panel edge"
-rg -Fq -- '- Commons.Style.space(74) - Commons.Style.space(4)' "$content" \
-  || fail "display brightness readout has no edge clearance"
 
 rg -Fq 'RiseV1.DisplayManagerWidget' "$widget" \
   || fail "V1 does not use the Display Manager face"

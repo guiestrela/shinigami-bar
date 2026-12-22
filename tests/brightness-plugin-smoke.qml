@@ -260,7 +260,6 @@ ShellRoot {
           "display-resolution", "display-position-x", "display-position-y",
           "display-scale", "display-rotation",
           "display-mirror", "display-enable", "display-disable",
-          "display-brightness", "display-brightness-readout",
           "display-text-size", "display-workspaces",
           "display-save",
         ]
@@ -270,17 +269,16 @@ ShellRoot {
           if (findObject(second.panelItem, name) === null)
             return root.fail("missing second-output Rise display control: " + name)
         }
+        for (const panelItem of [first.panelItem, second.panelItem]) {
+          if (findObject(panelItem, "display-brightness") !== null
+              || findObject(panelItem, "display-brightness-readout") !== null)
+            return root.fail("brightness control is still present in the display panel")
+        }
         const firstRotation = findObject(first.panelItem, "display-rotation")
         const secondRotation = findObject(second.panelItem, "display-rotation")
         if (firstRotation.width < 110 || secondRotation.width < 110)
           return root.fail("display rotation text is clipped: "
             + firstRotation.width + ", " + secondRotation.width)
-        for (const panelItem of [first.panelItem, second.panelItem]) {
-          const readout = findObject(panelItem, "display-brightness-readout")
-          if (readout.x + readout.width > panelItem.width - 2)
-            return root.fail("display brightness readout overflows: "
-              + readout.x + "+" + readout.width + " > " + panelItem.width)
-        }
         firstRotation.expanded = true
         secondRotation.expanded = true
         if (!first.panelItem.riseContent

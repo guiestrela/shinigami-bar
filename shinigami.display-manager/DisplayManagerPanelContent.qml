@@ -530,51 +530,6 @@ Item {
       }
     }
 
-    Ui.PanelSeparator { width: parent.width }
-
-    Row {
-      width: parent.width
-      spacing: Commons.Style.space(8)
-      enabled: !controller.loading && !controller.rollbackPending
-        && controller.selectedMonitor !== ""
-
-      FieldLabel { width: Commons.Style.space(74); text: "Brightness" }
-      Ui.PanelSlider {
-        id: displayBrightnessSlider
-        objectName: "display-brightness"
-        width: parent.width - brightnessReadout.width - parent.spacing * 2
-          - Commons.Style.space(74) - Commons.Style.space(4)
-        anchors.verticalCenter: parent.verticalCenter
-        bar: panel.bar
-        minimum: 1
-        maximum: 100
-        step: 1
-        integer: true
-        trackColor: panel.controlActiveFillColor
-        fillColor: panel.controlAccent
-        knobColor: panel.controlAccent
-        value: controller.brightnessPercent
-        enabled: controller.brightnessAvailable
-        onMoved: function(value) {
-          controller.setBrightness(value, true, controller.selectedMonitor)
-        }
-        onReleased: function(value) {
-          controller.setBrightness(value, false, controller.selectedMonitor)
-        }
-      }
-      Text {
-        id: brightnessReadout
-        objectName: "display-brightness-readout"
-        text: controller.brightnessAvailable
-          ? controller.brightnessPercent + "%" : "Unavailable"
-        color: panel.controlForeground
-        font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-        anchors.verticalCenter: parent.verticalCenter
-        renderType: Text.NativeRendering
-      }
-    }
-
     Row {
       width: parent.width
       spacing: Commons.Style.space(8)
