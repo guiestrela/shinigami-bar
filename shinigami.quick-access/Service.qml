@@ -18,7 +18,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "shinigami.quick-access"
-    implementationVersion: "1.0.6"
+    implementationVersion: "1.0.7"
     owner: root
     host: root.shell
     manifest: root.manifest

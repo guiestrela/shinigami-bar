@@ -1,6 +1,11 @@
 # Shinigami release readiness
 
-## Current version: 1.0.6
+## Current version: 1.0.7
+
+Shinigami 1.0.7 is the unpublished OPR candidate. The 1.0.6 evidence below
+does not establish acceptance for 1.0.7.
+
+## Historical 1.0.6 candidate status
 
 `VERSION` identifies the current project source as `1.0.6`. A source version, a
 branch push, or a working source installation does not establish a published

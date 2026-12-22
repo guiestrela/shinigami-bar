@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.6] - Unreleased
+## [1.0.7] - Unreleased
+
+### Fixed
+
+- Reconcile missing V2 widget slots once the widget registry or saved state is ready.
+
+## [1.0.6] - Source candidate
 
 ### Changed
 

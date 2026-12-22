@@ -63,6 +63,7 @@ jq -e '.schemaVersion == 1
     "public-1.0.4",
     "public-1.0.5",
     "public-1.0.6",
+    "public-1.0.7",
     "source-1.0.4-4d83718",
     "source-1.0.3-6042a3d",
     "source-1.0.3-fcb8332",

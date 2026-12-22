@@ -230,6 +230,14 @@ class PackageReleaseTests(unittest.TestCase):
                 "settingsStorageVersion": 1,
                 "payloadDigest": "4bc3f8f6774602b485bfeed9a71ae99c174620655abc41aaafbe80fbd37cb29f",
             },
+            "public-1.0.7": {
+                "suiteVersion": "1.0.7",
+                "sourceRevisions": [
+                    "package:1.0.7"
+                ],
+                "settingsStorageVersion": 1,
+                "payloadDigest": "f395a0aeaafd40c8efcffc541726a24f537d798987a016551e61b1da8e8627aa"
+            },
             "source-1.0.4-4d83718": {
                 "suiteVersion": "1.0.4",
                 "sourceRevisions": ["4d83718c2958383190a9821ccd5bf41db7f21752"],
@@ -498,7 +506,7 @@ class PackageReleaseTests(unittest.TestCase):
                         "source-0.0.1-842e5d0",
                         "public-0.0.1", "public-1.0.0", "public-1.0.1",
                         "public-1.0.2", "public-1.0.3", "public-1.0.4",
-                        "public-1.0.5", "public-1.0.6",
+                        "public-1.0.5", "public-1.0.6", "public-1.0.7",
                         "source-1.0.4-4d83718",
                         "source-1.0.3-6042a3d",
                         "source-1.0.3-fcb8332",
@@ -581,11 +589,11 @@ class PackageReleaseTests(unittest.TestCase):
         current_package = states[current_id]
         self.assertEqual(
             current_package["pluginDigests"]["shinigami.status"],
-            "8a75f44d3e248ab91fb411f0a25a2109c30436804070b1168bda866f0ddedee9",
+            "69851aa2bd2f810066f4463d2db07fa7a53115eb30a21c8f6efc35ca3170b8ae",
         )
         self.assertEqual(
             current_package["payloadDigest"],
-            "4bc3f8f6774602b485bfeed9a71ae99c174620655abc41aaafbe80fbd37cb29f",
+            "f395a0aeaafd40c8efcffc541726a24f537d798987a016551e61b1da8e8627aa",
         )
         self.assertEqual(set(current_package["pluginDigests"]), current_roster)
         for plugin_id, digest in current_digests.items():
