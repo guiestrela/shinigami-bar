@@ -1078,7 +1078,16 @@ puts JSON.generate(workflow.fetch("jobs"))
                         capture_output=True, text=True, timeout=10,
                     )
                     self.assertEqual(result.returncode, 1 if diagnostic else 0, result.stderr)
-                    self.assertEqual(result.stderr, f"fixture fail: {diagnostic}\n" if diagnostic else "")
+                    expected_error = f"fixture fail: {diagnostic}\n" if diagnostic else ""
+                    if name in ("reinstall-reset", "lost-unknown-field"):
+                        self.assertIn(
+                            "State settings mismatch during reinstall (expected vs observed):\n",
+                            result.stderr,
+                        )
+                        self.assertIn("@@", result.stderr)
+                        self.assertTrue(result.stderr.endswith(expected_error))
+                    else:
+                        self.assertEqual(result.stderr, expected_error)
                     print(f"keep-settings assertion control {name}: exit={result.returncode}; "
                           f"{diagnostic or 'identical complete State entry'}", flush=True)
 
