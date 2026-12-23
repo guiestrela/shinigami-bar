@@ -8,12 +8,21 @@ source "$repo_root/tests/lib/host-diagnostics.sh"
 shinigami_load_omarchy_baseline
 omarchy_path=$OMARCHY_PATH
 quickshell_bin=${QUICKSHELL_BIN:-/usr/bin/quickshell}
+suite_version=$(<"$repo_root/VERSION")
 tmpdir=$(mktemp -d /tmp/shinigami-telemetry-plugins.XXXXXX)
 trap 'rm -rf -- "$tmpdir"' EXIT
 
 fail() {
   printf 'telemetry plugin regression failed: %s\n' "$*" >&2
   exit 1
+}
+
+render_suite_fixture() {
+  local source=$1 destination=$2
+  sed "s/__SHINIGAMI_SUITE_VERSION__/$suite_version/g" "$source" >"$destination"
+  if grep -Fq '__SHINIGAMI_SUITE_VERSION__' "$destination"; then
+    fail "suite-version placeholder remained in fixture: $source"
+  fi
 }
 
 [[ -d $omarchy_path/shell ]] || fail "Omarchy shell not found: $omarchy_path/shell"
@@ -36,7 +45,7 @@ for plugin in cpu memory gpu temperature storage battery; do
 done
 cp -a -- "$omarchy_path/shell/Commons" "$tmpdir/Commons"
 cp -a -- "$omarchy_path/shell/Ui" "$tmpdir/Ui"
-install -Dm0644 "$repo_root/tests/telemetry-plugins-smoke.qml" "$tmpdir/shell.qml"
+render_suite_fixture "$repo_root/tests/telemetry-plugins-smoke.qml" "$tmpdir/shell.qml"
 mkdir -m 700 "$tmpdir/runtime"
 mkdir -p "$tmpdir/home"
 # All three QML entry points get private paths, including direct standalone use.
@@ -85,7 +94,7 @@ if grep -Eq 'MEMORY_RED|TypeError|ReferenceError|Binding loop|Unable to assign' 
   fail "memory bar value QML runtime error detected"
 fi
 
-install -m 0644 "$repo_root/tests/gpu-selection-state-smoke.qml" \
+render_suite_fixture "$repo_root/tests/gpu-selection-state-smoke.qml" \
   "$tmpdir/state-shell.qml"
 mkdir -m 700 "$tmpdir/state-runtime"
 python3 - "$tmpdir/state-home/.config/omarchy/shell.json" <<'PY'
@@ -130,7 +139,8 @@ if grep -Eq 'gpu-selection-state-smoke:|TypeError|ReferenceError|Binding loop|Un
   fail "GPU state QML runtime error detected"
 fi
 
-install -m 0644 "$repo_root/tests/telemetry-runtime-smoke.qml" "$tmpdir/runtime-shell.qml"
+render_suite_fixture "$repo_root/tests/telemetry-runtime-smoke.qml" \
+  "$tmpdir/runtime-shell.qml"
 mkdir -m 700 "$tmpdir/slice-runtime"
 set +e
 slice_output=$(timeout 8 env \

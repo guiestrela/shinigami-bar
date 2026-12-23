@@ -22,7 +22,7 @@ ShellRoot {
     Qt.exit(1)
     throw new Error(message)
   }
-  function manifest(id) { return {id: id, version: "1.0.6", kinds: ["service"]} }
+  function manifest(id) { return {id: id, version: "__SHINIGAMI_SUITE_VERSION__", kinds: ["service"]} }
   component ScopedHost: QtObject {
     property string pluginId: ""
     function serviceFor(id) { root.check(false, "raw scoped lookup: " + id); return null }
@@ -43,7 +43,7 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "shinigami.state"
-    implementationVersion: "1.0.6"
+    implementationVersion: "__SHINIGAMI_SUITE_VERSION__"
     host: stateHost
     owner: state
     manifest: root.manifest("shinigami.state")

@@ -25,13 +25,13 @@ ShellRoot {
     id: stateService
     shell: fakeShell
     omarchyPath: Quickshell.env("OMARCHY_PATH")
-    manifest: ({id: "shinigami.state", version: "1.0.6", kinds: ["service"]})
+    manifest: ({id: "shinigami.state", version: "__SHINIGAMI_SUITE_VERSION__", kinds: ["service"]})
   }
 
   Cpu.Service {
     id: cpuService
     shell: fakeShell
-    manifest: ({id: "shinigami.cpu", version: "1.0.6", kinds: ["service"]})
+    manifest: ({id: "shinigami.cpu", version: "__SHINIGAMI_SUITE_VERSION__", kinds: ["service"]})
     gpuProbeEnabled: false
   }
 

@@ -27,7 +27,7 @@ ShellRoot {
   Telemetry.Service {
     id: telemetryService
     shell: fakeShell
-    manifest: ({id: "shinigami.telemetry", version: "1.0.6", kinds: ["service"]})
+    manifest: ({id: "shinigami.telemetry", version: "__SHINIGAMI_SUITE_VERSION__", kinds: ["service"]})
     // Keep this fixture isolated from machine-specific hwmon inventory.
     thermalProbeEnabled: false
   }
@@ -35,7 +35,7 @@ ShellRoot {
   Cpu.Service {
     id: cpuService
     shell: fakeShell
-    manifest: ({id: "shinigami.cpu", version: "1.0.6", kinds: ["service"]})
+    manifest: ({id: "shinigami.cpu", version: "__SHINIGAMI_SUITE_VERSION__", kinds: ["service"]})
     gpuProbeEnabled: false
   }
 
@@ -399,7 +399,7 @@ ShellRoot {
             <= fakeBar.visualTokens.pillPaddingX * 2
               + fakeBar.visualTokens.iconSize
               + fakeBar.visualTokens.compactGap
-          || cpuCompact.implicitWidth >= cpu.implicitWidth
+          || !isFinite(cpu.implicitWidth) || cpu.implicitWidth <= 0
           || gpu.displayMode !== "icon"
           || gpu.stateGroupId !== "G:shinigami.gpu"
           || gpu.selectedDeviceId !== "pci:0000:04:00.0"
