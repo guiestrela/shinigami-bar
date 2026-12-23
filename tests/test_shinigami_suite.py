@@ -5389,7 +5389,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             self.assertEqual(command_status(self.suite, self.paths), 1)
         self.assertIn(f"Missing: {plugin_id}", output.getvalue())
         self.assertIn("Repair with: shinigami-suite repair", output.getvalue())
-        with self.assertRaisesRegex(CliError, "inactive"):
+        with self.assertRaisesRegex(CliError, "run 'shinigami-suite repair'"):
             command_update(self.args(), self.suite, self.paths, self.runtime)
 
         self.assertEqual(
@@ -5911,6 +5911,49 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(
             entry_id(updated["bar"]["layout"]["right"][-1]), new_id
         )
+
+    def test_update_reconciles_missing_wallpaper_and_native_backend(self) -> None:
+        self.install()
+        config = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        wallpaper_id = "shinigami.wallpaper-manager"
+        config["bar"]["layout"]["right"] = [
+            entry
+            for entry in config["bar"]["layout"]["right"]
+            if entry_id(entry) != wallpaper_id
+        ]
+        config["bar"]["layout"]["right"].append(
+            {"id": "omarchy.background"}
+        )
+        native_tray = [{
+            "id": "omarchy.test-tray",
+            "enabled": True,
+            "nativeSetting": "preserved",
+        }]
+        config["bar"]["layout"]["tray"] = copy.deepcopy(native_tray)
+        config["disabledPlugins"] = [
+            plugin_id
+            for plugin_id in config.get("disabledPlugins", [])
+            if plugin_id != "omarchy.background"
+        ]
+        atomic_write(self.paths.config_file, encode_config(config))
+
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(
+                command_update(self.args(), self.suite, self.paths, self.runtime), 0
+            )
+
+        updated = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        layout = updated["bar"]["layout"]
+        self.assertIn(
+            wallpaper_id,
+            {entry_id(entry) for entry in layout["right"]},
+        )
+        self.assertNotIn(
+            "omarchy.background",
+            {entry_id(entry) for entry in layout["right"]},
+        )
+        self.assertIn("omarchy.background", updated["disabledPlugins"])
+        self.assertEqual(layout["tray"], native_tray)
 
     def test_interrupted_update_is_recovered_before_next_operation(self) -> None:
         self.install()

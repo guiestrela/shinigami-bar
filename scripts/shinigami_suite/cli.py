@@ -649,8 +649,14 @@ def reconcile_managed_layout(
     plugin_dir: Path,
 ) -> dict[str, Any]:
     """Heal managed membership during update while preserving valid layout state."""
+    original_layout = config.get("bar", {}).get("layout", {})
+    native_tray = original_layout.get("tray") if isinstance(original_layout, dict) else None
     result = repair_layout_reset_config(config, suite, profile, plugin_dir)
     layout = result["bar"]["layout"]
+    if isinstance(native_tray, list):
+        # The status drawer owns rendering, not lifecycle; preserve native tray
+        # entries exactly rather than treating them as managed bar widgets.
+        layout["tray"] = copy.deepcopy(native_tray)
     present = {
         entry_id(entry)
         for region in REGIONS
@@ -662,6 +668,19 @@ def reconcile_managed_layout(
                 layout[region].append({"id": plugin_id})
                 present.add(plugin_id)
     return result
+
+
+def missing_installed_payloads(
+    state: dict[str, Any],
+    suite: Suite,
+    plugin_dir: Path,
+) -> list[str]:
+    """Require repair for absent roots while allowing transactional replacement."""
+    missing: list[str] = []
+    for plugin_id in state.get("plugins", []):
+        if plugin_id in suite.plugins and not (plugin_dir / plugin_id).exists():
+            missing.append(plugin_id)
+    return missing
 
 
 def runtime_enabled_plugin_ids(
@@ -1087,10 +1106,17 @@ def command_update(
             current_installed,
         )
     )
-    if drift and not external:
+    missing_payloads = missing_installed_payloads(state, suite, paths.plugin_dir)
+    if missing_payloads and not external:
+        raise CliError(
+            "Shinigami has missing plugin payloads; run 'shinigami-suite repair' "
+            f"first ({', '.join(missing_payloads)})"
+        )
+    blocking_drift = [item for item in drift if item.startswith("active bar is ")]
+    if blocking_drift and not external:
         raise CliError(
             "Shinigami is installed but inactive; run 'shinigami-suite activate' "
-            f"first ({'; '.join(drift)})"
+            f"first ({'; '.join(blocking_drift)})"
         )
     desired = desired_for(current)
     adoptable_plugin_ids = current_installed

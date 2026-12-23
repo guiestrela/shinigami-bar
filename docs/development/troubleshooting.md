@@ -65,15 +65,18 @@ transition. A panel that remains open with a lost anchor is a product bug.
 
 `shinigami-suite update` refuses:
 
-- inactive or configuration-drifted installations;
+- installations whose active bar no longer belongs to the managed Shinigami
+  profile;
 - unmanaged or foreign plugin directories;
 - symlinked payloads and special files;
 - unsafe manifest entry points;
 - invalid or inconsistent install state.
 
-Run `status` and resolve the reported drift. Use `activate` before `update` when
-the suite is intentionally installed but inactive. For missing or modified
-payloads, follow the [repair procedure](../install.md#repair-a-partial-suite). If ownership or
+Managed updates reconcile missing or unexpected suite widgets and services,
+and re-disable native backends replaced by the active profile. Run `status` to
+inspect remaining drift. Use `activate` before `update` when the suite is
+intentionally installed but inactive. For missing or modified payloads, follow
+the [repair procedure](../install.md#repair-a-partial-suite). If ownership or
 the recorded identity cannot be verified, stop and use the documented
 [supervised recovery](../install.md#supervised-recovery); do not remove markers.
 
