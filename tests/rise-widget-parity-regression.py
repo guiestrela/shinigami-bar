@@ -139,8 +139,8 @@ def check_indicators() -> None:
         face = read(INDICATORS / f"rise/{variant}/IndicatorsWidget.qml")
         require(
             'objectName: "indicators-empty-marker"\n        anchors.fill: parent\n'
-            '        text: " " + String.fromCodePoint(0xF06E9) + " "' in face,
-            f"{variant} Indicators empty marker must fill its cell and center the requested glyph with symmetric spacing",
+            '        text: "󱩎 "' in face,
+            f"{variant} Indicators empty marker must fill its cell and use the supplied glyph with a trailing spacer",
         )
 
     v1_path = INDICATORS / "rise/v1/IndicatorsWidget.qml"
