@@ -1687,6 +1687,7 @@ for parity_contract in \
     || fail "V1/V2 plugin management parity drifted: $parity_contract"
 done
 for rise_alias_contract in \
+    'WidgetCatalog.js:{ group: "G13", label: "Display Manager", glyph: "desktop_windows"' \
     'WidgetCatalog.js:{ group: "G20", label: "OneDrive"' \
     'WidgetCatalog.js:{ group: "G21", label: "Wallpapers"' \
     'WidgetCatalog.js:{ group: "G22", label: "Indicators"' \
@@ -1956,7 +1957,7 @@ for outline_color_contract in \
     'id: outlineColorPalette' \
     'text: "FILL COLOR"' \
     'text: "OUTLINE COLOR"' \
-    '&& root.selectedHasFill' \
+    '&& (root.selectedV1Appearance || !root.v1LayoutActive)' \
     '&& root.selectedHasBorder' \
     'component ColorPalette: Grid'; do
   rg -Fq "$outline_color_contract" "$workbench" \

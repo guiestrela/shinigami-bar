@@ -447,6 +447,9 @@ Panel {
   readonly property var barTokens: bar && "visualTokens" in bar ? bar.visualTokens : null
   readonly property var panelTokens: barTokens || hostTokens
   readonly property color panelAccent: panelTokens.seal
+  readonly property color barWidgetForeground: panelTokens.v2Shell === true
+    && typeof panelTokens.widgetContentColor === "function"
+    ? panelTokens.widgetContentColor(settings, panelAccent) : panelAccent
   readonly property color panelInk: panelTokens.ink
   readonly property color panelMuted: "sumiHi" in panelTokens ? panelTokens.sumiHi : hostTokens.sumiHi
   readonly property color panelSep: panelTokens.separator
@@ -1245,8 +1248,8 @@ Panel {
     bar: root.bar
     text: "󰸉"
     // Match the panel's Shinigami accent in both idle and active states.
-    foreground: root.panelAccent
-    activeColor: root.panelAccent
+    foreground: root.barWidgetForeground
+    activeColor: root.barWidgetForeground
     // No tooltipText: the bar's tooltip is a single line of text, and the card
     // below shows the images instead.
     active: root.opened

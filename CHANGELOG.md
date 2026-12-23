@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- Keep the Wallpapers V2 bar glyph in the configured content tone when its
+  capsule uses a filled surface.
+- Show the V2 Fill Color palette even while Surface is None, and identify G13
+  as Display Manager in the Icons catalog.
+- Keep Launcher settings previews synchronized with the selected wordmark or
+  icon.
 - Keep saved V2 widget assignments while providers are temporarily unavailable,
   and reconcile missing slots when the widget registry or saved state is ready.
 - Include Indicators, OneDrive, and Wallpaper Manager in the default V2 layout

@@ -1130,8 +1130,7 @@ Column {
 
           Column {
             visible: root.selectedSupported
-              && (root.selectedV1Appearance
-                || (!root.v1LayoutActive && root.selectedHasFill))
+              && (root.selectedV1Appearance || !root.v1LayoutActive)
             width: parent.width
             spacing: Commons.Style.space(4)
 

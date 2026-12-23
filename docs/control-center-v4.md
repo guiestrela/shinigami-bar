@@ -441,9 +441,10 @@ not secondary sections inside Icons:
   exposes None, Fill, Outline, and Both directly; Fill, Outline, and Both carry
   a silhouette while None deliberately has no decorative symbol. The 0.5 px,
   1 px, 1.5 px, and 2 px outline widths remain simultaneously visible beside
-  it. Fill shows one
-  Fill Color palette, Outline shows one Outline Color palette, and Both shows
-  both independent palettes. `Auto` retains the relevant themed default.
+  it. The Fill Color palette remains available in V2 even while Surface is
+  None, so a color can be selected before enabling Fill or Both; with None,
+  that stored color does not render. Outline shows one Outline Color palette,
+  and Both shows both independent palettes. `Auto` retains the relevant themed default.
   Content and Content Tone form a second equal-height row: Content exposes
   Icon + text, Icon only, and Text only as radio choices, while Tone exposes
   Auto, BG, and FG in the same form. Content spans the first two columns;

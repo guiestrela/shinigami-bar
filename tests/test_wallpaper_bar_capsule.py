@@ -10,6 +10,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WallpaperBarCapsuleTest(unittest.TestCase):
+    def test_v2_bar_glyph_uses_configured_content_tone(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+        self.assertIn("readonly property color barWidgetForeground:", wallpaper)
+        self.assertIn('panelTokens.v2Shell === true', wallpaper)
+        self.assertIn(
+            'panelTokens.widgetContentColor(settings, panelAccent)', wallpaper
+        )
+        button = wallpaper[wallpaper.index('objectName: "wallpaper-bar-button"'):]
+        button = button[:button.index("// No tooltipText:")]
+        self.assertIn("foreground: root.barWidgetForeground", button)
+        self.assertIn("activeColor: root.barWidgetForeground", button)
+
     def test_wallpaper_timers_are_called_through_their_lexical_ids(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
 

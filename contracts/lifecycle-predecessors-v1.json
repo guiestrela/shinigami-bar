@@ -1415,11 +1415,11 @@
       "sourceRevisions": [
         "package:1.0.7"
       ],
-      "payloadDigest": "340d710944291c6dcb32224e4e550c37bf7dd9c1a646330e981791cdab3485f1",
+      "payloadDigest": "542176ef556a3156ece9adcc0bfc60c89d36b26a90f7e7edae2e9426a0f62dcd",
       "pluginDigests": {
         "shinigami.bar": "99d7cf3924db32ebc6842ccf864a3efbee9ac0083549749369993b7c6687efbf",
         "shinigami.state": "819f60970d91a4373978a7da7fd509a8681951fa5c00ba539efa06145743e7a0",
-        "shinigami.control-center": "7319d923e98150d3da44201bef76398a34788f9f040bbce24d2e281c041906f3",
+        "shinigami.control-center": "e795fd5807f5d59fa54b8e00c6980e174a3e97b08e06f9ef1580fa94f27d1cbd",
         "shinigami.reactor": "1caf0454a4cd52c4e123b40cd22b7749fb48b9dc95ce4ae50e2ea4e9967c0bba",
         "shinigami.telemetry": "513ea5415db0ffd77c1c396c05747ecc97c745e2d84c3a5d1f9dc07f7037e15c",
         "shinigami.power-state": "f04ba17e488640259b19d296d8d2b3fcf5e58a55688ef011e8b43f9be5022c8f",
@@ -1442,7 +1442,7 @@
         "shinigami.temperature": "b41ab1e123ba28a87ac94fc0f7ef2c19b570bb531c39edbc5529b2ff7719cc26",
         "shinigami.gpu": "e7f7e5da2e2932b0e0c475b21b46bac17635827acecdac426517b9e4c8ef1681",
         "shinigami.storage": "863b497e30e4cf9c1bc01cac27960841da0e77c7f39e8e5434853421cb88c676",
-        "shinigami.wallpaper-manager": "2ae839fa28c617ff91516b8d55791e902eeaeebae1bf68d7e66da261d87d3057",
+        "shinigami.wallpaper-manager": "9a591f9e97ce7f8042101f47fa386779b619a7e68043383259ca91439cf09b77",
         "shinigami.indicators": "006d2c9587aada07450b665e7717170831ce64e1689ad73456c847c127f89f9c"
       },
       "pluginIds": [

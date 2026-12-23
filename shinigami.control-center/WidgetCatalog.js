@@ -13,7 +13,7 @@ const AppearanceOptions = [
   { group: "G10", label: "Quick access", glyph: "bolt", modes: ["full", "icon", "text"] },
   { group: "G11", label: "Network", glyph: "wifi", modes: ["full", "icon", "text"] },
   { group: "G12", label: "Battery", glyph: "battery_5_bar", modes: ["full", "icon", "text"] },
-  { group: "G13", label: "Brightness", glyph: "brightness_6", modes: ["full", "icon", "text"] },
+  { group: "G13", label: "Display Manager", glyph: "desktop_windows", modes: ["full", "icon", "text"] },
   { group: "G14", label: "Power profile", glyph: "speed", modes: ["full", "icon", "text"] },
   { group: "G15", label: "Bluetooth", glyph: "bluetooth", modes: ["full", "icon", "text"] },
   { group: "G16", label: "Temperature", glyph: "device_thermostat", modes: ["full", "icon", "text"] },
