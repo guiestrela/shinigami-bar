@@ -135,8 +135,15 @@ def check_indicators() -> None:
     v1 = read(v1_path)
     host_surface = host[host.index("Presentation.PillSurface {"):]
     host_surface = host_surface[:host_surface.index("\n  }") + 4]
+    active_group = v1[v1.index("Shared.IndicatorsWidget {"):]
+    active_group = active_group[:active_group.index("\n    }") + 6]
     require(
         'Presentation.PillSurface {' in host_surface
+        and 'anchors.verticalCenter: parent.verticalCenter' in host_surface
+        and 'height: widgetRoot.tokens.pillHeight' in host_surface
+        and 'anchors.fill: parent' not in host_surface
+        and 'anchors.centerIn: parent' in v1
+        and 'anchors.centerIn: parent' in active_group
         and 'settings: widgetRoot.settings' in host_surface
         and 'v1AppearanceEnabled: true' in host_surface
         and 'widgetRoot.tokens.v2Shell !== true' in host_surface,

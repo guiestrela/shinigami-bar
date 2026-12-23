@@ -103,8 +103,11 @@ Item {
   }
 
   Presentation.PillSurface {
-    anchors.fill: parent
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.verticalCenter: parent.verticalCenter
     z: -1
+    width: parent.width
+    height: widgetRoot.tokens.pillHeight
     bar: widgetRoot.bar
     settings: widgetRoot.settings
     v1AppearanceEnabled: true
