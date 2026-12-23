@@ -6,7 +6,8 @@
 
 - Keep the Wallpapers V2 bar glyph in the configured content tone when its
   capsule uses a filled surface.
-- Center the existing Indicators glyph inside its pill in both V1 and V2.
+- Center the Indicators glyph inside its pill in both V1 and V2, and add one
+  trailing spacer to the external empty-state marker in both presentations.
 - Show the V2 Fill Color palette even while Surface is None, and identify G13
   as Display Manager in the Icons catalog.
 - Keep Launcher settings previews synchronized with the selected wordmark or
