@@ -131,6 +131,14 @@ def check_indicators() -> None:
             f"{variant} Indicators empty marker must use the former inactive Quick Access glyph",
         )
 
+    v1 = read(INDICATORS / "rise/v1/IndicatorsWidget.qml")
+    require(
+        'Presentation.PillSurface {' in v1
+        and 'settings: module.root.settings' in v1
+        and 'v1AppearanceEnabled: true' in v1,
+        "V1 Indicators surface does not apply its configured fill color",
+    )
+
     expected_ids = [
         "PasswordlessSudo",
         "ScreenRecording",
