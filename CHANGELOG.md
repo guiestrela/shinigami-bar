@@ -6,8 +6,7 @@
 
 - Keep the Wallpapers V2 bar glyph in the configured content tone when its
   capsule uses a filled surface.
-- Center the Indicators glyph inside its pill in both V1 and V2, and use the
-  requested F1A4E lamp glyph for Night Light.
+- Center the existing Indicators glyph inside its pill in both V1 and V2.
 - Show the V2 Fill Color palette even while Surface is None, and identify G13
   as Display Manager in the Icons catalog.
 - Keep Launcher settings previews synchronized with the selected wordmark or

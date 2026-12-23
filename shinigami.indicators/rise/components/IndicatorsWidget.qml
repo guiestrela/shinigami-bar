@@ -21,7 +21,7 @@ Item {
             available: false, activeLabel: coordinator.remoteLabel},
         {id: "Reminder", glyph: "󰢌", active: coordinator.reminders,
             available: coordinator.remindersAvailable, label: "Set a reminder", activeLabel: coordinator.reminderLabel},
-        {id: "NightLight", glyph: String.fromCodePoint(0xF1A4E), active: coordinator.nightLight,
+        {id: "NightLight", glyph: "󰔎", active: coordinator.nightLight,
             available: coordinator.nightLightAvailable, label: "Enable night light", activeLabel: "Disable night light"},
         {id: "Dnd", glyph: "󰂛", active: coordinator.silenced,
             available: coordinator.notificationsAvailable, label: "Silence notifications", activeLabel: "Allow notifications"},

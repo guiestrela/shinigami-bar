@@ -134,11 +134,6 @@ def check_indicators() -> None:
         "                    verticalAlignment: Text.AlignVCenter" in widget,
         "active Indicators glyph text must center within its full cell",
     )
-    require(
-        '{id: "NightLight", glyph: String.fromCodePoint(0xF1A4E), '
-        "active: coordinator.nightLight," in widget,
-        "Night Light must use the requested F1A4E lamp glyph",
-    )
 
     for variant in ("v1", "v2"):
         face = read(INDICATORS / f"rise/{variant}/IndicatorsWidget.qml")
