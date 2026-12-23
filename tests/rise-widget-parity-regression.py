@@ -125,10 +125,10 @@ def check_indicators() -> None:
 
     for variant in ("v1", "v2"):
         face = read(INDICATORS / f"rise/{variant}/IndicatorsWidget.qml")
-        marker = re.search(r'objectName: "indicators-empty-marker"\s+anchors.centerIn: parent\s+text: ([^\n]+)', face)
         require(
-            marker is not None and marker.group(1) == "String.fromCodePoint(0xF06E9)",
-            f"{variant} Indicators empty marker must use the former inactive Quick Access glyph",
+            'objectName: "indicators-empty-marker"\n        anchors.fill: parent\n'
+            '        text: String.fromCodePoint(0xF06E9)' in face,
+            f"{variant} Indicators empty marker must fill its cell and center the former inactive Quick Access glyph",
         )
 
     v1_path = INDICATORS / "rise/v1/IndicatorsWidget.qml"
