@@ -27,7 +27,7 @@ Item {
     Text {
         objectName: "indicators-empty-marker"
         anchors.fill: parent
-        text: " 󱩎   "
+        text: "󱩎"
         textFormat: Text.PlainText
         transformOrigin: Item.Center
         rotation: 0

@@ -1415,7 +1415,7 @@
       "sourceRevisions": [
         "package:1.0.7"
       ],
-      "payloadDigest": "c2adf36b8c6319173ad1cfd61014e775c8cabab679e93e3103dd2503579071e4",
+      "payloadDigest": "93b0e44426b54da760f045e484d1136fd59cac73acb23a5e5ef58390956918c4",
       "pluginDigests": {
         "shinigami.bar": "99d7cf3924db32ebc6842ccf864a3efbee9ac0083549749369993b7c6687efbf",
         "shinigami.state": "819f60970d91a4373978a7da7fd509a8681951fa5c00ba539efa06145743e7a0",
@@ -1443,7 +1443,7 @@
         "shinigami.gpu": "e7f7e5da2e2932b0e0c475b21b46bac17635827acecdac426517b9e4c8ef1681",
         "shinigami.storage": "863b497e30e4cf9c1bc01cac27960841da0e77c7f39e8e5434853421cb88c676",
         "shinigami.wallpaper-manager": "9a591f9e97ce7f8042101f47fa386779b619a7e68043383259ca91439cf09b77",
-        "shinigami.indicators": "6e0c370bf9b7d5e77cf421d6f93292e018ad1f4b31997e7e50f312a26228dc78"
+        "shinigami.indicators": "36cc80abc32b8e359c6eb97b52803347520ee307d0c9536c3d9ae6ef463d1177"
       },
       "pluginIds": [
         "shinigami.bar",
