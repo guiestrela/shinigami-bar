@@ -642,6 +642,28 @@ def repair_layout_reset_config(
     return result
 
 
+def reconcile_managed_layout(
+    config: dict[str, Any],
+    suite: Suite,
+    profile: Any,
+    plugin_dir: Path,
+) -> dict[str, Any]:
+    """Heal managed membership during update while preserving valid layout state."""
+    result = repair_layout_reset_config(config, suite, profile, plugin_dir)
+    layout = result["bar"]["layout"]
+    present = {
+        entry_id(entry)
+        for region in REGIONS
+        for entry in layout.get(region, [])
+    }
+    for region in REGIONS:
+        for plugin_id in profile.layout[region]:
+            if plugin_id not in present:
+                layout[region].append({"id": plugin_id})
+                present.add(plugin_id)
+    return result
+
+
 def runtime_enabled_plugin_ids(
     suite: Suite,
     profile_id: str,
@@ -1037,14 +1059,14 @@ def command_update(
             )
             if external
             else reconcile_profile_services(
-                reconcile_profile_additions(
+                reconcile_managed_layout(
                     apply_identity_contract(
                         config,
                         migrate_storage=suite.settings_storage_version == 1,
                     ),
+                    suite,
                     profile,
-                    current_installed,
-                    suite.plugins,
+                    paths.plugin_dir,
                 ),
                 profile,
             )
