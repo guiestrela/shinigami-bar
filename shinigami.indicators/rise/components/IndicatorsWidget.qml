@@ -21,7 +21,7 @@ Item {
             available: false, activeLabel: coordinator.remoteLabel},
         {id: "Reminder", glyph: "󰢌", active: coordinator.reminders,
             available: coordinator.remindersAvailable, label: "Set a reminder", activeLabel: coordinator.reminderLabel},
-        {id: "NightLight", glyph: "󰔎", active: coordinator.nightLight,
+        {id: "NightLight", glyph: String.fromCodePoint(0xF1A4E), active: coordinator.nightLight,
             available: coordinator.nightLightAvailable, label: "Enable night light", activeLabel: "Disable night light"},
         {id: "Dnd", glyph: "󰂛", active: coordinator.silenced,
             available: coordinator.notificationsAvailable, label: "Silence notifications", activeLabel: "Allow notifications"},
@@ -64,9 +64,11 @@ Item {
                 width: 20
                 height: 24
                 UiText {
-                    anchors.centerIn: parent
+                    anchors.fill: parent
                     text: indicator.modelData.glyph
                     textFormat: Text.PlainText
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                     font.family: widget.root.mono
                     font.pixelSize: 13
                     color: widget.contentColor

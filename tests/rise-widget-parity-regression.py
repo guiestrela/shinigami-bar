@@ -126,6 +126,19 @@ def check_indicators() -> None:
         "columns: widget.vertical ? 1 : Math.max(1, widget.count)" in widget,
         "active Indicators glyphs must use visible columns so a lone icon stays centered",
     )
+    require(
+        "UiText {\n                    anchors.fill: parent\n"
+        "                    text: indicator.modelData.glyph\n"
+        "                    textFormat: Text.PlainText\n"
+        "                    horizontalAlignment: Text.AlignHCenter\n"
+        "                    verticalAlignment: Text.AlignVCenter" in widget,
+        "active Indicators glyph text must center within its full cell",
+    )
+    require(
+        '{id: "NightLight", glyph: String.fromCodePoint(0xF1A4E), '
+        "active: coordinator.nightLight," in widget,
+        "Night Light must use the requested F1A4E lamp glyph",
+    )
 
     for variant in ("v1", "v2"):
         face = read(INDICATORS / f"rise/{variant}/IndicatorsWidget.qml")
