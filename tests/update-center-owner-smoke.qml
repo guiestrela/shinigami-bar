@@ -6,6 +6,7 @@ ShellRoot {
   id: root
 
   property int phase: 0
+  property int panelLoadPolls: 0
   property int transactionChecks: 0
   Update.Service { id: transactions; function refreshPackages() { root.transactionChecks++ } function refreshThemes() {} }
 
@@ -116,10 +117,14 @@ ShellRoot {
       }
       if (root.phase === 0) {
         widget.open()
-      } else if (root.phase === 1
-          && (!widget.opened || !widget.panelLoaded)) {
-        return root.fail("widget or panel did not open")
       } else if (root.phase === 1) {
+        if (!widget.opened) return root.fail("widget did not open")
+        // The production Loader is asynchronous. Wait for its item without
+        // advancing the ownership assertions or extending the smoke deadline.
+        if (!widget.panelLoaded) {
+          if (++root.panelLoadPolls >= 50) return root.fail("panel did not load")
+          return
+        }
         fakeBar.activePopout = widget
         widget.close()
       } else if (root.phase === 2

@@ -752,6 +752,7 @@ drain_fixture_shells() {
 
 declare -A arm_predecessor_reply arm_candidate_reply arm_deactivated_reply
 declare -A arm_generations arm_elapsed
+package_predecessor_unit=""
 
 run_update_arm() {
   local predecessor_src=$1
@@ -804,6 +805,11 @@ run_update_arm() {
   start_stock_shell
 
   suite_cli install --yes || fail "$arm predecessor install command failed"
+  if [[ $origin == package ]]; then
+    package_predecessor_unit=$(tail -n 1 "$service_file")
+    [[ $package_predecessor_unit == "$service_prefix-$((generation_start + 2)).service" ]] \
+      || fail 'could not attribute package predecessor runtime logs'
+  fi
   assert_install_state "$predecessor_src" "$predecessor_version" "$origin" \
     "$predecessor_identity"
   predecessor_digest=$(jq -r '.payloadDigest // empty' "$state_file")
@@ -1000,11 +1006,23 @@ run_update_arm "$source_rolling_root" "$source_candidate_root" checkout \
 [[ $(service_generation_count) -eq 35 ]] \
   || fail 'runtime arms did not use the exact 35-shell generation budget'
 
-if grep -Eq \
-    'shinigami[^ ]*.*(Binding loop|TypeError|ReferenceError|is not a type|failed to load)|plugin shinigami.*failed|bar option shinigami.*failed' \
-    "$tmpdir/quickshell.log"; then
-  fail 'runtime log contains a QML or plugin-load failure'
-fi
+# 1.0.6 can finish its status subprocess after the Wallpaper widget is gone.
+# Keep the archived package untouched; only attribute its exact diagnostic to
+# the recorded predecessor generation. The same error in the candidate is fatal.
+historical_diagnostic="  WARN scene: qs://$tmpdir/package-home/.config/omarchy/plugins/shinigami.wallpaper-manager/BarWidget.qml[1094:-1]: TypeError: Cannot call method 'finishStatusRequest' of null (exception occurred during delayed function evaluation)"
+awk -v predecessor="--- shell generation $package_predecessor_unit ---" \
+    -v historical="$historical_diagnostic" '
+  /^--- shell generation / { generation = $0 }
+  generation == predecessor && $0 == historical {
+    print "Observed pinned 1.0.6 predecessor diagnostic: " $0
+    next
+  }
+  /shinigami[^ ]*.*(Binding loop|TypeError|ReferenceError|is not a type|failed to load)|plugin shinigami.*failed|bar option shinigami.*failed/ {
+    print
+    failed = 1
+  }
+  END { exit failed }
+' "$tmpdir/quickshell.log" || fail 'runtime log contains a QML or plugin-load failure'
 normal_cleanup_records=none
 
 cleanup_probe="$service_prefix-cleanup-probe.service"
