@@ -102,6 +102,15 @@ Item {
     }
   }
 
+  Presentation.PillSurface {
+    anchors.fill: parent
+    z: -1
+    bar: widgetRoot.bar
+    settings: widgetRoot.settings
+    v1AppearanceEnabled: true
+    visible: widgetRoot.visible && widgetRoot.tokens.v2Shell !== true
+  }
+
   Loader {
     id: face
     anchors.centerIn: parent

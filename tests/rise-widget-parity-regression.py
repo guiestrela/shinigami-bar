@@ -131,11 +131,15 @@ def check_indicators() -> None:
             f"{variant} Indicators empty marker must use the former inactive Quick Access glyph",
         )
 
-    v1 = read(INDICATORS / "rise/v1/IndicatorsWidget.qml")
+    v1_path = INDICATORS / "rise/v1/IndicatorsWidget.qml"
+    v1 = read(v1_path)
+    host_surface = host[host.index("Presentation.PillSurface {"):]
+    host_surface = host_surface[:host_surface.index("\n  }") + 4]
     require(
-        'Presentation.PillSurface {' in v1
-        and 'settings: module.root.settings' in v1
-        and 'v1AppearanceEnabled: true' in v1,
+        'Presentation.PillSurface {' in host_surface
+        and 'settings: widgetRoot.settings' in host_surface
+        and 'v1AppearanceEnabled: true' in host_surface
+        and 'widgetRoot.tokens.v2Shell !== true' in host_surface,
         "V1 Indicators surface does not apply its configured fill color",
     )
 

@@ -1,6 +1,5 @@
 import QtQuick
 import "../components" as Shared
-import "../../shinigami.state/lib/presentation" as Presentation
 
 Item {
     id: module
@@ -11,13 +10,6 @@ Item {
     visible: root.modIndicators
 
     HoverHandler { id: reveal }
-
-    Presentation.PillSurface {
-        anchors.fill: parent
-        bar: module.root.bar
-        settings: module.root.settings
-        v1AppearanceEnabled: true
-    }
 
     Shared.IndicatorsWidget {
         id: indicators
