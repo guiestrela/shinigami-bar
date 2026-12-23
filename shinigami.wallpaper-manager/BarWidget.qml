@@ -1062,7 +1062,9 @@ Panel {
       statusRefreshPendingQuiet = true
       // Process.onExited runs after `running` becomes false. Defer to the next
       // event turn so the replacement query starts reliably.
-      Qt.callLater(function() { root.refreshStatus(quiet) })
+      Qt.callLater(function() {
+        if (root) root.refreshStatus(quiet)
+      })
       return
     }
 
@@ -1091,7 +1093,11 @@ Panel {
   Process {
     id: statusProc
     command: ["omarchy-shell", "background", "status"]
-    onExited: Qt.callLater(function() { root.finishStatusRequest() })
+    onExited: Qt.callLater(function() {
+      // The panel can close while the status process is exiting. QML clears
+      // destroyed object ids; do not call back into a missing widget.
+      if (root) root.finishStatusRequest()
+    })
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.statusOutput = String(text || "")

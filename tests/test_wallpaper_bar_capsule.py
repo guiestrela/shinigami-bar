@@ -39,6 +39,16 @@ class WallpaperBarCapsuleTest(unittest.TestCase):
         self.assertIn("root.poolLoaded = data.poolLoaded === true", status_handler)
         self.assertIn("if (!root.poolLoaded) refreshTimer.restart()", status_handler)
 
+    def test_delayed_status_callbacks_ignore_a_destroyed_widget(self):
+        wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
+        callback = wallpaper[wallpaper.index("onExited: Qt.callLater(function() {"):]
+        callback = callback[:callback.index("    })", callback.index("onExited:")) + 6]
+
+        # Closing the panel can destroy its root before the process-exit
+        # callback runs. Both deferred paths must tolerate the cleared QML id.
+        self.assertIn("if (root) root.finishStatusRequest()", callback)
+        self.assertIn("if (root) root.refreshStatus(quiet)", wallpaper)
+
     def test_repeated_display_mode_toggles_coalesce_config_writes(self):
         wallpaper = (ROOT / "shinigami.wallpaper-manager/BarWidget.qml").read_text()
         setter = wallpaper[wallpaper.index("function setPerDisplayConfig(enabled)"):]

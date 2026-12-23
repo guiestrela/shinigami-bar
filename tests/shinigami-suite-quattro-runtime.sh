@@ -2,6 +2,10 @@
 
 set -euo pipefail
 
+# Keep Quickshell CLI JSON/IPC output free of its non-UTF-8 locale warning
+# when the validation runner starts from a deliberately minimal environment.
+export LC_ALL=C.UTF-8
+
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$repo_root/tests/lib/baselines.sh"
 shinigami_load_omarchy_baseline

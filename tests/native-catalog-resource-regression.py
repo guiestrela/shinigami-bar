@@ -508,10 +508,26 @@ def run_counterexample(native, base, label, expected):
               r" growth=\d+ KiB)?",
             diagnostic_lines[0],
         ) is not None
+    elif (intended_diagnostic
+          and expected == "catalog acquisition identity escaped native host ancestry"):
+        detail = diagnostic_lines[0][len(diagnostic_prefix):]
+        try:
+            escaped = json.loads(detail.removeprefix(": "))
+        except json.JSONDecodeError:
+            intended_diagnostic = False
+        else:
+            intended_diagnostic = (
+                isinstance(escaped, list) and bool(escaped)
+                and all(isinstance(row, dict)
+                        and isinstance(row.get("pid"), int)
+                        and isinstance(row.get("cmdline"), list)
+                        for row in escaped)
+            )
     elif intended_diagnostic:
         intended_diagnostic = diagnostic_lines[0] == diagnostic_prefix
+    # The native runner prints its captured child traceback after the runtime
+    # log, so the intended diagnostic need not be the final output line.
     if (not intended_diagnostic
-            or not output.rstrip().endswith(diagnostic_lines[0])
             or output.count(cleanup) != 1
             or SUCCESS_MARKER.decode() in output
             or "During handling of the above exception" in output

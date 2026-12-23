@@ -2,6 +2,10 @@
 
 set -euo pipefail
 
+# Qt's CLI emits a locale warning to stdout in a bare C locale, corrupting
+# the plain-text IPC state values read by this fixture.
+export LC_ALL=C.UTF-8
+
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 tmpdir=$(mktemp -d /tmp/shinigami-network-ipc-routing.XXXXXX)
 shell_pid=""

@@ -36,6 +36,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - After any suite update, verify its explicit success result and the installed suite version/source identity and required-plugin activation before claiming the running installation was updated. Source-control status, passing source tests, and a current Git checkout are not installation evidence.
 - Keep runtime fixtures isolated from production. They must use exact temporary paths and dedicated service ownership, must never stop, restart, mutate, or signal the production shell, and must prove complete cleanup.
 - Runtime fixtures that admit current suite providers must derive their valid manifest and implementation versions from `VERSION` or the runtime's `suiteVersion`; preserve explicitly invalid versions in negative controls. Give Quickshell fixtures short private temporary runtime paths so Unix-domain IPC socket paths remain within system limits, and do not suppress IPC errors.
+- Set `LC_ALL=C.UTF-8` for Quickshell CLI fixtures whose stdout is parsed as JSON or plain state; Qt's non-UTF-8 locale warning can otherwise precede and corrupt the command output.
 - Reject malformed, incomplete, symlinked, or ambiguous recovery state before mutating live files or stopping the shell.
 - Do not commit runtime state, local captures, temporary wrappers, credentials, generated caches, or reports stored outside this repository.
 
