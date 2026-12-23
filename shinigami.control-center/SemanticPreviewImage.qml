@@ -104,6 +104,27 @@ Item {
     return "·"
   }
 
+  function launcherIconGlyph(value) {
+    const id = String(value || "omarchy")
+    if (id === "omarchy") return String.fromCodePoint(0xE900)
+    if (id === "hyprland") return ""
+    if (id === "arch") return ""
+    if (id === "grid") return ""
+    if (id === "spark") return ""
+    if (id === "power") return ""
+    if (id === "dragon") return "⻯"
+    if (id === "mark") return ""
+    if (id === "nix") return ""
+    if (id === "branch") return ""
+    if (id === "rebel") return ""
+    return ""
+  }
+
+  function launcherIconFont(value) {
+    return String(value || "omarchy") === "omarchy"
+      ? "omarchy" : root.controller.marketFont
+  }
+
   Canvas {
     id: preview
     anchors.fill: parent
@@ -552,9 +573,20 @@ Item {
 
     ShinigamiGlyph {
       visible: compactLogoCard.iconMode
+        && String(root.controller.launcherConfig.icon || "omarchy") === "shinigami"
       anchors.centerIn: parent
       size: 26
       ink: root.foreground
+    }
+
+    Text {
+      visible: compactLogoCard.iconMode
+        && String(root.controller.launcherConfig.icon || "omarchy") !== "shinigami"
+      anchors.centerIn: parent
+      text: root.launcherIconGlyph(root.controller.launcherConfig.icon)
+      color: root.foreground
+      font.family: root.launcherIconFont(root.controller.launcherConfig.icon)
+      font.pixelSize: 26
     }
   }
 
@@ -906,7 +938,8 @@ Item {
         anchors.centerIn: parent
         width: parent.width - 18
         height: 30
-        value: "shinigami"
+        value: root.controller.launcherConfig
+          ? String(root.controller.launcherConfig.text || "shinigami") : "shinigami"
         foreground: root.foreground
         fontFamily: root.controller.marketFont
       }
@@ -921,9 +954,19 @@ Item {
       border.color: root.controller.controlBorderColor
 
       ShinigamiGlyph {
+        visible: String(root.controller.launcherConfig.icon || "omarchy") === "shinigami"
         anchors.centerIn: parent
         size: 30
         ink: root.foreground
+      }
+
+      Text {
+        visible: String(root.controller.launcherConfig.icon || "omarchy") !== "shinigami"
+        anchors.centerIn: parent
+        text: root.launcherIconGlyph(root.controller.launcherConfig.icon)
+        color: root.foreground
+        font.family: root.launcherIconFont(root.controller.launcherConfig.icon)
+        font.pixelSize: 30
       }
     }
   }
