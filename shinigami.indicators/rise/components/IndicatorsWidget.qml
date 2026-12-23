@@ -42,8 +42,8 @@ Item {
     }
     // Derive size from the model, not Grid's deferred polish: a collapsed
     // ancestor must not prevent newly active icons from obtaining geometry.
-    // Grid's implicitWidth includes a trailing spacing cell; constrain its
-    // horizontal extent to the model width so anchors.centerIn centers the icons.
+    // Use only visible columns too; a fixed full-model column count leaves a
+    // lone active icon at the left edge of a narrow, centered Grid.
     implicitWidth: vertical ? 28 : (count > 0 ? count * 20 + (count - 1) * iconSpacing : 0)
     implicitHeight: vertical ? (count > 0 ? count * 24 + (count - 1) * iconSpacing : 0) : 28
     visible: true
@@ -51,7 +51,7 @@ Item {
     Grid {
         id: grid
         width: widget.vertical ? implicitWidth : widget.implicitWidth
-        columns: widget.vertical ? 1 : widget.entries.length
+        columns: widget.vertical ? 1 : Math.max(1, widget.count)
         spacing: widget.iconSpacing
         anchors.centerIn: parent
         Repeater {

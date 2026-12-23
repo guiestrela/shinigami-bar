@@ -122,6 +122,10 @@ def check_indicators() -> None:
     widget = read(INDICATORS / "rise/components/IndicatorsWidget.qml")
     host = read(INDICATORS / "BarWidget.qml")
     service = read(STATUS)
+    require(
+        "columns: widget.vertical ? 1 : Math.max(1, widget.count)" in widget,
+        "active Indicators glyphs must use visible columns so a lone icon stays centered",
+    )
 
     for variant in ("v1", "v2"):
         face = read(INDICATORS / f"rise/{variant}/IndicatorsWidget.qml")
