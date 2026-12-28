@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+container_engine=${CONTAINER_ENGINE:-docker}
+image=${CONTAINER_TEST_IMAGE:-shinigami-contract-tests:local}
+
+fail() {
+  printf 'run-container-contract-tests: %s\n' "$1" >&2
+  exit 1
+}
+
+command -v git >/dev/null || fail 'Git is required on the host'
+if [[ ! -d $repo_root/.git || -L $repo_root/.git ]] ||
+   [[ $(git -C "$repo_root" rev-parse --show-toplevel 2>/dev/null) != "$repo_root" ]] ||
+   ! git -C "$repo_root" rev-parse --verify 'HEAD^{commit}' >/dev/null 2>&1; then
+  fail 'use a standalone Git checkout with its own .git directory and a valid HEAD (not a linked worktree or release archive)'
+fi
+
+for path in containers/validation/Dockerfile containers/validation/run-contract-tests; do
+  [[ -f $repo_root/$path && -r $repo_root/$path ]] || fail "missing or unreadable checkout file: $path"
+done
+(cd -- "$repo_root" && sh containers/validation/run-contract-tests --check-files) ||
+  fail 'the checkout is incomplete; restore the required test files before building'
+command -v "$container_engine" >/dev/null || fail "container engine not found: $container_engine"
+
+"$container_engine" build \
+  --file "$repo_root/containers/validation/Dockerfile" \
+  --tag "$image" \
+  "$repo_root/containers/validation"
+
+run_args=(run --rm --init)
+if [[ $(basename -- "$container_engine") == podman ]]; then
+  run_args+=(--userns=keep-id)
+fi
+
+"$container_engine" "${run_args[@]}" \
+  --pull=never \
+  --network=none \
+  --read-only \
+  --cap-drop=ALL \
+  --security-opt=no-new-privileges \
+  --tmpfs /tmp:rw,nosuid,size=1g \
+  --user "$(id -u):$(id -g)" \
+  --env HOME=/tmp \
+  --env TMPDIR=/tmp \
+  --env LC_ALL=C.UTF-8 \
+  --env PYTHONDONTWRITEBYTECODE=1 \
+  --volume "$repo_root:/workspace:ro" \
+  --workdir /workspace \
+  "$image"

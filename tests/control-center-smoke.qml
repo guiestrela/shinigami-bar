@@ -1800,9 +1800,12 @@ ShellRoot {
       if (root.phase === 6) {
         if (!widget || root.ticks < 2) return
         if ((root.healthLifecycleStep === 3
-            || root.healthLifecycleStep === 5) && !widget.panelLoaded) {
+            || root.healthLifecycleStep === 5)
+            && (!widget.panelLoaded || !widget.panelItem
+              || widget.panelItem.settingsPage !== "health"
+              || widget.panelItem.settingsPageReady !== true)) {
           if (root.ticks > 100)
-            return root.fail("Control Center panel did not finish loading")
+            return root.fail("Health route did not finish loading after reopen")
           return
         }
         const panel = widget.panelItem

@@ -1651,7 +1651,7 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
       sleep 0.01
     done
     if [[ -z $pgid && ! -e /proc/$fixture_group_pid ]]; then
-      set +e; wait "$fixture_group_pid"; rc=$?; set -e
+      if wait "$fixture_group_pid"; then rc=0; else rc=$?; fi
       stop_fixture_group || fail "fixture group survived early leader exit"
       fixture_group_pid=
       fixture_group_pgid=
@@ -1671,7 +1671,7 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
       stop_fixture_group || fail "fixture process group survived TERM/KILL cleanup"
       rc=124
     else
-      set +e; wait "$fixture_group_pid"; rc=$?; set -e
+      if wait "$fixture_group_pid"; then rc=0; else rc=$?; fi
     fi
     fixture_group_pid=
     fixture_group_pgid=
@@ -1693,7 +1693,8 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
     shinigami.bar/core/LayoutController.qml shinigami.bar/core/LayoutModel.js shinigami.bar/core/LayoutTransition.qml shinigami.bar/core/V2LayoutModel.js \
     shinigami.bar/core/PanelRouting.js \
     shinigami.bar/core/ResponsiveLayout.js shinigami.bar/core/RunGeometry.js \
-    shinigami.bar/core/WidgetSlot.qml "$smoke_root/core/"
+    shinigami.bar/core/WidgetSlot.qml shinigami.bar/core/TrayDrawerWidgetSlot.qml \
+    "$smoke_root/core/"
   cp shinigami.bar/core/DragSession.qml "$smoke_root/core/"
   cp shinigami.bar/styles/shinigami/BarSurface.qml shinigami.bar/styles/shinigami/DragGhost.qml \
     shinigami.bar/styles/shinigami/GroupSection.qml shinigami.bar/styles/shinigami/RunChrome.qml \

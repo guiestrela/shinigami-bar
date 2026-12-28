@@ -25,6 +25,7 @@ ROOT_FILES = {
     "VERSION",
 }
 ROOT_PREFIXES = ("contracts/", "docs/", "packaging/", "scripts/")
+CHECKOUT_ONLY_FILES = {"scripts/run-container-contract-tests"}
 EXCLUDED_PREFIXES = (
     "docs/audits/",
     "docs/mockups/",
@@ -101,7 +102,8 @@ def included(path: str) -> bool:
 def excluded(path: str) -> bool:
     parts = Path(path).parts
     return (
-        "__pycache__" in parts
+        path in CHECKOUT_ONLY_FILES
+        or "__pycache__" in parts
         or path.endswith(".pyc")
         or path.startswith(EXCLUDED_PREFIXES)
     )

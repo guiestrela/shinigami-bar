@@ -41,7 +41,24 @@ Scope {
   }
   function initialBar() {
     return {id: "fixture.bar", position: "top", unknown: {deep: [42]}, layout: {
-      left: [{id: "example.a", opaque: {deep: [7]}}], center: [], right: [{id: "example.other", keep: true}]}}
+      left: [{id: "example.a", opaque: {deep: [7]}}],
+      center: [{id: "shinigami.indicators", keep: true}],
+      right: [{id: "example.other", keep: true},
+        {id: "shinigami.onedrive", keep: true},
+        {id: "shinigami.wallpaper-manager", keep: true}]}}
+  }
+  function nativeEntry(entries, id) {
+    return entries.find(function(entry) { return entry && entry.id === id }) || null
+  }
+  function nativeComposition(layout) {
+    function ids(entries) {
+      return entries.map(function(entry) { return entry && entry.id || "" })
+    }
+    return {left: ids(layout.left), center: ids(layout.center), right: ids(layout.right)}
+  }
+  function checkNativeComposition(layout, expected, message) {
+    const actual = nativeComposition(layout)
+    check(Model.same(actual, expected), message + ": " + JSON.stringify(actual))
   }
   function start() { return controller.persistV2Layout(targetSlots()) }
   function forward() { state.complete("confirmed", true) }
@@ -234,14 +251,17 @@ Scope {
       if (step === 2) {
         if (!native.calls) return false
         check(transition.busy && native.observed.layout.left.length === 1, "native acceptance counted as publication")
-        check(native.actual.unknown.concurrent[0] === 11 && native.actual.layout.center[0].foreign === 12
-          && native.actual.layout.right[1].opaque.deep[0] === 7, "current native fields lost")
+        const newEntry = nativeEntry(native.actual.layout.center, "example.new")
+        const movedEntry = nativeEntry(native.actual.layout.right, "example.a")
+        check(native.actual.unknown.concurrent[0] === 11 && newEntry && newEntry.foreign === 12
+          && movedEntry && movedEntry.opaque.deep[0] === 7, "current native fields lost")
         check(settlementContexts.length === 0,
           "settlement context published before native observation")
         native.observed = Model.copy(native.actual); step++; return false
       }
-      check(settlementContexts.length === 1
-        && settlementContexts[0].context.nativeBefore.center[0].foreign === 12
+      const previousNewEntry = settlementContexts.length === 1
+        ? nativeEntry(settlementContexts[0].context.nativeBefore.center, "example.new") : null
+      check(settlementContexts.length === 1 && previousNewEntry && previousNewEntry.foreign === 12
         && settlementContexts[0].context.nativeBefore.left[0].opaque.deep[0] === 7,
         "native callback preimage was not retained exactly")
       return done("confirmed")
@@ -351,7 +371,12 @@ Scope {
     function() {
       if (!step) { native.mode = "throw-after"; check(start(), "post-assignment throw setup"); forward(); step++; return false }
       if (transition.busy) return false
-      check(compensations === 0 && native.actual.layout.right.length === 2, "applied throw was compensated")
+      check(compensations === 0, "applied throw was compensated")
+      checkNativeComposition(native.actual.layout, {
+        left: [], center: ["shinigami.indicators"],
+        right: ["example.other", "shinigami.onedrive",
+          "shinigami.wallpaper-manager", "example.a"]
+      }, "post-assignment throw changed native composition")
       return done("native-indeterminate")
     },
     function() {
@@ -417,7 +442,11 @@ Scope {
         forward(); step++; return false
       }
       if (step === 1) { if (!compensations) return false; forward(); step++; return false }
-      check(native.actual.layout.right.length === 1, "missing provider was invented")
+      checkNativeComposition(native.actual.layout, {
+        left: [], center: ["shinigami.indicators"],
+        right: ["example.other", "shinigami.onedrive",
+          "shinigami.wallpaper-manager"]
+      }, "missing provider changed native composition")
       return done("compensated")
     },
     function() {

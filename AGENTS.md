@@ -54,6 +54,13 @@ These instructions apply to the entire Shinigami Shell repository.
 
 Run targeted tests first, then the applicable release gates. The release runbook is `docs/development/release.md`.
 
+- `./scripts/run-container-contract-tests` is a Git-checkout-only tool, not a
+  release archive entry. The image build may use the network; the test run
+  disables networking. It runs only the host-independent
+  package, manager, suite, lifecycle-admission, health, INC013, documentation,
+  and production-boundary tests in a network-disabled container. This is
+  source-level evidence only; it does not replace pinned Omarchy host gates,
+  Quickshell runtime acceptance, or physical/credential-backed release gates.
 - Before any test run, run the independent `client-agent` first. It simulates a user against available user-facing surfaces, reports usability and UI defects to the team leader, and does not implement fixes. If there is no user-facing surface or it is inaccessible, it reports that limitation before other tests begin.
 - Run tests in an isolated sandbox or project-supported fixture whenever available; never use production state as a test environment. Iterate through test, diagnose, fix, and rerun the relevant checks until they pass or a concrete blocker is identified.
 - After validation, tell the user which checks passed and which were not run; do not imply unrun checks passed.

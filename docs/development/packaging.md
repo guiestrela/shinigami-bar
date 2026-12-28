@@ -106,6 +106,10 @@ the PKGBUILD containing `_source_sha256` inside the bytes it hashes would make
 the checksum self-referential. The runtime package helpers under `packaging/`
 remain in the asset.
 
+The container contract launcher (`scripts/run-container-contract-tests`), its
+build context, and the tests are checkout-only and are not shipped in this
+archive. See [Testing](testing.md#containerized-source-contract-subset).
+
 The GitHub tag workflow rebuilds the archive from `GITHUB_SHA`, requires the remote `v<VERSION>` tag to peel to that commit, and compares the result with the pinned PKGBUILD checksum. The self-hosted validation job has read-only repository permission. It transfers the validated assets and their checksum manifest to a separate publication job. Only that job receives write permission.
 
 The publication job verifies the transferred inventory and checksums before it creates or updates a draft. It downloads the remote assets, compares every name, size, and SHA-256, and only then publishes. A server-side `v*` ruleset must independently block tag updates and deletion. A failed upload or verification remains a draft. Every external action is pinned to a full commit SHA.

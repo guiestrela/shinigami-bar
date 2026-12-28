@@ -376,6 +376,7 @@ Ui.Panel {
       spacing: root.tokens.compactGap
 
       Presentation.BarGlyph {
+        width: Math.min(implicitWidth, root.tokens.iconSize)
         nativeText: outputIcon(root.displayedOutputVolume, root.muted, root.audioReady)
         optical: !root.bar || !root.bar.vertical
         visible: root.displayMode !== "text"

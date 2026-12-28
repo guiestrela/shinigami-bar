@@ -7,6 +7,40 @@ Maintainers repeat the complete contract and live Wayland acceptance on an
 isolated validation system before release; users and external contributors do
 not need access to that system.
 
+## Containerized source-contract subset
+
+From a complete standalone Git checkout, run the host-independent Python
+contract tests in a read-only container with a private writable `/tmp`:
+
+```bash
+./scripts/run-container-contract-tests
+```
+
+The Docker CLI and an accessible Docker daemon are required by default. To use
+Podman instead, install Podman and run:
+
+```bash
+CONTAINER_ENGINE=podman ./scripts/run-container-contract-tests
+```
+
+Git must be available on the host. The runner requires the checkout's own
+`.git` directory and a valid HEAD; linked worktrees and release archives are
+not supported. It checks for the build context and test files before calling
+the engine. The launcher, container context, and test suite are not shipped in
+the release archive.
+
+The **image build** runs with normal engine networking and may download the
+base image and APT dependencies. The **test run** uses `--network=none` and
+`--pull=never`; it mounts the checkout read-only so Git history and tags remain
+available. Set `CONTAINER_TEST_IMAGE` to override the local image name.
+
+This subset runs package, manager, suite, lifecycle-admission, health, INC013,
+documentation, and production-boundary tests. It intentionally does not install
+Omarchy or Quickshell and does not run host-baseline, graphical, physical-device,
+credential, or release-evidence gates. Passing it is source-level container
+evidence only; it does not replace the pinned validation-host collector or live
+acceptance.
+
 ## Test order
 
 Run the smallest affected regression first. For a bar-host change:

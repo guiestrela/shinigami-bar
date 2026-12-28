@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+
+tests="
+tests/test_package_release.py
+tests/test_shinigami_manager.py
+tests/test_shinigami_suite.py
+tests/test_lifecycle_admission.py
+tests/test_shinigami_health.py
+tests/test_inc013_drain_contract.py
+tests/documentation-regression.py
+tests/production-boundary-regression.py
+"
+
+if [ "${1:-}" = --check-files ]; then
+    for test_file in $tests; do
+        if [ ! -f "$test_file" ] || [ ! -r "$test_file" ]; then
+            printf 'missing or unreadable checkout file: %s\n' "$test_file" >&2
+            exit 1
+        fi
+    done
+    exit 0
+fi
+
+cd /workspace
+
+for test_file in $tests; do
+    printf '\n==> python3 %s\n' "$test_file"
+    python3 "$test_file"
+done

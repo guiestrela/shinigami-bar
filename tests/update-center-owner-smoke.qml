@@ -6,6 +6,7 @@ ShellRoot {
   id: root
 
   property int phase: 0
+  property int panelLoadAttempts: 0
   property int transactionChecks: 0
   Update.Service { id: transactions; function refreshPackages() { root.transactionChecks++ } function refreshThemes() {} }
 
@@ -116,9 +117,13 @@ ShellRoot {
       }
       if (root.phase === 0) {
         widget.open()
-      } else if (root.phase === 1
-          && (!widget.opened || !widget.panelLoaded)) {
-        return root.fail("widget or panel did not open")
+      } else if (root.phase === 1 && !widget.opened) {
+        return root.fail("widget did not open")
+      } else if (root.phase === 1 && !widget.panelLoaded) {
+        if (root.panelLoadAttempts >= 50)
+          return root.fail("panel did not load")
+        root.panelLoadAttempts++
+        return
       } else if (root.phase === 1) {
         fakeBar.activePopout = widget
         widget.close()

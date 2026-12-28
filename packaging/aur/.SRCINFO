@@ -31,6 +31,6 @@ pkgbase = shinigami-shell
 	optdepends = nvidia-utils: NVIDIA GPU telemetry
 	optdepends = git: source-checkout diagnostics and migration
 	source = https://github.com/guiestrela/shinigami-bar/releases/download/v1.0.7/shinigami-shell-1.0.7.tar.gz
-	sha256sums = 92e99236c5c05683a9165f9d59abf81cbb26b21ae4d7857896de756f02b051b3
+	sha256sums = ac3c84218b738e8905a5b45d42ca5f93c3b51484e17f1c332321c603d37d85a7
 
 pkgname = shinigami-shell

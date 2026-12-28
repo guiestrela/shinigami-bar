@@ -24,6 +24,8 @@ JavaScript, shell, and Python.
 2. Keep the change focused and match the surrounding two-space QML style.
 3. Update the affected contract and regression test with the implementation.
 4. Run the smallest affected regression locally.
+   The host-independent source-contract subset is also available through
+   [container validation](docs/development/testing.md#containerized-source-contract-subset).
 5. Run the source contract before handoff:
 
    ```bash

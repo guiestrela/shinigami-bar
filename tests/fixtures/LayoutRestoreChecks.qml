@@ -84,7 +84,11 @@ Scope {
       config: copy(bar.barConfig), slots: bar.moduleSlots}
     const initial = Layout.defaultLayout(); initial.left.push("G:example.restore")
     state.config = {v2Layout: initial, presentation: {shellStyle: "shinigami"}}
-    native.actual = {id: "fixture.bar", layout: {left: [{id: "example.restore"}], center: [], right: []}}
+    native.actual = {id: "fixture.bar", layout: {
+      left: [{id: "example.restore"}],
+      center: [{id: "shinigami.indicators"}],
+      right: [{id: "shinigami.onedrive"}, {id: "shinigami.wallpaper-manager"}]
+    }}
     bar.layoutController.stateService = state
     bar.shell = native; bar.barConfig = copy(native.actual); bar.moduleSlots = [slot]
     const target = copy(initial); target.left.pop(); target.right[target.right.length - 1] = "G:example.restore"

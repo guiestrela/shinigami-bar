@@ -1415,7 +1415,7 @@
       "sourceRevisions": [
         "package:1.0.7"
       ],
-      "payloadDigest": "93b0e44426b54da760f045e484d1136fd59cac73acb23a5e5ef58390956918c4",
+      "payloadDigest": "91bce7a15b6253b4b19c2d44b185d53b91fec116700949a4ab7883ab98d22e2c",
       "pluginDigests": {
         "shinigami.bar": "99d7cf3924db32ebc6842ccf864a3efbee9ac0083549749369993b7c6687efbf",
         "shinigami.state": "819f60970d91a4373978a7da7fd509a8681951fa5c00ba539efa06145743e7a0",
@@ -1428,7 +1428,7 @@
         "shinigami.status": "69851aa2bd2f810066f4463d2db07fa7a53115eb30a21c8f6efc35ca3170b8ae",
         "shinigami.memory": "af1306543837cc97d2f485f6fb1e9ec2834b914ce22baa5b3da1d84f6e184215",
         "shinigami.cpu": "9060c88a937c9a333da648ec16b140030247ed1c9367642e2b215ec07acf7242",
-        "shinigami.audio": "840cad71f954b5713b44d13687ac1e104a58be1fc434adce66a74a003e75dc8a",
+        "shinigami.audio": "eae8d8dd54f8bfb0eb95a3a5b47b36e91ec28d259bd1607eb7ae48d4ace68b85",
         "shinigami.ai": "31791b399c9cdefa003fe18b66689e14d2d133849703efd31eafd7baf040453d",
         "shinigami.center": "2c21d32ddce8ecdfee6c4f907c6668f9fe61124b6746e1f225b1ffbaba9a14fa",
         "shinigami.media": "65c98dfc3ca31d5e7eaf0ceb8204e49847e52a62a9be4d9a843ab5a5b56ee513",

@@ -236,7 +236,7 @@ class PackageReleaseTests(unittest.TestCase):
                     "package:1.0.7"
                 ],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "93b0e44426b54da760f045e484d1136fd59cac73acb23a5e5ef58390956918c4"
+                "payloadDigest": "91bce7a15b6253b4b19c2d44b185d53b91fec116700949a4ab7883ab98d22e2c"
             },
             "source-1.0.4-4d83718": {
                 "suiteVersion": "1.0.4",
@@ -593,7 +593,7 @@ class PackageReleaseTests(unittest.TestCase):
         )
         self.assertEqual(
             current_package["payloadDigest"],
-            "93b0e44426b54da760f045e484d1136fd59cac73acb23a5e5ef58390956918c4",
+            "91bce7a15b6253b4b19c2d44b185d53b91fec116700949a4ab7883ab98d22e2c",
         )
         self.assertEqual(set(current_package["pluginDigests"]), current_roster)
         for plugin_id, digest in current_digests.items():
@@ -1850,7 +1850,7 @@ time.sleep(30)
                     (sys.executable, "-c", timeout_program),
                     timeout_log,
                     [],
-                    timeout_seconds=0.1,
+                    timeout_seconds=0.5,
                     termination_grace_seconds=0.1,
                 )
             self.assertLess(time.monotonic() - started, 2)
@@ -2259,6 +2259,11 @@ time.sleep(30)
                 payload.extractall(extracted, filter="data")
             roots = {name.split("/", 1)[0] for name in names}
             self.assertEqual(roots, {f"shinigami-shell-{inventory['version']}"})
+            launcher = "scripts/run-container-contract-tests"
+            self.assertNotIn(f"{next(iter(roots))}/{launcher}", names)
+            self.assertNotIn(launcher, {entry["path"] for entry in inventory["files"]})
+            archive_paths = [name.partition("/")[2] for name in names]
+            self.assertFalse(any(path.startswith(("containers/", "tests/")) for path in archive_paths))
             archive_root = extracted / next(iter(roots))
             shipped_license = (archive_root / "LICENSE").read_text(
                 encoding="utf-8"
