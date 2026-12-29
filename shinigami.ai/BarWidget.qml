@@ -20,10 +20,15 @@ Ui.Panel {
   readonly property var provider: aiService ? aiService.selectedProvider : null
   readonly property string providerId: provider
     ? String(provider.providerId || "") : ""
-  readonly property int usagePercent: aiService
+  readonly property real usagePercent: aiService
     ? aiService.usagePercent(provider) : -1
-  readonly property int steppedPercent: usagePercent < 0
-    ? 0 : Math.round(usagePercent / 5) * 5
+  readonly property int steppedPercent: usagePercent <= 0
+    ? 0 : Math.max(5, Math.round(usagePercent / 5) * 5)
+  readonly property string usagePercentText: usagePercent < 0 ? "—"
+    : usagePercent > 0 && usagePercent < 1
+      && aiService && typeof aiService.formatPercent === "function"
+        ? aiService.formatPercent(usagePercent)
+        : String(Math.round(usagePercent)).padStart(2, "0") + "%"
   readonly property var tokens: bar && "visualTokens" in bar
     && bar.visualTokens ? bar.visualTokens : hostTokens
   // Preserve the source ink -> seal treatment while appearance is inherited.
@@ -325,8 +330,7 @@ Ui.Panel {
         barText: true
         visible: root.displayMode !== "icon"
         anchors.verticalCenter: parent.verticalCenter
-        text: root.usagePercent >= 0
-          ? String(root.usagePercent).padStart(2, "0") + "%" : "—"
+        text: root.usagePercentText
         color: root.widgetInk
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize

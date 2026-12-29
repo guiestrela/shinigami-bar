@@ -862,12 +862,125 @@ ShellRoot {
     agentsService.providerRevision++
     const weeklyRecognized = emptyAgentsPanel.hermes5hLimitUnavailableVisible
       && !emptyAgentsPanel.hermes7dLimitUnavailableVisible
+    agentsService.providerOverrides = [{
+      providerId: "hermes",
+      providerName: "Hermes",
+      ready: true,
+      limits: [
+        { label: "Rolling window", percent: 1, resetsAt: "" },
+        { label: "Weekly", percent: 0.4, resetsAt: "" }
+      ],
+      rateLimitPercent: -1,
+      secondaryRateLimitPercent: -1,
+      todayTotalTokens: 42
+    }]
+    agentsService.providerRevision++
+    const rollingAndWeeklyRecognized =
+      emptyAgentsPanel.hermes5hLimitUnavailableVisible
+      && !emptyAgentsPanel.hermes7dLimitUnavailableVisible
     agentsService.providerOverrides = originalOverrides
     fakeState.selectedTool = originalTool
     fakeState.revision = originalStateRevision
     agentsState.revision = originalAgentsStateRevision
     agentsService.providerRevision = originalProviderRevision
-    return missingWindows && weeklyRecognized
+    return missingWindows && weeklyRecognized && rollingAndWeeklyRecognized
+  }
+
+  function hermesUsageSnapshotContract() {
+    const source = agentsService.hermesUsageSource
+    const originalRuntimeProbes = agentsService.runtimeProbesEnabled
+    const previous = {
+      limits: source.limits,
+      accountProvider: source.accountProvider,
+      fetchedAtMs: source.fetchedAtMs,
+      hasSnapshot: source.hasSnapshot,
+      fetchFailed: source.fetchFailed
+    }
+    agentsService.runtimeProbesEnabled = false
+    const applied = source.applyUsageDocument(JSON.stringify({
+      provider: "opencode-go",
+      fetched_at: "2026-01-02T03:04:05Z",
+      windows: [
+        { label: "Rolling window", used_percent: 100, resets_at: "" },
+        { label: "Weekly", used_percent: 40, resets_at: "" },
+        { label: "Monthly", used_percent: 20, resets_at: "" }
+      ]
+    }), 0)
+    const record = agentsService.providerRecordFor("hermes", {
+      providerId: "hermes",
+      providerName: "Hermes",
+      ready: true,
+      limits: [],
+      rateLimitPercent: -1,
+      secondaryRateLimitPercent: -1,
+      todayTotalTokens: 42
+    })
+    const snapshot = agentsService.providerSnapshot(record)
+    const windows = agentsService.limitWindows(snapshot)
+    const integrated = applied && snapshot
+      && windows.length === 3
+      && windows[0].label === "Rolling window"
+      && windows[0].percent === 100
+      && windows[1].label === "Weekly"
+      && windows[1].percent === 40
+      && windows[2].percent === 20
+      && agentsService.usagePercent(snapshot) === 100
+      && snapshot.accountLimitProvider === "opencode-go"
+      && !snapshot.hermesLimitsFetchFailed
+    const fetchFailed = !source.applyUsageDocument("", 1)
+    const staleRecord = agentsService.providerRecordFor("hermes", {
+      providerId: "hermes",
+      providerName: "Hermes",
+      ready: true,
+      limits: [],
+      rateLimitPercent: -1,
+      secondaryRateLimitPercent: -1
+    })
+    const staleSnapshot = agentsService.providerSnapshot(staleRecord)
+    const staleMarked = fetchFailed && staleSnapshot
+      && staleSnapshot.limitsStale
+      && staleSnapshot.hermesLimitsFetchFailed
+      && agentsService.limitWindows(staleSnapshot).length === 3
+    source.limits = previous.limits
+    source.accountProvider = previous.accountProvider
+    source.fetchedAtMs = previous.fetchedAtMs
+    source.hasSnapshot = previous.hasSnapshot
+    source.fetchFailed = previous.fetchFailed
+    source.revision++
+    agentsService.runtimeProbesEnabled = originalRuntimeProbes
+    return integrated && staleMarked
+  }
+
+  function openCodeLowUsageContract() {
+    const original = {
+      selectedTool: fakeState.selectedTool,
+      stateRevision: fakeState.revision,
+      providerRevision: aiService.providerRevision,
+      rateLimitPercent: openCodeProvider.rateLimitPercent,
+      secondaryRateLimitPercent: openCodeProvider.secondaryRateLimitPercent,
+      rateLimitLabel: openCodeProvider.rateLimitLabel
+    }
+    fakeState.selectedTool = "opencode"
+    fakeState.revision++
+    openCodeProvider.rateLimitPercent = 0.13
+    openCodeProvider.secondaryRateLimitPercent = -1
+    openCodeProvider.rateLimitLabel = "7d soft cap"
+    aiService.providerRevision++
+    const widget = firstLoader.item
+    const visible = widget && aiService.usagePercent(openCodeProvider) === 0.13
+      && aiService.formatPercent(0.13) === "0.13%"
+      && widget.usagePercent === 0.13
+      && widget.usagePercentText === "0.13%"
+      && widget.steppedPercent === 5
+      && aiService.tooltipText().indexOf("0.13%") >= 0
+    fakeState.selectedTool = original.selectedTool
+    fakeState.revision = original.stateRevision
+    openCodeProvider.rateLimitPercent = original.rateLimitPercent
+    openCodeProvider.secondaryRateLimitPercent =
+      original.secondaryRateLimitPercent
+    openCodeProvider.rateLimitLabel = original.rateLimitLabel
+    aiService.providerRevision = original.providerRevision
+    return visible
   }
 
   function legacyContractMatches() {
@@ -1412,6 +1525,8 @@ ShellRoot {
               || first.tooltipText !== "Claude Code · live\nSession: 3%"
               || !root.openCodeParserContract()
               || !root.hermesLimitAvailabilityContract()
+              || !root.hermesUsageSnapshotContract()
+              || !root.openCodeLowUsageContract()
               || !root.codexSpendDataContract()
               || !root.codexStaleLimitsContract()))
           return root.fail("Claude/agents provider metadata")

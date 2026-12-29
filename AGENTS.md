@@ -14,6 +14,7 @@ These instructions apply to the entire Shinigami Shell repository.
 - For a Shinigami service that substitutes an Omarchy backend, lifecycle install/update/repair must disable the native backend transactionally, record its prior enabled state, and restore that state on deactivation or uninstall. Status must report an enabled conflicting backend as configuration drift; never resolve it by toggling suite roots individually.
 - Header icon actions in Shinigami panels must remain tab-focusable and provide keyboard plus assistive-technology activation; keyboard focus must use the shared cursor styling.
 - Keep panel, popout, and connected-surface ownership output-local; do not replace physical multi-output evidence with fixture claims.
+- Shinigami AI reads Hermes account limits through the read-only `hermes usage --json` CLI; preserve provider window labels, never infer a fixed duration for a rolling window, and display positive sub-1% usage without rounding it to zero.
 - Quick Access Videos includes the standard Videos location and folders configured for active Wallpaper Manager displays. Read those folders from the public bar configuration; do not reach into another plugin's private state.
 - Display Manager resolution, scale, rotation, and text-size option lists stay bounded and scroll within the panel.
 - In the V2 Icons editor, keep the Fill Color palette available even when Surface is None so users can select a color before enabling Fill or Both; the stored color remains visually inactive until a fill surface is enabled.

@@ -463,6 +463,13 @@ ShinigamiPanel {
           value: "Not provided by Codex usage data"
           wrapValue: true
         }
+        DetailRow {
+          visible: panel.hermesProvider
+            && String(panel.provider.accountLimitProvider || "") !== ""
+          label: "Account provider"
+          value: panel.provider
+            ? String(panel.provider.accountLimitProvider || "") : ""
+        }
         DetailRow { visible: panel.limitWindows.length > 0; label: "LIMITS"; value: ""; textSize: Commons.Style.font.caption }
         Repeater {
           model: panel.limitWindows
@@ -486,13 +493,19 @@ ShinigamiPanel {
         DetailRow {
           visible: panel.hermes5hLimitUnavailableVisible
           label: "5h limit"
-          value: "Not provided by Hermes usage data"
+          value: panel.provider && panel.provider.hermesLimitsFetchFailed
+            ? "Could not fetch Hermes account limits"
+            : panel.hasLimitWindow(/\brolling\s+window\b/i)
+              ? "Provider reports a rolling window; duration is not specified"
+              : "Not provided by Hermes usage data"
           wrapValue: true
         }
         DetailRow {
           visible: panel.hermes7dLimitUnavailableVisible
           label: "7d limit"
-          value: "Not provided by Hermes usage data"
+          value: panel.provider && panel.provider.hermesLimitsFetchFailed
+            ? "Could not fetch Hermes account limits"
+            : "Not provided by Hermes usage data"
           wrapValue: true
         }
         DetailRow {
@@ -727,7 +740,10 @@ ShinigamiPanel {
       id: usageValue
       anchors.right: parent.right
       anchors.top: parent.top
-      text: Math.round(usageRow.value) + "%"
+      text: panel.aiService
+        && typeof panel.aiService.formatPercent === "function"
+          ? panel.aiService.formatPercent(usageRow.value)
+          : Math.round(usageRow.value) + "%"
       color: usageRow.usageColor
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.bodySmall

@@ -242,7 +242,7 @@ class PackageReleaseTests(unittest.TestCase):
                 "suiteVersion": "1.0.8",
                 "sourceRevisions": ["package:1.0.8"],
                 "settingsStorageVersion": 1,
-                "payloadDigest": "88bdd10d0b9da4e77a5ad2eed7d6dea7569d5abee71d844b1651787ea7832c97",
+                "payloadDigest": "8af196919f1eabe4e90d475d5c1d05b611954b4aec252eff111ce2ae3ad19eb9",
             },
             "source-1.0.4-4d83718": {
                 "suiteVersion": "1.0.4",
@@ -600,7 +600,7 @@ class PackageReleaseTests(unittest.TestCase):
         )
         self.assertEqual(
             current_package["payloadDigest"],
-            "88bdd10d0b9da4e77a5ad2eed7d6dea7569d5abee71d844b1651787ea7832c97",
+            "8af196919f1eabe4e90d475d5c1d05b611954b4aec252eff111ce2ae3ad19eb9",
         )
         self.assertEqual(set(current_package["pluginDigests"]), current_roster)
         for plugin_id, digest in current_digests.items():

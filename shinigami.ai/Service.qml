@@ -43,6 +43,11 @@ Item {
   property bool openCodeAvailable: false
   property var agentIds: []
   property var agentRecords: ({})
+  readonly property var hermesUsageSource: hermesUsageProvider
+  readonly property bool hermesUsageActive: runtimeProbesEnabled
+    && serviceActive && agentsBackendActive && providerEnabled("hermes")
+    && !!agentRecords.hermes
+    && !(Array.isArray(providerOverrides) && providerOverrides.length > 0)
   property bool pendingAgentScan: false
   // Current third-party PluginShellApi instances intentionally do not expose
   // the host registry. Prefer the current agents backend when the host root is
@@ -177,6 +182,7 @@ Item {
       || providerEnabled("opencode")
   readonly property var providers: {
     void(providerRevision)
+    void(hermesUsageSource.revision)
     void(settings)
     const result = []
     if (!serviceActive) return result
@@ -186,7 +192,7 @@ Item {
     }
     if (agentsBackendActive) {
       for (const id of Object.keys(agentRecords))
-        appendProviderSnapshot(result, agentRecords[id])
+        appendProviderSnapshot(result, providerRecordFor(id, agentRecords[id]))
     } else {
       appendProviderSnapshot(result, claudeLoader.item)
       appendProviderSnapshot(result, codexLoader.item)
@@ -199,6 +205,7 @@ Item {
   readonly property bool refreshing: {
     void(providerRevision)
     if (backendProcess.running) return true
+    if (hermesUsageSource.refreshing) return true
     const sources = Array.isArray(providerOverrides)
       && providerOverrides.length > 0
         ? providerOverrides : [claudeLoader.item, codexLoader.item,
@@ -411,6 +418,8 @@ Item {
           ? provider.cost7d : -1,
       costCurrency: /^[A-Z]{3}$/.test(String(provider.costCurrency || ""))
         ? String(provider.costCurrency) : "USD",
+      hermesLimitsFetchFailed: provider.hermesLimitsFetchFailed === true,
+      accountLimitProvider: String(provider.accountLimitProvider || "").slice(0, 128),
       balance: provider.balance && typeof provider.balance === "object"
         && !Array.isArray(provider.balance)
         && typeof provider.balance.remaining === "number"
@@ -440,6 +449,21 @@ Item {
       refreshing: provider.refreshing === true,
       backend: String(provider.backend || "")
     }
+  }
+
+  function providerRecordFor(id, provider) {
+    if (id !== "hermes"
+        || (!hermesUsageSource.hasSnapshot && !hermesUsageSource.fetchFailed))
+      return provider
+    const result = copyObject(provider)
+    if (hermesUsageSource.hasSnapshot) {
+      result.limits = hermesUsageSource.limits
+      result.limitsFetchedAt = hermesUsageSource.fetchedAtMs
+      result.accountLimitProvider = hermesUsageSource.accountProvider
+    }
+    result.limitsStale = hermesUsageSource.fetchFailed
+    result.hermesLimitsFetchFailed = hermesUsageSource.fetchFailed
+    return result
   }
 
   function appendProviderSnapshot(target, provider) {
@@ -514,15 +538,28 @@ Item {
     if (agentsBackendActive) requestAgentsUpdate(force === true)
     else refreshSources([claudeLoader.item, codexLoader.item], force)
     if (openCodeProvider.enabled) openCodeProvider.refresh(force === true)
+    hermesUsageSource.refresh(force === true)
   }
 
   function usagePercent(provider) {
     if (!provider || provider.ready === false) return -1
     const primary = displayPercent(provider, provider.rateLimitPercent)
     const secondary = displayPercent(provider, provider.secondaryRateLimitPercent)
-    const available = [primary, secondary]
+    const limits = limitWindows(provider).map(limit => limit.percent)
+    const available = [primary, secondary].concat(limits)
       .filter(percent => isFinite(percent) && percent >= 0)
-    return available.length ? Math.round(Math.max(...available)) : -1
+    if (!available.length) return -1
+    const maximum = Math.max(...available)
+    return maximum > 0 && maximum < 1
+      ? Math.round(maximum * 100) / 100 : Math.round(maximum)
+  }
+
+  function formatPercent(value) {
+    const percent = Number(value)
+    if (!isFinite(percent) || percent < 0) return "—"
+    if (percent > 0 && percent < 1)
+      return String(Number(percent.toPrecision(2))) + "%"
+    return Math.round(percent) + "%"
   }
 
   function providerHasCurrentData(provider) {
@@ -604,7 +641,7 @@ Item {
     if (provider.ready === false) return heading
     if (!limit) return heading + "\nLimits: Unavailable"
     const reset = resetText(provider, limit.resetsAt)
-    return heading + "\n" + limit.title + ": " + Math.round(limit.percent) + "%"
+    return heading + "\n" + limit.title + ": " + formatPercent(limit.percent)
       + (reset ? " · resets in " + reset : "")
   }
 
@@ -827,6 +864,11 @@ Item {
     onExited: function(exitCode, _exitStatus) {
       root.finishBackendProcess(exitCode)
     }
+  }
+
+  HermesUsageProvider {
+    id: hermesUsageProvider
+    active: root.hermesUsageActive
   }
 
   Timer {
