@@ -5240,6 +5240,93 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(state["activation"]["layoutPolicy"], "managed")
         self.assertEqual(command_status(self.suite, self.paths), 0)
 
+    def wallpaper_takeover_config(self) -> tuple[dict[str, Any], dict[str, Any]]:
+        config = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
+        right = config["bar"]["layout"]["right"]
+        wallpaper = next(entry for entry in right if entry_id(entry) == "shinigami.wallpaper-manager")
+        right.remove(wallpaper)
+        right.insert(1, wallpaper)
+        wallpaper.update({
+            "perDisplayConfig": True,
+            "displayConfig": {"DP-1": {"folder": "/fixture/pictures", "mode": "single",
+                                       "pinned": "/fixture/pictures/a.png"}},
+            "custom": {"id": "omarchy.background", "preserve": [1, "yes", False]},
+        })
+        config["bar"]["style"] = "dock"
+        # Keep an available foreign widget in the native drawer.
+        config["bar"]["layout"]["tray"] = [right.pop()]
+        config["disabledPlugins"] = ["omarchy.other", "omarchy.background"]
+        healthy = copy.deepcopy(config)
+        wallpaper["id"] = "omarchy.background"
+        config["disabledPlugins"].remove("omarchy.background")
+        return config, healthy
+
+    def test_wallpaper_takeover_managed_repair_preserves_the_complete_entry(self) -> None:
+        self.install()
+        takeover, expected = self.wallpaper_takeover_config()
+        atomic_write(self.paths.config_file, encode_config(takeover))
+        original_bytes = self.paths.config_file.read_bytes()
+        original_mode = stat.S_IMODE(self.paths.config_file.stat().st_mode)
+        original_restore = load_install_state(self.paths, self.suite)["nativePluginRestore"]
+        stops = self.runtime.stops
+        self.assertEqual(command_repair(self.args(dry_run=True), self.suite,
+                                        self.paths, self.runtime), 0)
+        self.assertEqual(self.paths.config_file.read_bytes(), original_bytes)
+        self.assertEqual(self.runtime.stops, stops)
+
+        self.assertEqual(command_repair(self.args(), self.suite, self.paths, self.runtime), 0)
+        self.assertEqual(json.loads(self.paths.config_file.read_bytes()), expected)
+        self.assertEqual(stat.S_IMODE(self.paths.config_file.stat().st_mode), original_mode)
+        self.assertEqual(load_install_state(self.paths, self.suite)["nativePluginRestore"],
+                         original_restore)
+        self.assertEqual(command_status(self.suite, self.paths), 0)
+
+    def test_wallpaper_takeover_managed_update_uses_post_stop_entry(self) -> None:
+        self.install()
+        takeover, expected = self.wallpaper_takeover_config()
+        original_stop = self.runtime.stop_shell
+
+        def stop_then_takeover() -> None:
+            original_stop()
+            atomic_write(self.paths.config_file, encode_config(takeover))
+
+        with patch.object(self.runtime, "stop_shell", side_effect=stop_then_takeover):
+            self.assertEqual(command_update(self.args(), self.suite, self.paths, self.runtime), 0)
+        self.assertEqual(json.loads(self.paths.config_file.read_bytes()), expected)
+
+    def test_wallpaper_takeover_rejects_ambiguous_or_destructive_paths(self) -> None:
+        self.install()
+        takeover, healthy = self.wallpaper_takeover_config()
+        state_path = self.paths.state_dir / "install.json"
+        original_state = state_path.read_bytes()
+        stops = self.runtime.stops
+        for scenario in ("duplicate native", "both providers", "native disabled",
+                         "service record", "bare id", "unrelated missing widget", "layout reset"):
+            with self.subTest(scenario=scenario):
+                config = copy.deepcopy(takeover)
+                layout = config["bar"]["layout"]
+                if scenario == "duplicate native":
+                    layout["tray"].append(copy.deepcopy(layout["right"][1]))
+                elif scenario == "both providers":
+                    layout["tray"].append(copy.deepcopy(healthy["bar"]["layout"]["right"][1]))
+                elif scenario == "native disabled":
+                    config["disabledPlugins"].append("omarchy.background")
+                elif scenario == "service record":
+                    config["plugins"].append({"id": "shinigami.wallpaper-manager"})
+                elif scenario == "bare id":
+                    layout["right"][1] = "omarchy.background"
+                elif scenario == "unrelated missing widget":
+                    layout["left"].pop()
+                atomic_write(self.paths.config_file, encode_config(config))
+                original_bytes = self.paths.config_file.read_bytes()
+                with self.assertRaisesRegex(CliError, "wallpaper takeover"):
+                    command_repair(self.args(restore_layout=scenario == "layout reset"),
+                                   self.suite, self.paths, self.runtime)
+                self.assertEqual(self.paths.config_file.read_bytes(), original_bytes)
+                self.assertEqual(state_path.read_bytes(), original_state)
+                self.assertEqual(self.runtime.stops, stops)
+        self.assertFalse(self.hidden_transaction_paths())
+
     def test_managed_repair_rejects_duplicate_membership_until_restore_layout(self) -> None:
         self.install()
         config = json.loads(self.paths.config_file.read_text(encoding="utf-8"))

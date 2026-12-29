@@ -23,6 +23,7 @@ from .config import (
     ConfigError,
     apply_profile,
     encode_config,
+    enforce_host_plugin_ownership,
     entry_id,
     host_plugin_restore,
     migrate_legacy_config,
@@ -44,6 +45,7 @@ from .config import (
 from .model import (
     ContractError,
     PluginSpec,
+    ProfileSpec,
     Suite,
     plugin_payload_digest,
     suite_payload_digest,
@@ -590,6 +592,77 @@ def managed_repair_layout_issue(
     return None
 
 
+def recover_managed_wallpaper_takeover(
+    config: dict[str, Any],
+    state: dict[str, Any],
+    suite: Suite,
+    profile: ProfileSpec,
+    plugin_dir: Path,
+) -> dict[str, Any] | None:
+    """Reverse the host registry's in-place Background clone substitution only."""
+    native_id = "omarchy.background"
+    wallpaper_id = "shinigami.wallpaper-manager"
+    activation = state.get("activation")
+    if (
+        not isinstance(activation, dict)
+        or activation.get("mode") != "managed"
+        or state.get("activeBar") != profile.active_bar
+        or configured_bar_id(config) != profile.active_bar
+        or wallpaper_id not in state["plugins"]
+        or native_id not in profile.disabled_host_plugins
+    ):
+        return None
+
+    layout = config["bar"].get("layout")
+    if not isinstance(layout, dict):
+        return None
+    # Look across native sections before either normal layout builder can
+    # discard the entry, including when an explicit reset was requested.
+    matches = [
+        (region, index, entry)
+        for region in NATIVE_SECTIONS
+        if isinstance(layout.get(region), list)
+        for index, entry in enumerate(layout[region])
+        if entry_id(entry) == native_id
+    ]
+    if not matches:
+        return None
+
+    reason = "cannot safely recover wallpaper takeover"
+    if len(matches) != 1 or not isinstance(matches[0][2], dict):
+        raise CliError(f"{reason}: expected exactly one native Background object in the layout")
+    disabled = host_plugin_restore(config, profile)
+    if (
+        disabled[native_id]
+        or wallpaper_id in config.get("disabledPlugins", [])
+        or not all(was_disabled for plugin_id, was_disabled in disabled.items()
+                   if plugin_id != native_id)
+    ):
+        raise CliError(f"{reason}: native backend state does not match the substitution")
+    clone_restores = config.get("cloneSourceRestores", [])
+    if not isinstance(clone_restores, list) or wallpaper_id in clone_restores:
+        raise CliError(f"{reason}: conflicting clone restoration metadata")
+    services = config.get("plugins", [])
+    if not isinstance(services, list) or any(
+        entry_id(entry) in (native_id, wallpaper_id) for entry in services
+    ):
+        raise CliError(f"{reason}: conflicting or malformed service entries")
+    if not (state.get("settingsStorageVersion") == suite.settings_storage_version == 1):
+        raise CliError(f"{reason}: canonical settings storage is required")
+
+    region, index, _ = matches[0]
+    result = enforce_host_plugin_ownership(config, profile)
+    result["bar"]["layout"][region][index]["id"] = wallpaper_id
+    issue = managed_repair_layout_issue(result, suite, profile, plugin_dir)
+    if issue:
+        raise CliError(f"{reason}: {issue}")
+    validate_state_settings(result)
+    drift = activation_drift(result, suite, profile.id, profile.active_bar)
+    if drift:
+        raise CliError(f"{reason}: {'; '.join(drift)}")
+    return result
+
+
 def repair_layout_reset_config(
     config: dict[str, Any],
     suite: Suite,
@@ -1075,7 +1148,10 @@ def command_update(
             desired.setdefault("bar", {})["id"] = profile.active_bar
         return desired
 
-    current = storage_config(current)
+    recovered = recover_managed_wallpaper_takeover(
+        current, state, suite, profile, paths.plugin_dir
+    )
+    current = recovered if recovered is not None else storage_config(current)
     drift = (
         external_activation_drift(current, suite, profile_id)
         if external
@@ -1092,13 +1168,16 @@ def command_update(
             "Shinigami is installed but inactive; run 'shinigami-suite activate' "
             f"first ({'; '.join(drift)})"
         )
-    desired = desired_for(current)
+    if recovered is None:
+        desired_for(current)
     adoptable_plugin_ids = current_installed
     preflight_replacements(
         paths.plugin_dir, specs, adoptable_plugin_ids
     )
     preflight_removal_ids(paths.plugin_dir, retired_live_ids)
     print_plan("Update installed Shinigami plugins", specs, paths)
+    if recovered is not None:
+        print("  recover:          Wallpaper Manager in its current position")
     if retired_live_ids:
         print("  retire:           " + ", ".join(sorted(retired_live_ids)))
     if args.dry_run:
@@ -1123,7 +1202,15 @@ def command_update(
         # external mode still preserves its bar id, layout, and design.
         transaction.stop_shell()
         current = transaction.refresh_config_after_stop()
-        desired = desired_for(current)
+        desired = recover_managed_wallpaper_takeover(
+            current, state, suite, profile, paths.plugin_dir
+        )
+        if desired is None:
+            if recovered is not None and activation_drift(
+                current, suite, profile_id, profile.active_bar, current_installed
+            ):
+                raise CliError("wallpaper takeover changed during shell drain; rerun status")
+            desired = desired_for(current)
         desired_state = make_install_state(
             suite,
             plugin_ids,
@@ -1211,6 +1298,13 @@ def command_repair(
     current_installed = installed_ids - retired_live_ids
 
     def desired_for(config: dict[str, Any]) -> dict[str, Any]:
+        recovered = recover_managed_wallpaper_takeover(
+            config, state, suite, profile, paths.plugin_dir
+        )
+        if recovered is not None:
+            if restore_layout:
+                raise CliError("wallpaper takeover detected; run repair without --restore-layout")
+            return recovered
         preserved_layout: dict[str, Any] | None = None
         profile_config = config
         if not external:
