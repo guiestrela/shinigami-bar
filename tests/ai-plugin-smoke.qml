@@ -751,7 +751,7 @@ ShellRoot {
     const currentDay = openCodeParserProbe.localDay()
     const success = JSON.stringify({
       ready: true,
-      "5h-utilization": "0.25",
+      "5h-utilization": "0.0000",
       "7d-utilization": "0.10",
       _day: currentDay,
       _today_tokens: 150,
@@ -769,6 +769,8 @@ ShellRoot {
       status: "allowed"
     })
     openCodeParserProbe.parseScannerOutput(success)
+    const snapshot = agentsService.providerSnapshot(openCodeParserProbe)
+    const windows = agentsService.limitWindows(snapshot)
     const loaded = openCodeParserProbe.ready
       && openCodeParserProbe.todayTotalTokens === 150
       && openCodeParserProbe.costToday === 1.25
@@ -781,6 +783,10 @@ ShellRoot {
       && JSON.stringify(openCodeParserProbe.recentDays) === JSON.stringify(JSON.parse(success)._recent_days)
       && openCodeParserProbe.windowTokens === 200
       && openCodeParserProbe.hourlyTokens === 50
+      && agentsService.usagePercent(snapshot) === 10
+      && windows.length === 2
+      && windows[0].percent === 0
+      && windows[1].percent === 10
       && openCodeParserProbe.latestModel === "current-model"
       && openCodeParserProbe.models.length === 1
       && openCodeParserProbe.models[0].costLabel === "$1.25"
@@ -820,6 +826,48 @@ ShellRoot {
       && openCodeParserProbe.latestModel === ""
       && openCodeParserProbe.models.length === 0
     return loaded && midnightCleared && unavailableCleared && malformedCleared
+  }
+
+  function hermesLimitAvailabilityContract() {
+    const originalOverrides = agentsService.providerOverrides
+    const originalTool = fakeState.selectedTool
+    const originalStateRevision = fakeState.revision
+    const originalAgentsStateRevision = agentsState.revision
+    const originalProviderRevision = agentsService.providerRevision
+    agentsService.providerOverrides = [{
+      providerId: "hermes",
+      providerName: "Hermes",
+      ready: true,
+      limits: [],
+      rateLimitPercent: -1,
+      secondaryRateLimitPercent: -1,
+      todayTotalTokens: 42
+    }]
+    fakeState.selectedTool = "hermes"
+    fakeState.revision++
+    agentsState.revision++
+    agentsService.providerRevision++
+    const missingWindows = agentsService.selectedTool === "hermes"
+      && emptyAgentsPanel.hermes5hLimitUnavailableVisible
+      && emptyAgentsPanel.hermes7dLimitUnavailableVisible
+    agentsService.providerOverrides = [{
+      providerId: "hermes",
+      providerName: "Hermes",
+      ready: true,
+      limits: [{ label: "Weekly", percent: 34, resetsAt: "" }],
+      rateLimitPercent: -1,
+      secondaryRateLimitPercent: -1,
+      todayTotalTokens: 42
+    }]
+    agentsService.providerRevision++
+    const weeklyRecognized = emptyAgentsPanel.hermes5hLimitUnavailableVisible
+      && !emptyAgentsPanel.hermes7dLimitUnavailableVisible
+    agentsService.providerOverrides = originalOverrides
+    fakeState.selectedTool = originalTool
+    fakeState.revision = originalStateRevision
+    agentsState.revision = originalAgentsStateRevision
+    agentsService.providerRevision = originalProviderRevision
+    return missingWindows && weeklyRecognized
   }
 
   function legacyContractMatches() {
@@ -1363,6 +1411,7 @@ ShellRoot {
               || first.childPanelWidget("omarchy.agents") !== first
               || first.tooltipText !== "Claude Code · live\nSession: 3%"
               || !root.openCodeParserContract()
+              || !root.hermesLimitAvailabilityContract()
               || !root.codexSpendDataContract()
               || !root.codexStaleLimitsContract()))
           return root.fail("Claude/agents provider metadata")

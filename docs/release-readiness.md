@@ -1,24 +1,26 @@
 # Shinigami release readiness
 
-## Current version: 1.0.7
+## Current version: 1.0.8
 
-Shinigami 1.0.7 is an unpublished OPR candidate. Its source fixes and package
-metadata are being prepared, but the local `v1.0.7` tag still points to an
-earlier commit and there is no matching remote tag or release asset. Therefore
-the package cannot yet be submitted to `omacom/omarchy-pkgs`. Exact-final
+Shinigami 1.0.8 is a source-only candidate for AI usage-window presentation.
+It has not been installed on the host or published as a package. Its package
+checksum remains `SKIP` until an archive is built from the accepted clean
+commit. The 1.0.7 candidate remains unpublished; its local tag points to an
+earlier commit and there is no matching remote tag or release asset. Exact-final
 release evidence, publication approvals, and Omarchy package acceptance remain
 pending. The historical 1.0.6 evidence below does not establish acceptance for
-1.0.7.
+1.0.8.
 
 ## Historical 1.0.6 candidate status
 
-`VERSION` identifies the current project source as `1.0.6`. A source version, a
-branch push, or a working source installation does not establish a published
-release. The historical `1.0.1`, `0.2.5`, and `1.0.0` records below are not
-acceptance evidence for `1.0.6`. Use the [release runbook](development/release.md)
-for official publication, including exact-version evidence, the pinned runtime
-matrix, separate approvals and distribution checksums. Hardware-dependent checks
-remain open until they are recorded for this version and supported host.
+At the time, `VERSION` identified the project source as `1.0.6`. A source
+version, a branch push, or a working source installation does not establish a
+published release. The historical `1.0.1`, `0.2.5`, and `1.0.0` records below
+are not acceptance evidence for `1.0.6`. Use the
+[release runbook](development/release.md) for official publication, including
+exact-version evidence, the pinned runtime matrix, separate approvals and
+distribution checksums. Hardware-dependent checks remain open until they are
+recorded for this version and supported host.
 
 The historical 1.0.6 lifecycle contract included the exact managed source-checkout
 predecessor `source-1.0.4-4d83718` (commit

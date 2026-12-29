@@ -15,6 +15,12 @@ ShinigamiPanel {
   readonly property var provider: aiService ? aiService.selectedProvider : null
   readonly property int renderedProviderCount: providerTabs.count
   readonly property var limitWindows: aiService ? aiService.limitWindows(provider) : []
+  readonly property bool hermesProvider: provider
+    && String(provider.providerId || "") === "hermes"
+  readonly property bool hermes5hLimitUnavailableVisible: hermesProvider
+    && !hasLimitWindow(/\b5(?:\s*(?:h|hours?)|[\s-]+hours?)\b/i)
+  readonly property bool hermes7dLimitUnavailableVisible: hermesProvider
+    && !hasLimitWindow(/\b(?:7(?:\s*(?:d|days?)|[\s-]+days?)|weekly)\b/i)
   readonly property var headline: aiService ? aiService.bindingWindow(provider) : null
   readonly property bool headlineAlarm: !!headline && headline.percent >= 90
   readonly property bool balanceVisible: balanceSection.visible
@@ -102,6 +108,11 @@ ShinigamiPanel {
 
   function moveProvider(direction) {
     if (aiService) aiService.cycleTool(direction)
+  }
+
+  function hasLimitWindow(pattern) {
+    return limitWindows.some(limit =>
+      pattern.test(String(limit.title || "") + " " + String(limit.label || "")))
   }
 
   function resetText(timestamp) {
@@ -473,8 +484,21 @@ ShinigamiPanel {
           }
         }
         DetailRow {
+          visible: panel.hermes5hLimitUnavailableVisible
+          label: "5h limit"
+          value: "Not provided by Hermes usage data"
+          wrapValue: true
+        }
+        DetailRow {
+          visible: panel.hermes7dLimitUnavailableVisible
+          label: "7d limit"
+          value: "Not provided by Hermes usage data"
+          wrapValue: true
+        }
+        DetailRow {
           id: limitsUnavailable
-          visible: panel.provider && !panel.providerHasUsage && !panel.balance
+          visible: panel.provider && !panel.hermesProvider
+            && !panel.providerHasUsage && !panel.balance
           label: "Limits"
           value: "Unavailable"
         }

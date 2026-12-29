@@ -864,6 +864,10 @@ Current Phase 2 foundation:
   collector, record watcher, legacy provider, or OpenCode worker. On the
   pinned older Quattro baselines, the
   legacy `omarchy.model-usage` providers remain an exclusive fallback.
+  The bar indicator reports the highest available provider limit percentage;
+  the panel keeps individual windows separate. When Hermes does not supply its
+  5h or 7d limit, the panel identifies that window as unavailable rather than
+  deriving a percentage from local session data.
   Codex records may additionally carry optional `costToday`, `cost5h`, and
   `cost7d` non-negative numeric amounts and a three-letter uppercase
   `costCurrency`. Parsing and provider snapshots preserve only valid values;

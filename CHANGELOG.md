@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.8] - Source candidate
+
+### Fixed
+
+- Show the highest available OpenCode usage limit in the bar, including the
+  7-day window when 5-hour utilization is zero.
+- Identify Hermes 5-hour and 7-day limits as not provided when its usage source
+  omits them; do not estimate percentages from session data.
+
 ## [1.0.7] - 2026-12-22
 
 ### Fixed

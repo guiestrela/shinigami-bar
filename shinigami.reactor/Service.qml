@@ -18,7 +18,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "shinigami.reactor"
-    implementationVersion: "1.0.7"
+    implementationVersion: "1.0.8"
     owner: root
     host: root.shell
     manifest: root.manifest

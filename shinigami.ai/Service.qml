@@ -20,7 +20,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "shinigami.ai"
-    implementationVersion: "1.0.7"
+    implementationVersion: "1.0.8"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -520,9 +520,9 @@ Item {
     if (!provider || provider.ready === false) return -1
     const primary = displayPercent(provider, provider.rateLimitPercent)
     const secondary = displayPercent(provider, provider.secondaryRateLimitPercent)
-    if (isFinite(primary) && primary >= 0) return Math.round(primary)
-    if (isFinite(secondary) && secondary >= 0) return Math.round(secondary)
-    return -1
+    const available = [primary, secondary]
+      .filter(percent => isFinite(percent) && percent >= 0)
+    return available.length ? Math.round(Math.max(...available)) : -1
   }
 
   function providerHasCurrentData(provider) {

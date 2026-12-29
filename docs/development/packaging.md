@@ -1,7 +1,8 @@
 # Source installation and OPR packaging
 
-Status: `1.0.7` source installation and local package workflows. The
-`shinigami-shell` package scaffold is prepared for future publication through
+Status: `1.0.8` is a source-only candidate; source installation and local
+package workflows remain available. The `shinigami-shell` package scaffold is
+prepared for future publication through
 `omacom/omarchy-pkgs`, but the package is not yet available through
 `omarchy pkg`. AUR publication is not a target.
 
