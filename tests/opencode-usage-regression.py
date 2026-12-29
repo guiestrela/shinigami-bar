@@ -34,6 +34,10 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
                 )
                 """
             )
+        self.bin_dir = self.data_dir / "bin"
+        self.bin_dir.mkdir()
+        self.api_call_record = self.data_dir / "opencode-api-call.json"
+        self.write_opencode_stub({"data": None})
 
     def tearDown(self) -> None:
         self.tempdir.cleanup()
@@ -70,9 +74,24 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
                 (session, timestamp_ms, timestamp_ms, json.dumps(data)),
             )
 
+    def write_opencode_stub(self, response: object, return_code: int = 0) -> None:
+        script = self.bin_dir / "opencode"
+        script.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys\n"
+            "with open(os.environ['OPENCODE_API_CALL_RECORD'], 'w', encoding='utf-8') as f:\n"
+            "    json.dump(sys.argv[1:], f)\n"
+            f"print({json.dumps(response)!r})\n"
+            f"raise SystemExit({return_code})\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+
     def run_scripts(self) -> dict:
         environment = os.environ.copy()
         environment["OPENCODE_DATA_DIR"] = str(self.data_dir)
+        environment["OPENCODE_API_CALL_RECORD"] = str(self.api_call_record)
+        environment["PATH"] = str(self.bin_dir) + os.pathsep + environment.get("PATH", "")
         result = subprocess.run(
             [str(SCRIPT)],
             check=True,
@@ -82,6 +101,61 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
             timeout=10,
         )
         return json.loads(result.stdout)
+
+    def test_opencode_go_limits_override_local_soft_caps(self) -> None:
+        now_ms = int(time.time() * 1000)
+        reset_5h = now_ms + 2 * 60 * 60 * 1000
+        reset_7d = now_ms + 4 * 24 * 60 * 60 * 1000
+        self.add_message(
+            session="local",
+            timestamp_ms=now_ms,
+            model="fixture",
+            provider="opencode-go",
+            input_tokens=100_000,
+        )
+        self.write_opencode_stub({
+            "location": {"directory": "/fixture"},
+            "data": {
+                "go": {
+                    "rolling": {"percent": 100, "limited": True, "resetsAt": reset_5h},
+                    "weekly": {"percent": 40, "limited": False, "resetsAt": reset_7d},
+                    "monthly": {"percent": 20, "limited": False, "resetsAt": reset_7d},
+                },
+                "budgets": [],
+            },
+        })
+
+        output = self.run_scripts()
+        self.assertEqual(output["5h-utilization"], "1.0000")
+        self.assertEqual(output["7d-utilization"], "0.4000")
+        self.assertEqual(output["_quota_source"], "opencode-go")
+        self.assertEqual(output["_quota_5h_label"], "OpenCode Go 5h")
+        self.assertEqual(output["_quota_7d_label"], "OpenCode Go 7d")
+        self.assertEqual(output["_tokens_used"], 100_000)
+        self.assertEqual(json.loads(self.api_call_record.read_text()), [
+            "api", "GET", "/api/experimental/usage/limits",
+        ])
+        self.assertEqual(
+            output["_quota_5h_reset"],
+            datetime.fromtimestamp(reset_5h / 1000).astimezone().isoformat(timespec="seconds"),
+        )
+
+    def test_go_limits_work_without_a_local_database(self) -> None:
+        self.database.unlink()
+        self.write_opencode_stub({
+            "data": {
+                "go": {
+                    "rolling": {"percent": 10, "resetsAt": 1_800_000_000_000},
+                    "weekly": {"percent": 30, "resetsAt": 1_800_000_000_000},
+                },
+            },
+        })
+
+        output = self.run_scripts()
+        self.assertTrue(output["ready"])
+        self.assertEqual(output["5h-utilization"], "0.1000")
+        self.assertEqual(output["7d-utilization"], "0.3000")
+        self.assertEqual(output["_quota_source"], "opencode-go")
 
     def test_models_and_latest_model_use_positive_today_scope(self) -> None:
         now = datetime.now()
@@ -162,6 +236,9 @@ class OpenCodeUsageRegressionTests(unittest.TestCase):
         self.assertAlmostEqual(output["_cost_5h"], 0.35)
         self.assertAlmostEqual(output["_cost_7d"], 0.35)
         self.assertEqual(output["_day"], today.date().isoformat())
+        self.assertEqual(output["_quota_source"], "local-soft-cap")
+        self.assertEqual(output["_quota_5h_label"], "5h soft cap")
+        self.assertEqual(output["_quota_7d_label"], "7d soft cap")
 
     def test_v2_assistant_overrides_migrated_legacy_message(self) -> None:
         timestamp = int(time.time() * 1000)

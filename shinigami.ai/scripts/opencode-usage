@@ -2,14 +2,17 @@
 """
 OpenCode local usage for the Shinigami Omarchy plugin.
 
-OpenCode does not expose a Claude/Codex-style 5h/7d quota locally. This script
-reads OpenCode's local SQLite messages and prints the V1-compatible JSON shape
-consumed by the plugin, using configurable soft caps for the visual usage bars.
-It never reads API tokens, writes cache files, or makes network calls.
+This script reads OpenCode's local SQLite messages for activity details and
+queries its authenticated local API for official OpenCode Go limits. If those
+limits are unavailable, local token totals remain explicitly labeled soft caps.
+Credentials stay with the OpenCode CLI; this script never reads or prints them.
 """
 import json
+import math
 import os
+import shutil
 import sqlite3
+import subprocess
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -35,6 +38,113 @@ LIMIT_7D = env_int("OPENCODE_USAGE_7D_LIMIT", DEFAULT_7D_LIMIT)
 
 def unavailable() -> None:
     print(json.dumps({"ready": False, "status": "unavailable"}))
+
+
+def reset_time(value) -> str:
+    if isinstance(value, bool):
+        return ""
+    try:
+        timestamp = float(value) / 1000
+    except (TypeError, ValueError):
+        return ""
+    if not math.isfinite(timestamp) or timestamp <= 0:
+        return ""
+    try:
+        return datetime.fromtimestamp(timestamp).astimezone().isoformat(timespec="seconds")
+    except (OverflowError, OSError, ValueError):
+        return ""
+
+
+def opencode_go_limits() -> dict | None:
+    executable = shutil.which("opencode")
+    if not executable:
+        return None
+    try:
+        result = subprocess.run(
+            [executable, "api", "GET", "/api/experimental/usage/limits"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    try:
+        response = json.loads(result.stdout)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    data = response.get("data") if isinstance(response, dict) else None
+    go = data.get("go") if isinstance(data, dict) else None
+    if not isinstance(go, dict):
+        return None
+
+    limits = {}
+    for window in ("rolling", "weekly"):
+        meter = go.get(window)
+        if not isinstance(meter, dict) or isinstance(meter.get("percent"), bool):
+            return None
+        try:
+            percent = float(meter.get("percent"))
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(percent) or not 0 <= percent <= 100:
+            return None
+        limits[window] = {
+            "percent": percent,
+            "reset": reset_time(meter.get("resetsAt")),
+        }
+    return limits
+
+
+def apply_go_limits(output: dict, limits: dict | None) -> None:
+    if not limits:
+        output["_quota_source"] = "local-soft-cap"
+        output["_quota_error"] = "OpenCode Go account limits unavailable"
+        output["_quota_5h_label"] = "5h soft cap"
+        output["_quota_7d_label"] = "7d soft cap"
+        output["_quota_5h_reset"] = ""
+        output["_quota_7d_reset"] = ""
+        return
+    rolling, weekly = limits["rolling"], limits["weekly"]
+    output["5h-utilization"] = f"{rolling['percent'] / 100:.4f}"
+    output["7d-utilization"] = f"{weekly['percent'] / 100:.4f}"
+    output["5h-reset"] = rolling["reset"]
+    output["7d-reset"] = weekly["reset"]
+    output["_quota_source"] = "opencode-go"
+    output["_quota_error"] = ""
+    output["_quota_5h_label"] = "OpenCode Go 5h"
+    output["_quota_7d_label"] = "OpenCode Go 7d"
+    output["_quota_5h_reset"] = rolling["reset"]
+    output["_quota_7d_reset"] = weekly["reset"]
+    output["_plan"] = "OpenCode Go"
+
+
+def limits_only(limits: dict) -> dict:
+    _, _, local_day = local_day_bounds()
+    output = {
+        "ready": True,
+        "5h-utilization": "0",
+        "7d-utilization": "0",
+        "_day": local_day,
+        "_source": "opencode-go",
+        "_plan": "OpenCode Go",
+        "_model": "",
+        "_models": [],
+        "_tokens_used": 0,
+        "_rate_per_hour": 0,
+        "_today_tokens": 0,
+        "_today_prompts": 0,
+        "_today_sessions": 0,
+        "_recent_days": [],
+        "_cost_5h": -1,
+        "_cost_7d": -1,
+        "_cost_today": -1,
+        "status": "allowed",
+    }
+    apply_go_limits(output, limits)
+    return output
 
 
 def connect() -> sqlite3.Connection:
@@ -244,8 +354,12 @@ def local_day_bounds(now_value: datetime | None = None) -> tuple[int, int, str]:
 
 
 def main() -> None:
+    go_limits = opencode_go_limits()
     if not DB_FILE.exists():
-        unavailable()
+        if go_limits:
+            print(json.dumps(limits_only(go_limits)))
+        else:
+            unavailable()
         return
 
     now = time.time()
@@ -278,7 +392,10 @@ def main() -> None:
             today_sessions = {msg["session_id"] for msg in today_prompts + messages
                               if today_ms <= msg["time"] < tomorrow_ms}
     except sqlite3.Error:
-        unavailable()
+        if go_limits:
+            print(json.dumps(limits_only(go_limits)))
+        else:
+            unavailable()
         return
 
     out = {
@@ -312,6 +429,7 @@ def main() -> None:
         "_cost_today": cost_today,
         "status": "allowed_warning" if tok_5h >= LIMIT_5H * 0.9 else "allowed",
     }
+    apply_go_limits(out, go_limits)
     out["ready"] = True
     print(json.dumps(out))
 

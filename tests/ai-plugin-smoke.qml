@@ -751,8 +751,13 @@ ShellRoot {
     const currentDay = openCodeParserProbe.localDay()
     const success = JSON.stringify({
       ready: true,
-      "5h-utilization": "0.0000",
-      "7d-utilization": "0.10",
+      "5h-utilization": "1.0000",
+      "7d-utilization": "0.4000",
+      _quota_source: "opencode-go",
+      _quota_5h_label: "OpenCode Go 5h",
+      _quota_7d_label: "OpenCode Go 7d",
+      _quota_5h_reset: "2026-12-29T14:03:20-03:00",
+      _quota_7d_reset: "2027-01-03T21:00:00-03:00",
       _day: currentDay,
       _today_tokens: 150,
       _cost_today: 1.25,
@@ -783,10 +788,13 @@ ShellRoot {
       && JSON.stringify(openCodeParserProbe.recentDays) === JSON.stringify(JSON.parse(success)._recent_days)
       && openCodeParserProbe.windowTokens === 200
       && openCodeParserProbe.hourlyTokens === 50
-      && agentsService.usagePercent(snapshot) === 10
+      && agentsService.usagePercent(snapshot) === 100
       && windows.length === 2
-      && windows[0].percent === 0
-      && windows[1].percent === 10
+      && windows[0].percent === 100
+      && windows[0].label === "OpenCode Go 5h"
+      && windows[0].resetsAt === "2026-12-29T14:03:20-03:00"
+      && windows[1].percent === 40
+      && windows[1].label === "OpenCode Go 7d"
       && openCodeParserProbe.latestModel === "current-model"
       && openCodeParserProbe.models.length === 1
       && openCodeParserProbe.models[0].costLabel === "$1.25"

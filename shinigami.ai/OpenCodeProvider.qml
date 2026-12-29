@@ -75,7 +75,11 @@ Item {
   function clearScannerData() {
     ready = false
     rateLimitPercent = -1
+    rateLimitLabel = "5h soft cap"
+    rateLimitResetAt = ""
     secondaryRateLimitPercent = -1
+    secondaryRateLimitLabel = "7d soft cap"
+    secondaryRateLimitResetAt = ""
     windowTokens = 0
     hourlyTokens = 0
     cost5h = -1
@@ -137,7 +141,11 @@ Item {
         return
       }
       rateLimitPercent = clampPercent(data["5h-utilization"])
+      rateLimitLabel = String(data._quota_5h_label || "5h soft cap")
+      rateLimitResetAt = String(data._quota_5h_reset || "")
       secondaryRateLimitPercent = clampPercent(data["7d-utilization"])
+      secondaryRateLimitLabel = String(data._quota_7d_label || "7d soft cap")
+      secondaryRateLimitResetAt = String(data._quota_7d_reset || "")
       windowTokens = Math.max(0, Number(data._tokens_used) || 0)
       hourlyTokens = Math.max(0, Number(data._rate_per_hour) || 0)
       cost5h = isFinite(Number(data._cost_5h)) && Number(data._cost_5h) >= 0
@@ -159,8 +167,11 @@ Item {
         clearCurrentDayData()
       }
       tierLabel = String(data._plan || "Local messages")
-      usageStatusText = String(data.status || "allowed") === "allowed_warning"
-        ? "Approaching local soft cap" : "Local activity"
+      usageStatusText = data._quota_source === "opencode-go"
+        ? "OpenCode Go account limits"
+        : String(data.status || "allowed") === "allowed_warning"
+          ? "Approaching local soft cap"
+          : data._quota_error || "Local activity"
     } catch (error) {
       clearScannerData()
       usageStatusText = "OpenCode scan failed"
